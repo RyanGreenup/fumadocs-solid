@@ -8,6 +8,7 @@ catalogMode: strict
 catalogPrune: true
 
 catalog:
+  "@faker-js/faker": ^10.6.0
   "@antfu/eslint-config": ^9.5.1
   "@bomb.sh/tab": ^0.0.22
   "@eslint/js": ^10.0.1

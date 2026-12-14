@@ -9,7 +9,9 @@
     "start": "vite preview",
     "preview": "vite preview",
     "types:check": "tsc --noEmit",
-    "lint": "oxlint"
+    "lint": "oxlint",
+    "stress:docs": "node scripts/gen-stress-docs.ts",
+    "stress:clean": "node scripts/gen-stress-docs.ts --clean"
   },
   "dependencies": {
     "@lucide/solid": "catalog:",
@@ -42,6 +44,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@faker-js/faker": "catalog:",
     "@mdx-js/mdx": "^3.1.1",
     "@solidjs/vite-plugin": "catalog:solid2",
     "@tailwindcss/vite": "^4.3.5",
