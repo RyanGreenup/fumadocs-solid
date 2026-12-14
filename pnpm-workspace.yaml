@@ -9,6 +9,7 @@ catalogMode: strict
 catalogPrune: true
 
 catalog:
+  "@faker-js/faker": ^10.6.0
   "@antfu/eslint-config": ^9.5.1
   "@babel/core": ^7.29.0
   "@babel/preset-typescript": ^7.28.5
@@ -101,6 +102,12 @@ catalog:
   electron: ^45.6.2
   electron-builder: ^26.18.1
   electron-vite: ^6.0.0
+  elkjs: ^0.12.2
+  echarts: ^6.1.0
+  "@tanstack/table-core": 9.3.1
+  "@tanstack/virtual-core": 3.19.11
+  cn: ^0.5.2
+  fuse.js: ^7.5.0
 catalogs:
   # OpenTUI's Solid compiler and runtime must use the same version.
   tui:

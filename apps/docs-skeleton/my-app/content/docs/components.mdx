@@ -4,6 +4,8 @@ description: The extra Fumadocs components, rendered together.
 ---
 
 import { GraphView } from "../../src/components/graph-view";
+import cpu from "../data/cpu.folded?raw";
+import cpuAfter from "../data/cpu-after.folded?raw";
 
 ## Inline TOC
 
@@ -149,4 +151,95 @@ import { GraphView } from "../../src/components/graph-view";
       ],
     }}
   />
+</div>
+
+## Diagram
+
+<div id="demo-diagram">
+  <Diagram title="shop-prod" summary="Orders flow from the storefront to the database." legend={{ blue: "Compute", green: "Data" }}>
+    <Client id="users" label="Customers" />
+
+<Boundary kind="VPC" label="main">
+  <Zone label="Private subnet" tone="blue">
+    <Service id="api" label="api" detail="3 replicas" team="Checkout">
+      Handles the storefront API and writes **orders**.
+    </Service>
+    <Worker id="mailer" label="mailer" detail="sends receipts" />
+  </Zone>
+  <Zone label="Data subnet" tone="green">
+    <Database id="orders" label="orders" cost="$890/mo" />
+    <Queue id="events" label="events" />
+  </Zone>
+</Boundary>
+
+    <Flow tone="blue" path="users > api > events > mailer" />
+    <Edge from="api" to="orders" label="sql" />
+
+  </Diagram>
+</div>
+
+## Charts
+
+<div id="demo-charts">
+  <BarChart
+    data={[
+      { month: "Jan", metric: "Sales", amount: 120 },
+      { month: "Jan", metric: "Returns", amount: 18 },
+      { month: "Feb", metric: "Sales", amount: 150 },
+      { month: "Feb", metric: "Returns", amount: 22 },
+      { month: "Mar", metric: "Sales", amount: 170 },
+      { month: "Mar", metric: "Returns", amount: 15 },
+    ]}
+    x="month"
+    y={{ field: "amount", label: "Amount" }}
+    color="metric"
+    valueFormatter={(value) => `$${value}`}
+  />
+
+<Chart
+  type="combo"
+  height={280}
+  data={[
+    { month: "Jan", revenue: 120, margin: 0.31 },
+    { month: "Feb", revenue: 150, margin: 0.34 },
+    { month: "Mar", revenue: 170, margin: 0.29 },
+    { month: "Apr", revenue: 160, margin: 0.36 },
+  ]}
+  x="month"
+  layers={[
+    { type: "bar", y: "revenue" },
+    { type: "line", y: "margin", axis: "right" },
+  ]}
+/>
+
+<DonutChart
+  data={[
+    { browser: "Firefox", share: 42 },
+    { browser: "Chromium", share: 38 },
+    { browser: "Safari", share: 20 },
+  ]}
+  color="browser"
+  size="share"
+/>
+
+Weekly downloads <SparkLineChart data={[{ week: 1, n: 4 }, { week: 2, n: 7 }, {
+week: 3, n: 6 }, { week: 4, n: 11 }]} x="week" y="n" /> are climbing.
+
+</div>
+
+## Flame Graph
+
+A profile in folded stacks, one stack per line. Import a `.folded` file with
+`?raw` and pass it as `folded`. Right-click a bar for its menu, or search with a
+regular expression.
+
+<div id="demo-flamegraph">
+  <Flamegraph folded={cpu} />
+</div>
+
+Pass a second profile as `comparison` to color each bar by how it changed.
+`showFlameGraphOnly` hides the header and the table.
+
+<div id="demo-flamegraph-diff">
+  <Flamegraph folded={cpu} comparison={cpuAfter} showFlameGraphOnly />
 </div>
