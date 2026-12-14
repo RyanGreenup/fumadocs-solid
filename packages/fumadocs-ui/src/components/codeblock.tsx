@@ -53,11 +53,14 @@ function DefaultActions(props: ActionProps) {
 export function CodeBlock(props: CodeBlockProps) {
   const inTab = useContext(InTabs);
   let area!: HTMLDivElement;
+  const canCopy = () =>
+    props.allowCopy !== false && props.allowCopy !== "false";
+  const [checked, copy] = useCopyButton(() => copyCode(area));
   const Actions = dynamicComponent(() => props.Actions ?? DefaultActions);
   const actions = (classes: string) => (
     <Actions class={classes}>
-      <Show when={props.allowCopy !== false && props.allowCopy !== "false"}>
-        <CopyButton getContainer={() => area} />
+      <Show when={canCopy()}>
+        <CopyButton checked={checked()} onClick={copy} />
       </Show>
     </Actions>
   );
@@ -131,6 +134,29 @@ export function CodeBlock(props: CodeBlockProps) {
           props.viewportProps?.ref,
         ]}
         tabindex={0}
+        aria-keyshortcuts={canCopy() ? "Y" : undefined}
+        // Middle-click copies the whole block. Stopping mousedown also stops
+        // autoscroll and the X11 primary-selection paste.
+        onMouseDown={(e) => {
+          if (e.button === 1 && canCopy()) e.preventDefault();
+        }}
+        onAuxClick={(e) => {
+          if (e.button !== 1 || !canCopy()) return;
+          e.preventDefault();
+          void copy();
+        }}
+        onKeyDown={(e) => {
+          if (!canCopy() || e.defaultPrevented) return;
+          const yank = e.key === "y" && !e.altKey && !e.ctrlKey && !e.metaKey;
+          // Copy shortcut with nothing selected copies the whole block.
+          const copyAll =
+            e.key === "c" &&
+            (e.ctrlKey || e.metaKey) &&
+            !window.getSelection()?.toString();
+          if (!yank && !copyAll) return;
+          e.preventDefault();
+          void copy();
+        }}
         class={cn(
           "text-[0.8125rem] py-3.5 overflow-auto max-h-[600px] fd-scroll-container focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fd-ring",
           props.viewportProps?.class,
@@ -143,19 +169,21 @@ export function CodeBlock(props: CodeBlockProps) {
   );
 }
 
-function CopyButton(props: { getContainer: () => HTMLElement }) {
-  const [checked, onClick] = useCopyButton(() => {
-    const pre = props.getContainer().querySelector("pre");
-    if (!pre) return;
-    if (!pre.querySelector(".nd-copy-ignore"))
-      return navigator.clipboard.writeText(pre.textContent ?? "");
+function copyCode(container: HTMLElement) {
+  const pre = container.querySelector("pre");
+  if (!pre) return;
+  if (!pre.querySelector(".nd-copy-ignore"))
+    return navigator.clipboard.writeText(pre.textContent ?? "");
 
-    const clone = pre.cloneNode(true) as HTMLElement;
-    for (const node of clone.querySelectorAll(".nd-copy-ignore"))
-      node.replaceWith("\n");
-    return navigator.clipboard.writeText(clone.textContent ?? "");
-  });
+  const clone = pre.cloneNode(true) as HTMLElement;
+  for (const node of clone.querySelectorAll(".nd-copy-ignore"))
+    node.replaceWith("\n");
+  return navigator.clipboard.writeText(clone.textContent ?? "");
+}
 
+function CopyButton(props: { checked: boolean; onClick: () => void }) {
+  const checked = () => props.checked;
+  const onClick = () => props.onClick();
   return (
     <Button
       data-checked={checked() || undefined}

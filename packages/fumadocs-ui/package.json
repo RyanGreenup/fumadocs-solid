@@ -125,6 +125,11 @@
       "solid": "./dist/components/sidebar/base.jsx",
       "import": "./dist/components/sidebar/base.js"
     },
+    "./components/sidebar/cursor": {
+      "types": "./dist/components/sidebar/cursor.d.ts",
+      "solid": "./dist/components/sidebar/cursor.jsx",
+      "import": "./dist/components/sidebar/cursor.js"
+    },
     "./components/sidebar/link-item": {
       "types": "./dist/components/sidebar/link-item.d.ts",
       "solid": "./dist/components/sidebar/link-item.jsx",

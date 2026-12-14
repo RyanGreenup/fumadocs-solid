@@ -23,6 +23,8 @@ export interface DocsLayoutProps extends BaseLayoutProps {
   containerProps?: ComponentProps<"div">;
   aiChat?: AIChatOptions;
   slots?: Partial<DocsSlots>;
+  /** Page-level keyboard shortcuts and the `?` help dialog. Defaults to true. */
+  keyboard?: boolean;
 }
 
 interface SidebarOptions extends SidebarProps, SidebarProviderProps {

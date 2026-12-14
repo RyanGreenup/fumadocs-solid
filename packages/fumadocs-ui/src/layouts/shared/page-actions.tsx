@@ -264,6 +264,7 @@ export function ViewOptionsPopover(
   return (
     <Popover>
       <PopoverTrigger
+        shortcut="m"
         {...omit(
           props,
           "githubUrl",

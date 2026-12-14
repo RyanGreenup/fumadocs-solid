@@ -21,6 +21,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@ui-sdk/solid/dialog";
+import { useShortcut } from "@ui-sdk/solid/shortcuts";
 import { Toggle, ToggleGroup } from "@ui-sdk/solid/toggle";
 import {
   createContext,
@@ -402,6 +403,24 @@ function SearchCommand(props: {
   onSettled(() => {
     element.addEventListener("keydown", onKeyDown, true);
     return () => element.removeEventListener("keydown", onKeyDown, true);
+  });
+
+  // Alt+J/K move through the results like Down/Up, without leaving the home row.
+  function arrow(key: "ArrowDown" | "ArrowUp") {
+    element
+      .querySelector("input")
+      ?.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+      );
+  }
+  const layer = { layer: () => element, allowInInput: true, repeat: true };
+  useShortcut("alt+j", () => arrow("ArrowDown"), {
+    ...layer,
+    description: "Search: next result",
+  });
+  useShortcut("alt+k", () => arrow("ArrowUp"), {
+    ...layer,
+    description: "Search: previous result",
   });
 
   return (

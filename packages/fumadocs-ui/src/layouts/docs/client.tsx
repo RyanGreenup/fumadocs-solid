@@ -35,6 +35,7 @@ import {
 } from "../shared";
 import { AIChatPanel, AIChatTrigger, SkipToContent } from "../shared/client";
 import { Container } from "./slots/container";
+import { DocsKeyboard } from "./keyboard";
 import { Header } from "./slots/header";
 import {
   Sidebar,
@@ -158,6 +159,9 @@ export function LayoutBody(
         >
           <Layout {...props.containerProps}>
             <SkipToContent />
+            <Show when={props.keyboard !== false}>
+              <DocsKeyboard />
+            </Show>
             <Nav />
             <Show when={sidebarEnabled()}>
               {props.sidebar?.component ?? (
