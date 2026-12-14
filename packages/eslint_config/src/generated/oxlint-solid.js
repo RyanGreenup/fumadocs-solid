@@ -26,11 +26,6 @@ export default {
     browser: true,
     node: true,
   },
-  settings: {
-    react: {
-      version: "999.999.999",
-    },
-  },
   ignorePatterns: [
     "**/node_modules",
     "**/dist",
@@ -911,8 +906,6 @@ export default {
     "sonarjs/no-exclusive-tests": "error",
     "sonarjs/hardcoded-secret-signatures": "error",
     "sonarjs/jsx-no-leaked-render": "error",
-    "sonarjs/no-hook-setter-in-body": "error",
-    "sonarjs/no-useless-react-setstate": "error",
     "sonarjs/no-uniq-key": "error",
     "sonarjs/redundant-type-aliases": "error",
     "sonarjs/prefer-regexp-exec": "error",

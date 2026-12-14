@@ -28,13 +28,20 @@ if (migrate.status !== 0) {
   process.exit(migrate.status ?? 1);
 }
 
-/** @type {{ $schema?: string, rules?: Record<string, unknown>, overrides?: { rules?: Record<string, unknown> }[] }} */
+/** @type {{ $schema?: string, settings?: Record<string, unknown>, rules?: Record<string, unknown>, overrides?: { rules?: Record<string, unknown> }[] }} */
 const config = JSON.parse(readFileSync(intermediateFile, "utf8"));
 delete config.$schema;
+// The Solid preset does not need the migrator's React settings.
+if (config.settings) {
+  delete config.settings.react;
+  if (Object.keys(config.settings).length === 0) delete config.settings;
+}
 for (const rules of [
   config.rules,
   ...(config.overrides ?? []).map((override) => override.rules),
 ]) {
+  delete rules?.["sonarjs/no-hook-setter-in-body"];
+  delete rules?.["sonarjs/no-useless-react-setstate"];
   const style = rules?.["import/consistent-type-specifier-style"];
   if (Array.isArray(style) && style[1] === "top-level")
     style[1] = "prefer-top-level";

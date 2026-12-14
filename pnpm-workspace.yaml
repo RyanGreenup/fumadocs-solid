@@ -77,8 +77,6 @@ catalog:
   playwright: ^1.65.2
   jsdom: ^30.1.2
   lefthook: 2.3.2
-  react: ^19.3.1
-  react-dom: ^19.3.1
   solid-devtools: ^0.34.5
   solid-js: ^1.9.17
   storybook: ^10.6.2
