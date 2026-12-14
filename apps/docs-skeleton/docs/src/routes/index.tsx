@@ -16,21 +16,21 @@ const home = {
       description:
         "Guide readers through a task with steps, file trees, and timelines.",
       slug: `${componentGuide}/page-patterns`,
-      icon: "/home/book.png",
+      icon: "book",
     },
     {
       title: "UI components",
       description:
         "Add tabs, menus, and controls that readers can try right on the page.",
       slug: `${componentGuide}/ui-kit`,
-      icon: "/home/blocks.png",
+      icon: "blocks",
     },
     {
       title: "Charts and data",
       description:
         "Turn raw data into interactive charts that readers can explore.",
       slug: `${componentGuide}/charts`,
-      icon: "/home/chart.png",
+      icon: "chart",
     },
   ],
 };
@@ -71,7 +71,14 @@ function Home() {
           <For each={home.guides}>
             {(guide) => (
               <Link to="/docs/$" params={{ _splat: guide.slug }}>
-                <img src={guide.icon} alt="" width="48" height="48" />
+                <span class={"home-sprite home-sprite-" + guide.icon}>
+                  <img
+                    src={"/home/" + guide.icon + ".png"}
+                    alt=""
+                    width="48"
+                    height="48"
+                  />
+                </span>
                 <ArrowUpRight aria-hidden="true" size={19} />
                 <h3>{guide.title}</h3>
                 <p>{guide.description}</p>

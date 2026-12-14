@@ -167,8 +167,20 @@
     box-shadow 160ms;
 }
 
-.home-grid img {
+.home .home-sprite {
+  display: block;
   image-rendering: pixelated;
+}
+
+.home .home-sprite-mark {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+}
+
+.home .home-grid .home-sprite {
+  width: 48px;
+  height: 48px;
   margin-bottom: 1rem;
 }
 
@@ -201,12 +213,49 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .home-grid img {
-    transition: translate 180ms ease-out;
+  .home .home-sprite {
+    background-size: 900% 100%;
+    background-position: 0 0;
+    background-repeat: no-repeat;
   }
 
-  .home-grid a:is(:hover, :focus-visible) img {
-    translate: 0 -4px;
+  .home .home-sprite img {
+    display: none;
+  }
+
+  .home .home-sprite-mark {
+    background-image: url("/home/mark-frames.png");
+  }
+
+  .home .home-sprite-book {
+    background-image: url("/home/book-frames.png");
+  }
+
+  .home .home-sprite-blocks {
+    background-image: url("/home/blocks-frames.png");
+  }
+
+  .home .home-sprite-chart {
+    background-image: url("/home/chart-frames.png");
+  }
+
+  @keyframes home-sprite-play {
+    from {
+      background-position: 0% 0;
+    }
+    to {
+      background-position: 100% 0;
+    }
+  }
+
+  .home a:focus-visible .home-sprite {
+    animation: home-sprite-play 800ms steps(8, end) 1;
+  }
+
+  @media (hover: hover) {
+    .home a:hover .home-sprite {
+      animation: home-sprite-play 800ms steps(8, end) 1;
+    }
   }
 }
 
