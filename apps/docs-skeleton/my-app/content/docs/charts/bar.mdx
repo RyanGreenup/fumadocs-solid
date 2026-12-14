@@ -1,0 +1,190 @@
+---
+title: Bar chart
+description: Grouped, stacked and horizontal bars from the bookshop database.
+---
+
+import genreByYear from "../../data/charts/genre-by-year.sql";
+import expenses from "../../data/charts/expenses-monthly.sql";
+import storeRevenue from "../../data/charts/store-revenue.sql";
+import ratings from "../../data/charts/ratings.sql";
+
+## Grouped
+
+Tidy rows, one per year and genre, split into a series per genre with `color`:
+
+```sql title="content/data/charts/genre-by-year.sql"
+-- database: ../bookshop.sqlite
+SELECT
+  strftime('%Y', sales.sold_on) AS year,
+  books.genre,
+  sum(sales.quantity) AS copies
+FROM sales
+JOIN books ON books.id = sales.book_id
+WHERE sales.sold_on < '2026-12-01'
+GROUP BY year, books.genre
+ORDER BY year, books.genre;
+```
+
+```mdx
+import genreByYear from "../../data/charts/genre-by-year.sql";
+
+<BarChart
+  data={genreByYear}
+  x="genre"
+  y={{ field: "copies", label: "Copies sold" }}
+  color="year"
+/>
+```
+
+<div id="demo-bar-grouped">
+  <BarChart
+    data={genreByYear}
+    x="genre"
+    y={{ field: "copies", label: "Copies sold" }}
+    color="year"
+  />
+</div>
+
+## Stacked
+
+`stack` puts the series on top of each other, so each bar shows the total. This
+is what the shop spent each month:
+
+```mdx
+<BarChart
+  data={expenses}
+  x="month"
+  y="amount"
+  color="category"
+  stack
+  valueFormatter={(v) => `$${Math.round(v).toLocaleString()}`}
+/>
+```
+
+<div id="demo-bar-stacked">
+  <BarChart
+    data={expenses}
+    x="month"
+    y="amount"
+    color="category"
+    stack
+    valueFormatter={(v) => `$${Math.round(v).toLocaleString()}`}
+  />
+</div>
+
+## Horizontal
+
+Put the measures on the x axis and the category on the y axis to lay the bars
+out horizontally. Here two measure fields, one per year, make wide data:
+
+```mdx
+<BarChart
+  data={storeRevenue}
+  x={[
+    { field: "revenue2025", label: "2025" },
+    { field: "revenue2026", label: "2026" },
+  ]}
+  y="store"
+  colors={["slate", "blue"]}
+  yAxisWidth={110}
+  valueFormatter={(v) => `$${Math.round(v / 1000)}k`}
+/>
+```
+
+<div id="demo-bar-horizontal">
+  <BarChart
+    data={storeRevenue}
+    x={[
+      { field: "revenue2025", label: "2025" },
+      { field: "revenue2026", label: "2026" },
+    ]}
+    y="store"
+    colors={["slate", "blue"]}
+    yAxisWidth={110}
+    valueFormatter={(v) => `$${Math.round(v / 1000)}k`}
+  />
+</div>
+
+## Value labels
+
+`optionTransform` edits the ECharts option before it is drawn. This one prints
+each bar's value above it and hides the legend:
+
+```mdx
+<BarChart
+  data={ratings}
+  x="stars"
+  y="reviews"
+  colors={["amber"]}
+  showLegend={false}
+  optionTransform={(option) => ({
+    ...option,
+    series: option.series.map((s) => ({
+      ...s,
+      label: { show: true, position: "top" },
+    })),
+  })}
+/>
+```
+
+<div id="demo-bar-labels">
+  <BarChart
+    data={ratings}
+    x="stars"
+    y="reviews"
+    colors={["amber"]}
+    showLegend={false}
+    height={260}
+    optionTransform={(option) => ({
+      ...option,
+      series: option.series.map((s) => ({
+        ...s,
+        label: { show: true, position: "top" },
+      })),
+    })}
+  />
+</div>
+
+## Options
+
+<TypeTable
+  type={{
+    stack: {
+      description: "Stack the series on top of each other.",
+      type: "boolean",
+      default: "false",
+    },
+    barCategoryGap: {
+      description: "The gap between bar groups, as a percentage or in pixels.",
+      type: "string | number",
+    },
+    wrapLabels: {
+      description: "Wrap category labels longer than this many characters.",
+      type: "number",
+    },
+    xAxisLabel: { description: "The title of the x axis.", type: "string" },
+    yAxisLabel: { description: "The title of the y axis.", type: "string" },
+    yAxisWidth: {
+      description: "The width kept for the y axis labels, in pixels.",
+      type: "number",
+    },
+    minValue: {
+      description: "The lowest value of the value axis.",
+      type: "number",
+    },
+    maxValue: {
+      description: "The highest value of the value axis.",
+      type: "number",
+    },
+    showLegend: {
+      description: "Show the legend.",
+      type: "boolean",
+      default: "true",
+    },
+    showGridLines: {
+      description: "Show grid lines.",
+      type: "boolean",
+      default: "true",
+    },
+  }}
+/>

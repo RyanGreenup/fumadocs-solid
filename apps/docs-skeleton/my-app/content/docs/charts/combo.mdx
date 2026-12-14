@@ -1,0 +1,178 @@
+---
+title: Combo chart
+description: Bars, lines and areas sharing one category axis.
+---
+
+import profit from "../../data/charts/profit-monthly.sql";
+import trafficMonthly from "../../data/charts/traffic-monthly.sql";
+import genreRatings from "../../data/charts/genre-ratings.sql";
+
+A combo chart draws layers over one shared `x` field. Each layer is a `bar`,
+`line` or `area`, with its own `y` fields, `colors` and `valueFormatter`. The
+bar layers share the left value axis; the line and area layers move to a right
+axis when one of them sets `axis: "right"`.
+
+## Revenue and margin
+
+```sql title="content/data/charts/profit-monthly.sql"
+-- database: ../bookshop.sqlite
+WITH revenue AS (
+  SELECT strftime('%Y-%m', sales.sold_on) AS month,
+         sum(sales.quantity * books.price) AS revenue
+  FROM sales JOIN books ON books.id = sales.book_id
+  GROUP BY month
+),
+costs AS (SELECT month, sum(amount) AS costs FROM expenses GROUP BY month)
+SELECT revenue.month, revenue.revenue, costs.costs,
+       (revenue.revenue - costs.costs) / revenue.revenue AS margin
+FROM revenue JOIN costs ON costs.month = revenue.month;
+```
+
+```mdx
+<ComboChart
+  data={profit}
+  x="month"
+  layers={[
+    {
+      type: "bar",
+      y: ["revenue", "costs"],
+      colors: ["blue", "slate"],
+      yAxisLabel: "Dollars",
+      valueFormatter: (v) => `$${Math.round(v).toLocaleString()}`,
+    },
+    {
+      type: "line",
+      y: "margin",
+      axis: "right",
+      colors: ["emerald"],
+      yAxisLabel: "Margin",
+      valueFormatter: (v) => `${Math.round(v * 100)}%`,
+    },
+  ]}
+/>
+```
+
+<div id="demo-combo-profit">
+  <ComboChart
+    data={profit}
+    x="month"
+    layers={[
+      {
+        type: "bar",
+        y: ["revenue", "costs"],
+        colors: ["blue", "slate"],
+        yAxisLabel: "Dollars",
+        valueFormatter: (v) => `$${Math.round(v).toLocaleString()}`,
+      },
+      {
+        type: "line",
+        y: "margin",
+        axis: "right",
+        colors: ["emerald"],
+        yAxisLabel: "Margin",
+        valueFormatter: (v) => `${Math.round(v * 100)}%`,
+      },
+    ]}
+  />
+</div>
+
+The margin drops each November and December, when the shop spends most on
+marketing.
+
+## Bars and an area
+
+Monthly sign-ups as bars on the left axis and sessions as an area on the right.
+Line and area layers always share an axis, so give a line and an area values of
+the same scale.
+
+```mdx
+<ComboChart
+  data={trafficMonthly}
+  x="month"
+  layers={[
+    { type: "bar", y: "signups", colors: ["violet"], yAxisLabel: "Sign-ups" },
+    {
+      type: "area",
+      y: "sessions",
+      axis: "right",
+      colors: ["sky"],
+      yAxisLabel: "Sessions",
+    },
+  ]}
+/>
+```
+
+<div id="demo-combo-traffic">
+  <ComboChart
+    data={trafficMonthly}
+    x="month"
+    layers={[
+      { type: "bar", y: "signups", colors: ["violet"], yAxisLabel: "Sign-ups" },
+      {
+        type: "area",
+        y: "sessions",
+        axis: "right",
+        colors: ["sky"],
+        yAxisLabel: "Sessions",
+      },
+    ]}
+  />
+</div>
+
+## Reviews and rating
+
+Count and average rating of the reviews of each genre, from the `reviews` table:
+
+<div id="demo-combo-ratings">
+  <ComboChart
+    data={genreRatings}
+    x="genre"
+    height={260}
+    layers={[
+      { type: "bar", y: "reviews", colors: ["indigo"] },
+      {
+        type: "line",
+        y: "rating",
+        axis: "right",
+        colors: ["amber"],
+        valueFormatter: (v) => `${v.toFixed(1)} stars`,
+      },
+    ]}
+  />
+</div>
+
+## Layer options
+
+<TypeTable
+  type={{
+    type: {
+      description: "The mark the layer is drawn with.",
+      type: '"bar" | "line" | "area"',
+      required: true,
+    },
+    y: {
+      description: "The measure field or fields of the layer.",
+      type: "string | string[]",
+      required: true,
+    },
+    color: {
+      description:
+        "Splits the layer's measure into a series per value of this field.",
+      type: "string",
+    },
+    axis: {
+      description: "The value axis the layer is drawn against.",
+      type: '"left" | "right"',
+      default: '"left"',
+    },
+    colors: { description: "Series colors, by position.", type: "string[]" },
+    valueFormatter: {
+      description: "Formats the layer's values on its axis and in the tooltip.",
+      type: "(value: number) => string",
+    },
+    yAxisLabel: {
+      description: "The title of the layer's axis.",
+      type: "string",
+    },
+  }}
+/>

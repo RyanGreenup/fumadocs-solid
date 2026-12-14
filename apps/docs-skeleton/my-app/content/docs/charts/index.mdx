@@ -1,0 +1,137 @@
+---
+title: Overview
+description:
+  ECharts charts in MDX, drawn from JSON, inline rows or SQLite queries.
+---
+
+import profit from "../../data/charts/profit-monthly.sql";
+import storeWeekly from "../../data/charts/store-weekly.sql";
+
+The chart components wrap `@ryangreenup/echarts`, a set of SolidJS charts on
+ECharts 6. They take their colors from the site's design tokens, so they follow
+the light and dark themes.
+
+<Chart
+  type="combo"
+  data={profit}
+  x="month"
+  layers={[
+    {
+      type: "bar",
+      y: ["revenue", "costs"],
+      valueFormatter: (v) => `$${Math.round(v).toLocaleString()}`,
+    },
+    {
+      type: "line",
+      y: "margin",
+      axis: "right",
+      valueFormatter: (v) => `${Math.round(v * 100)}%`,
+    },
+  ]}
+/>
+
+The online shop sold <SparkLineChart data={storeWeekly.filter((r) => r.store ===
+"Online")} x="week" y="copies" /> copies a week from June to November.
+
+## The components
+
+<Cards>
+  <Card
+    title="Bar chart"
+    href="/docs/charts/bar"
+    description="Grouped, stacked and horizontal bars."
+  />
+  <Card
+    title="Line chart"
+    href="/docs/charts/line"
+    description="Trends over time, with curve types."
+  />
+  <Card
+    title="Area chart"
+    href="/docs/charts/area"
+    description="Stacked totals and shares of a whole."
+  />
+  <Card
+    title="Combo chart"
+    href="/docs/charts/combo"
+    description="Bars and lines on two value axes."
+  />
+  <Card
+    title="Donut and pie"
+    href="/docs/charts/donut"
+    description="Parts of a whole."
+  />
+  <Card
+    title="Spark charts"
+    href="/docs/charts/spark"
+    description="Tiny charts that sit in a sentence."
+  />
+  <Card
+    title="Data"
+    href="/docs/charts/data"
+    description="The example databases and their queries."
+  />
+</Cards>
+
+## Encoding
+
+Every chart maps fields of its rows to visual channels:
+
+- `x` and `y` name the fields on each axis. One of them is the category, the
+  other the measure.
+- `color` splits one measure into a series per value of a field. Use it for tidy
+  data: one row per category and series.
+- Several measure fields on one axis draw a series each. Use them for wide data:
+  one row per category, one column per series.
+
+A field is a name, or an object with a `label` for the axis title and a
+`valueFormatter` for the axis and tooltip:
+
+```mdx
+<LineChart
+  data={rows}
+  x="month"
+  y={{ field: "revenue", label: "Revenue", valueFormatter: (v) => `$${v}` }}
+/>
+```
+
+The charts do not aggregate. Group and sum the rows before they reach the chart;
+a SQL query is a good place to do it.
+
+## Loading
+
+ECharts is a large download and draws on a canvas. The server renders an empty
+box of the chart's size, and the browser loads ECharts and draws the chart into
+it after the page hydrates. The box keeps the page from jumping.
+
+Block charts are `20rem` tall and the donut chart is `16rem` tall. Set `height`,
+in pixels or as a CSS length, to change it:
+
+```mdx
+<BarChart data={rows} x="month" y="copies" height={240} />
+```
+
+## The generic chart
+
+`<Chart>` draws any of the charts, picked by `type`: `"bar"`, `"line"`,
+`"area"`, `"combo"`, `"donut"`, `"pie"`, `"spark-line"`, `"spark-area"` or
+`"spark-bar"`. It takes the props of the chart it draws.
+
+## Escape hatch
+
+`optionTransform` receives the ECharts option the chart built and returns the
+option to draw. Use it for ECharts features the props do not cover. See the
+[bar chart](/docs/charts/bar#value-labels) for an example.
+
+## Theming
+
+| Chart part                  | Token                      |
+| --------------------------- | -------------------------- |
+| Series palette              | `--chart-1` to `--chart-5` |
+| Axis line, grid lines       | `--border`                 |
+| Axis labels and legend text | `--muted-foreground`       |
+| Tooltip background          | `--popover`                |
+| Tooltip text                | `--popover-foreground`     |
+
+Per chart, `colors` takes named shades such as `"blue"` or `"emerald"`, or hex,
+rgb and hsl colors. Colors are given to the series in order.

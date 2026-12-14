@@ -1,0 +1,68 @@
+---
+title: Spark charts
+description: Small charts without axes that sit in a sentence or a table.
+---
+
+import storeWeekly from "../../data/charts/store-weekly.sql";
+import trafficWeekly from "../../data/charts/traffic-weekly.sql";
+
+export const store = (name) => storeWeekly.filter((r) => r.store === name);
+export const channel = (name) =>
+  trafficWeekly.filter((r) => r.channel === name);
+
+Spark charts have no axes, legend or grid. They are `7rem` by `2rem` and sit in
+the line of text like a word.
+
+## In a sentence
+
+{/* Keep the sentence on one line: a component that starts a line becomes its own block. */}
+Weekly copies sold from June to November 2026: Online <SparkLineChart
+data={store("Online")} x="week" y="copies" />, Harbour Street <SparkLineChart
+data={store("Harbour Street")} x="week" y="copies" colors={["#8b5cf6"]} /> and
+Old Town <SparkLineChart data={store("Old Town")} x="week" y="copies"
+colors={["#f59e0b"]} />.
+
+```mdx
+export const store = (name) => storeWeekly.filter((r) => r.store === name);
+
+Online <SparkLineChart data={store("Online")} x="week" y="copies" />
+```
+
+Spark charts take hex, rgb or hsl `colors`. Keep a spark chart on the same
+source line as the text around it: one that starts a line becomes a block of its
+own.
+
+An MDX `export` is a good place for a helper that picks the rows of one series
+out of a query.
+
+## Three kinds
+
+| Channel | Line                                                                                   | Area                                                                                   | Bar                                                                                   |
+| ------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Search  | <SparkLineChart data={channel("Search")} x="week" y="sessions" />                      | <SparkAreaChart data={channel("Search")} x="week" y="sessions" />                      | <SparkBarChart data={channel("Search")} x="week" y="sessions" />                      |
+| Social  | <SparkLineChart data={channel("Social")} x="week" y="sessions" colors={["#ec4899"]} /> | <SparkAreaChart data={channel("Social")} x="week" y="sessions" colors={["#ec4899"]} /> | <SparkBarChart data={channel("Social")} x="week" y="sessions" colors={["#ec4899"]} /> |
+| Email   | <SparkLineChart data={channel("Email")} x="week" y="sessions" colors={["#10b981"]} />  | <SparkAreaChart data={channel("Email")} x="week" y="sessions" colors={["#10b981"]} />  | <SparkBarChart data={channel("Email")} x="week" y="sessions" colors={["#10b981"]} />  |
+
+## Sizing
+
+`class` and `height` resize a spark chart:
+
+```mdx
+<SparkAreaChart
+  data={store("Online")}
+  x="week"
+  y="copies"
+  class="w-full"
+  height={64}
+/>
+```
+
+<div id="demo-spark-wide">
+  <SparkAreaChart
+    data={store("Online")}
+    x="week"
+    y="copies"
+    class="w-full"
+    height={64}
+  />
+</div>
