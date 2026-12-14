@@ -1,0 +1,181 @@
+---
+title: Chart data
+description:
+  Turn SQLite rows into chart values and give readers a table to inspect the
+  numbers.
+---
+
+import channels from "../../../data/charts/traffic-channels.sql";
+import pages from "../../../data/charts/top-pages.sql";
+
+## Which channel turns the most visits into sign-ups?
+
+Search produced the most sign-ups: 7,975. Email produced only 1,914, but it led
+on conversion, the percentage of sessions that resulted in a sign-up. Sort by
+Conversion to compare Email at 5.0% with Search at 2.1%.
+
+<DataTable
+  data={channels}
+  columns={[
+    "channel",
+    "sessions",
+    "signups",
+    {
+      accessorKey: "conversion",
+      header: "Conversion",
+      cell: (cell) => `${(Number(cell.getValue()) * 100).toFixed(1)}%`,
+    },
+  ]}
+  enableColumnFilters={false}
+  height={260}
+/>
+
+The
+[channel donuts](/docs/component-guide/charts/donut#how-do-traffic-and-sign-up-shares-differ)
+use the same rows to show shares of total traffic and sign-ups. The table
+answers a different question: how often did each channel convert?
+
+<Accordions type="single">
+<Accordion title="Calculate a rate across days and devices">
+
+The `traffic` table stores one row per day, channel, and device. Divide total
+sign-ups by total sessions. An average of daily rates gives a quiet day as much
+weight as launch day.
+
+```sql title="content/data/charts/traffic-channels.sql"
+-- database: ../traffic.sqlite
+SELECT
+  channel,
+  sum(sessions) AS sessions,
+  sum(signups) AS signups,
+  round(1.0 * sum(signups) / sum(sessions), 4) AS conversion
+FROM traffic
+GROUP BY channel
+ORDER BY sessions DESC;
+```
+
+`1.0` keeps the fractional part of the result. Format it as a percentage in the
+table so readers can still sort by the numeric value.
+
+</Accordion>
+<Accordion title="Use one SQL import for a table and a chart">
+
+```mdx
+import channels from "../../../data/charts/traffic-channels.sql";
+
+<DataTable
+  data={channels}
+  columns={[
+    "channel",
+    "sessions",
+    "signups",
+    {
+      accessorKey: "conversion",
+      header: "Conversion",
+      cell: (cell) => `${(Number(cell.getValue()) * 100).toFixed(1)}%`,
+    },
+  ]}
+  enableColumnFilters={false}
+  height={260}
+/>
+
+<DonutChart data={channels} color="channel" size="signups" showLegend />
+```
+
+</Accordion>
+</Accordions>
+
+## Which pages attract the most views?
+
+The home page led with 412,300 views. The docs index came next at 268,900. The
+sample site already stores a total for each page, so the query only needs to
+sort the rows.
+
+<BarChart
+  data={pages}
+  x="path"
+  y={{ field: "views", label: "Views" }}
+  colors={["teal"]}
+  showLegend={false}
+  wrapLabels={12}
+/>
+
+<Accordions type="single">
+<Accordion title="Keep long paths legible in MDX">
+
+Use `wrapLabels` to break long paths across lines. These paths describe the
+sample site, not the routes in this guide.
+
+```mdx
+import pages from "../../../data/charts/top-pages.sql";
+
+<BarChart
+  data={pages}
+  x="path"
+  y={{ field: "views", label: "Views" }}
+  colors={["teal"]}
+  showLegend={false}
+  wrapLabels={12}
+/>
+```
+
+</Accordion>
+</Accordions>
+
+## Use the sample databases
+
+The scaffold keeps example queries in `content/data/charts/`. Each `.sql` file
+names a database relative to the query file. Each MDX page imports the query
+relative to the page.
+
+```sql
+-- database: ../bookshop.sqlite
+```
+
+At build time, Vite opens the database in read-only mode and turns the result
+into an array of objects. The browser receives those rows, not the database. In
+development, changes to either file reload the page. See
+[how to import a SQLite query](/docs/component-guide/datatable#from-a-sqlite-database).
+
+<Accordions type="single">
+<Accordion title="bookshop.sqlite: sales, costs, and reviews">
+
+The [bookshop](/docs/component-guide/bookshop) records sales from January 1,
+2025, through December 1, 2026. For complete months, stop at November 2026.
+
+| Table      |  Rows | Contents                                             |
+| ---------- | ----: | ---------------------------------------------------- |
+| `authors`  |     8 | Name and country                                     |
+| `books`    |   400 | Title, author, genre, publication year, and price    |
+| `stores`   |     4 | Three shops and the online store, with opening years |
+| `sales`    | 3,000 | Book, store, date, and quantity                      |
+| `reviews`  | 2,000 | Book, date, and star rating                          |
+| `expenses` |    92 | Monthly rent, staff, stock, and marketing costs      |
+
+</Accordion>
+<Accordion title="traffic.sqlite: sessions, sign-ups, and page views">
+
+The sample site covers December 1, 2025, through November 30, 2026. The
+[weekly area charts](/docs/component-guide/charts/area) omit the final Monday to
+show 52 complete weeks.
+
+| Table     |  Rows | Contents                                                       |
+| --------- | ----: | -------------------------------------------------------------- |
+| `traffic` | 5,475 | Sessions and sign-ups by day, channel, and device              |
+| `pages`   |    10 | Views, average reading time, and bounce rate for each top page |
+
+</Accordion>
+<Accordion title="Rebuild the sample databases">
+
+The seed scripts produce the same rows each time. Use the SQLite CLI with JSON
+and math functions. These commands replace both sample databases. If you changed
+the data, save a copy first.
+
+```bash
+cd content/data
+rm -f bookshop.sqlite && sqlite3 bookshop.sqlite < bookshop.seed.sql
+rm -f traffic.sqlite && sqlite3 traffic.sqlite < traffic.seed.sql
+```
+
+</Accordion>
+</Accordions>

@@ -1,0 +1,170 @@
+---
+title: Area chart
+description: Separate a surge in traffic from a change in channel share.
+---
+
+import trafficWeekly from "../../../data/charts/traffic-weekly.sql";
+import trafficDaily from "../../../data/charts/traffic-daily.sql";
+
+## Did Social gain ground during the launch?
+
+In the week of March 16, 2026, Social brought in 4,364 sessions, up from 2,858
+the week before. Did Social also account for more of the traffic?
+
+<div id="demo-area-stacked">
+  <AreaChart
+    data={trafficWeekly}
+    x="week"
+    y={{ field: "sessions", label: "Sessions" }}
+    color="channel"
+    stack="normal"
+  />
+</div>
+
+Read the top edge for the total. The whole site jumped from 15,178 to 23,639
+sessions. Each band adds one channel to that total.
+
+<Accordions type="single">
+<Accordion title="Stack weekly session counts in MDX">
+
+Use `color` to draw a band per channel. `stack="normal"` adds the counts for
+each week.
+
+```mdx
+import trafficWeekly from "../../../data/charts/traffic-weekly.sql";
+
+<AreaChart
+  data={trafficWeekly}
+  x="week"
+  y={{ field: "sessions", label: "Sessions" }}
+  color="channel"
+  stack="normal"
+/>
+```
+
+</Accordion>
+<Accordion title="Keep only complete weeks in SQL">
+
+The query groups each day under the Monday of its week. It excludes November 30
+because the sample ends on that Monday.
+
+```sql title="content/data/charts/traffic-weekly.sql"
+-- database: ../traffic.sqlite
+SELECT
+  date(day, '-6 days', 'weekday 1') AS week,
+  channel,
+  sum(sessions) AS sessions
+FROM traffic
+WHERE day >= '2025-12-01' AND day < '2026-11-30'
+GROUP BY week, channel
+ORDER BY week,
+  CASE channel WHEN 'Search' THEN 1 WHEN 'Direct' THEN 2 WHEN 'Social' THEN 3
+    WHEN 'Referral' THEN 4 ELSE 5 END;
+```
+
+</Accordion>
+</Accordions>
+
+## Compare shares instead of counts
+
+Social gained sessions but lost share. Its share slipped from 18.8% to 18.5%
+during launch week. Over the full 52 weeks, it grew from 15.7% to 23.8%.
+
+<div id="demo-area-percent">
+  <AreaChart
+    data={trafficWeekly}
+    x="week"
+    y="sessions"
+    color="channel"
+    stack="percent"
+  />
+</div>
+
+Each week now fills the same height. Compare the thickness of the Social band at
+the two ends. This view hides the spike in total traffic.
+
+<Accordions type="single">
+<Accordion title="Switch to percentages without a second query">
+
+Pass the same counts to `stack="percent"`. The chart calculates each channel’s
+share of the week.
+
+```mdx
+import trafficWeekly from "../../../data/charts/traffic-weekly.sql";
+
+<AreaChart
+  data={trafficWeekly}
+  x="week"
+  y="sessions"
+  color="channel"
+  stack="percent"
+/>
+```
+
+</Accordion>
+</Accordions>
+
+## When do totals mislead?
+
+On March 16, the site recorded 4,530 sessions and 114 sign-ups. A session can
+include a sign-up. Adding the two counts gives no useful total.
+
+<div id="demo-area-fill">
+  <AreaChart
+    data={trafficDaily}
+    x="day"
+    y={["sessions", "signups"]}
+    fill="solid"
+    curveType="linear"
+    colors={["sky", "orange"]}
+    startEndOnly
+  />
+</div>
+
+Without `stack`, both areas start at zero. The sign-up count barely clears the
+baseline. To see its changes in detail, use a
+[combo chart with two scales](/docs/component-guide/charts/combo#monthly-traffic).
+
+<Accordions type="single">
+<Accordion title="Draw two independent areas in MDX">
+
+Pass both fields to `y`. Use `fill="solid"` for a uniform color or `fill="none"`
+to show only the outlines.
+
+```mdx
+import trafficDaily from "../../../data/charts/traffic-daily.sql";
+
+<AreaChart
+  data={trafficDaily}
+  x="day"
+  y={["sessions", "signups"]}
+  fill="solid"
+  curveType="linear"
+  colors={["sky", "orange"]}
+  startEndOnly
+/>
+```
+
+</Accordion>
+</Accordions>
+
+## Options
+
+<TypeTable
+  type={{
+    stack: {
+      description: "Stack the series, as values or as shares of the total.",
+      type: '"normal" | "percent"',
+    },
+    fill: {
+      description: "Choose the fill under each line.",
+      type: '"gradient" | "solid" | "none"',
+      default: '"gradient"',
+    },
+    curveType: {
+      description: "How the line joins its points.",
+      type: '"linear" | "smooth" | "step" | "step-start" | "step-end"',
+      default: '"smooth"',
+    },
+  }}
+/>

@@ -1,0 +1,92 @@
+---
+title: Where did the CPU work go?
+description:
+  Database calls account for 260 fewer samples in the second profile. JSON
+  encoding accounts for 97 more.
+---
+
+import before from "../../data/cpu.folded?raw";
+import after from "../../data/cpu-after.folded?raw";
+
+A profiler samples the functions that run together. A flame graph groups those
+samples by call path. Wider bars mean more samples. The horizontal position does
+not tell you when a function ran.
+
+## Find the busiest branch
+
+Search for `queryDb`. Follow `main.handleRequest` to `main.queryDb`, then look
+at the functions above it. The database branch accounts for 630 samples. One
+path through the network reader accounts for 412 of them.
+
+<Flamegraph folded={before} />
+
+<Accordions aria-label="Read the baseline profile">
+  <Accordion
+    title="Why does the graph show more than six samples for main.queryDb?"
+    id="inclusive-count"
+  >
+    Six samples end at `main.queryDb`. Another 624 include functions that it
+    calls. The width includes both groups. If you add a parent bar to its
+    children, you count the same samples twice.
+  </Accordion>
+  <Accordion title="How can I isolate one call path?">
+    Search for `recv1` to find the database reads. Right-click a bar to inspect
+    its menu. Compare its callers with the path through `send`. Both paths reach
+    `syscall.Syscall`, but they do different work.
+  </Accordion>
+</Accordions>
+
+## Compare the second run
+
+The second graph compares the same call paths. Look under `main.render` for
+`encoding/json.Marshal`. The database path shrank, but the JSON encoder now
+accounts for more than twice as many samples.
+
+<Flamegraph folded={before} comparison={after} showFlameGraphOnly />
+
+| Call path                | First run | Second run | Change in samples |
+| ------------------------ | --------: | ---------: | ----------------: |
+| `main.queryDb`           |       630 |        370 |              −260 |
+| `encoding/json.Marshal`  |        88 |        185 |               +97 |
+| `runtime.gcBgMarkWorker` |       170 |        255 |               +85 |
+| `main.cacheLookup`       |         0 |         40 |               +40 |
+
+<Callout type="warning" title="Do not report a speedup from these counts">
+  The profiles do not tell us how many requests each run served. Replay the same
+  workload at the same sampling rate. Compare response times before you claim
+  that customers waited less.
+</Callout>
+
+## Publish a comparison
+
+Use `folded` for the first run and `comparison` for the second. Keep the search
+field and the symbol table on the first graph. Use `showFlameGraphOnly` for the
+comparison when you already named the branches.
+
+```mdx
+import before from "../../data/cpu.folded?raw";
+import after from "../../data/cpu-after.folded?raw";
+
+<Flamegraph folded={before} />
+<Flamegraph folded={before} comparison={after} showFlameGraphOnly />
+```
+
+<Accordions aria-label="Profile input format">
+  <Accordion title="What goes in a folded file?" id="folded-format">
+    Put one call path on each line. Separate function names with semicolons.
+    Add a space and the sample count after the last name. For example:
+
+    ```text
+    request;read 8
+    request;write 2
+    ```
+
+    The graph gives `request` ten samples. Its `read` branch takes four
+    times the width of `write`. The `?raw` suffix tells Vite to import
+    the lines as text.
+
+  </Accordion>
+</Accordions>
+
+If you need to trace an order across services rather than functions,
+[draw the request path](/docs/component-guide/receipts#trace-the-order).

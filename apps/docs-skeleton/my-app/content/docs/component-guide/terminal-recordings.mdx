@@ -1,0 +1,158 @@
+---
+title: Terminal recordings
+description:
+  Show readers how to recognize a successful build and pause at the lines that
+  prove it.
+---
+
+import demoCast from "../../../public/casts/demo.cast?raw";
+
+The terminal says `Done in 1.8s`. Can you publish the site yet? That line ends
+`pnpm install`, not the build. Use `AsciinemaPlayer` to show readers which
+command produced each line.
+
+## Find the build result
+
+Play the recording. To skip the installation, choose the `Build` tick on the
+progress bar. With the player in focus, use `[` and `]` to move between the
+`Install`, `List`, and `Build` markers.
+
+<AsciinemaPlayer src="/casts/demo.cast" poster="npt:4.5" />
+
+This recording shows an earlier snapshot of the project. The `List` step shows
+the old directory layout. For the build result, look for these lines after
+`pnpm build`:
+
+```text
+✓ prerendered 24 pages
+✓ built in 6.42s
+```
+
+The first line tells you how many pages the build produced. The second reports
+completion. Your page count and build time can differ.
+
+<Accordions type="single">
+  <Accordion title="Copy the player and choose the opening frame">
+    ```mdx
+    <AsciinemaPlayer src="/casts/demo.cast" poster="npt:4.5" />
+    ```
+
+    `poster` shows the terminal at 4.5 seconds before the reader presses
+    Play. Playback still starts at the beginning. To skip ahead during
+    playback, use `startAt`.
+
+  </Accordion>
+  <Accordion title="Record your own session">
+    With the [asciinema recorder](https://docs.asciinema.org/manual/cli/)
+    on your path, run this command from the app directory:
+
+    ```bash
+    asciinema rec public/casts/build.cast
+    ```
+
+    Run `pnpm build` in the recording shell. Type `exit` to stop the
+    recording. Before you publish, review the file for secrets and private
+    paths. Readers can select and copy the terminal text.
+
+    ```mdx
+    <AsciinemaPlayer src="/casts/build.cast" />
+    ```
+
+  </Accordion>
+</Accordions>
+
+## Pause after each result
+
+This version starts just before `pnpm build`. Press Play to reach the page
+count. Press Play again to see the completion time.
+
+<AsciinemaPlayer
+  src={{ data: demoCast }}
+  startAt={6.79}
+  poster="npt:7.7"
+  markers={[
+    [10.8, "Count the pages"],
+    [11.8, "Read the build time"],
+  ]}
+  pauseOnMarkers
+/>
+
+Place each marker just after the text that readers need. To let them copy a
+command, pause after the last keystroke. To highlight a result, pause after the
+command prints it.
+
+<Accordions type="single">
+  <Accordion title="Copy the recording with custom markers">
+    This example imports the recording as text from a page in
+    `content/docs/component-guide/`. The page includes the recording, so
+    the player needs no separate request for the file.
+
+    ```mdx
+    import demoCast from "../../../public/casts/demo.cast?raw";
+
+    <AsciinemaPlayer
+      src={{ data: demoCast }}
+      startAt={6.79}
+      poster="npt:7.7"
+      markers={[
+        [10.8, "Count the pages"],
+        [11.8, "Read the build time"],
+      ]}
+      pauseOnMarkers
+    />
+    ```
+
+    `markers` accepts seconds or `[seconds, label]` pairs. Use times from
+    the start of the recording, even with `startAt`.
+
+  </Accordion>
+  <Accordion title="Adjust speed, size, and color">
+    For long pauses, cap idle time before you speed up the whole session.
+    This example limits each pause to one second and plays at 1.5 times
+    the original speed.
+
+    ```mdx
+    <AsciinemaPlayer src="/casts/demo.cast" idleTimeLimit={1} speed={1.5} />
+    ```
+
+    By default, the player scales the text to fit the page width.
+    `cols` and `rows` change the terminal dimensions. For a fixed font
+    size, turn off scaling:
+
+    ```mdx
+    <AsciinemaPlayer
+      src="/casts/demo.cast"
+      rows={8}
+      fit={false}
+      terminalFontSize="small"
+      theme="dracula"
+    />
+    ```
+
+    The default theme follows the site colors. Alternatives include
+    `asciinema`, `dracula`, `monokai`, `nord`, `solarized-dark`,
+    `solarized-light`, and `tango`.
+
+  </Accordion>
+  <Accordion title="Player options">
+
+| Prop               | Type                                               | Default    |
+| ------------------ | -------------------------------------------------- | ---------- |
+| `src`              | URL, `{ url }` or `{ data }`                       | required   |
+| `autoPlay`         | `boolean`                                          | `false`    |
+| `loop`             | `boolean \| number`                                | `false`    |
+| `speed`            | `number`                                           | `1`        |
+| `idleTimeLimit`    | `number` (seconds)                                 | none       |
+| `startAt`          | seconds or `"mm:ss"`                               | `0`        |
+| `poster`           | `"npt:<time>"` or `"data:text/plain,<text>"`       | none       |
+| `markers`          | `(number \| [number, string])[]`                   | recording  |
+| `pauseOnMarkers`   | `boolean`                                          | `false`    |
+| `cols`, `rows`     | `number`                                           | recording  |
+| `fit`              | `"width" \| "height" \| "both" \| "none" \| false` | `"width"`  |
+| `terminalFontSize` | `"small" \| "medium" \| "big"` or a CSS size       | `"small"`  |
+| `theme`            | theme name                                         | `fumadocs` |
+| `controls`         | `boolean \| "auto"`                                | `"auto"`   |
+| `class`            | `string`                                           | none       |
+
+  </Accordion>
+</Accordions>

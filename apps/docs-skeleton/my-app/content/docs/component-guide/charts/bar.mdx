@@ -1,0 +1,249 @@
+---
+title: Bar chart
+description:
+  Compare book sales, break down expenses, and show exact review counts.
+---
+
+import genreByYear from "../../../data/charts/genre-by-year.sql";
+import expenses from "../../../data/charts/expenses-monthly.sql";
+import storeRevenue from "../../../data/charts/store-revenue.sql";
+import ratings from "../../../data/charts/ratings.sql";
+
+## Which genre took the lead?
+
+History led in 2025 with 893 copies. From January through November 2026, Mystery
+led with 807. Compare bars of the same color to rank genres within each period.
+
+<div id="demo-bar-grouped">
+  <BarChart
+    data={genreByYear}
+    x="genre"
+    y={{ field: "copies", label: "Copies sold" }}
+    color="year"
+  />
+</div>
+
+The periods cover different numbers of months. To measure year-over-year growth,
+compare January through November in both years.
+
+<Accordions type="single">
+<Accordion title="Group the bars by genre in MDX">
+
+`x="genre"` groups the bars. `color="year"` draws a separate series for each
+year.
+
+```mdx
+import genreByYear from "../../../data/charts/genre-by-year.sql";
+
+<BarChart
+  data={genreByYear}
+  x="genre"
+  y={{ field: "copies", label: "Copies sold" }}
+  color="year"
+/>
+```
+
+</Accordion>
+<Accordion title="Count copies rather than sales in SQL">
+
+One sale can include several copies. Sum `quantity` for each year and genre. The
+date filter excludes the incomplete month of December 2026.
+
+```sql title="content/data/charts/genre-by-year.sql"
+-- database: ../bookshop.sqlite
+SELECT
+  strftime('%Y', sales.sold_on) AS year,
+  books.genre,
+  sum(sales.quantity) AS copies
+FROM sales
+JOIN books ON books.id = sales.book_id
+WHERE sales.sold_on < '2026-12-01'
+GROUP BY year, books.genre
+ORDER BY year, books.genre;
+```
+
+For equal periods, add `AND strftime('%m', sales.sold_on) <> '12'` before
+`GROUP BY`.
+
+</Accordion>
+</Accordions>
+
+## What drove the October increase?
+
+The shop spent \$7,762 in September 2026 and \$8,925 in October. Marketing alone
+rose from \$350 to \$1,400.
+
+<div id="demo-bar-stacked">
+  <BarChart
+    data={expenses}
+    x="month"
+    y="amount"
+    color="category"
+    stack
+    valueFormatter={(v) => `$${Math.round(v).toLocaleString()}`}
+  />
+</div>
+
+Each bar shows the monthly total. Compare the thickness of the marketing
+segments, not the height of their top edges.
+
+<Accordions type="single">
+<Accordion title="Stack expense categories in MDX">
+
+Use `stack` only for values that add up to a meaningful total.
+
+```mdx
+import expenses from "../../../data/charts/expenses-monthly.sql";
+
+<BarChart
+  data={expenses}
+  x="month"
+  y="amount"
+  color="category"
+  stack
+  valueFormatter={(v) => `$${Math.round(v).toLocaleString()}`}
+/>
+```
+
+</Accordion>
+</Accordions>
+
+## Which store earned the most?
+
+Online led both periods. From January through November 2026, it brought in about
+\$40,000. Harbour Street came next at \$32,000.
+
+<div id="demo-bar-horizontal">
+  <BarChart
+    data={storeRevenue}
+    x={[
+      { field: "revenue2025", label: "2025" },
+      { field: "revenue2026", label: "Jan–Nov 2026" },
+    ]}
+    y="store"
+    colors={["slate", "blue"]}
+    yAxisWidth={110}
+    valueFormatter={(v) => `$${Math.round(v / 1000)}k`}
+  />
+</div>
+
+<Accordions type="single">
+<Accordion title="Make room for long store names in MDX">
+
+Put the category on `y` to turn the bars sideways. `yAxisWidth` reserves space
+for the names. Each store occupies one row, so `x` takes both revenue fields.
+
+```mdx
+import storeRevenue from "../../../data/charts/store-revenue.sql";
+
+<BarChart
+  data={storeRevenue}
+  x={[
+    { field: "revenue2025", label: "2025" },
+    { field: "revenue2026", label: "Jan–Nov 2026" },
+  ]}
+  y="store"
+  colors={["slate", "blue"]}
+  yAxisWidth={110}
+  valueFormatter={(v) => `$${Math.round(v / 1000)}k`}
+/>
+```
+
+</Accordion>
+</Accordions>
+
+## Value labels
+
+How many more reviewers gave five stars than four? The labels show 707 and 587
+reviews, a difference of 120.
+
+<div id="demo-bar-labels">
+  <BarChart
+    data={ratings}
+    x="stars"
+    y="reviews"
+    colors={["amber"]}
+    showLegend={false}
+    height={260}
+    optionTransform={(option) => ({
+      ...option,
+      series: option.series.map((s) => ({
+        ...s,
+        label: { show: true, position: "top" },
+      })),
+    })}
+  />
+</div>
+
+<Accordions type="single">
+<Accordion title="Print the counts above the bars in MDX">
+
+`optionTransform` changes the ECharts configuration before the browser draws the
+chart. Keep the existing series options and add a label to each series.
+
+```mdx
+import ratings from "../../../data/charts/ratings.sql";
+
+<BarChart
+  data={ratings}
+  x="stars"
+  y="reviews"
+  colors={["amber"]}
+  showLegend={false}
+  height={260}
+  optionTransform={(option) => ({
+    ...option,
+    series: option.series.map((s) => ({
+      ...s,
+      label: { show: true, position: "top" },
+    })),
+  })}
+/>
+```
+
+</Accordion>
+</Accordions>
+
+## Options
+
+<TypeTable
+  type={{
+    stack: {
+      description: "Stack the series on top of each other.",
+      type: "boolean",
+      default: "false",
+    },
+    barCategoryGap: {
+      description: "The gap between bar groups, as a percentage or in pixels.",
+      type: "string | number",
+    },
+    wrapLabels: {
+      description: "Wrap category labels longer than this many characters.",
+      type: "number",
+    },
+    xAxisLabel: { description: "The title of the x axis.", type: "string" },
+    yAxisLabel: { description: "The title of the y axis.", type: "string" },
+    yAxisWidth: {
+      description: "Reserve this many pixels for the y axis labels.",
+      type: "number",
+    },
+    minValue: {
+      description: "The lowest value of the value axis.",
+      type: "number",
+    },
+    maxValue: {
+      description: "The highest value of the value axis.",
+      type: "number",
+    },
+    showLegend: {
+      description: "Show the legend.",
+      type: "boolean",
+      default: "true",
+    },
+    showGridLines: {
+      description: "Show grid lines.",
+      type: "boolean",
+      default: "true",
+    },
+  }}
+/>

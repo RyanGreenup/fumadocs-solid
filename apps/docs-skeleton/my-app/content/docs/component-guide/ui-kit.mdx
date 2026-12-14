@@ -1,0 +1,305 @@
+---
+title: UI kit
+description:
+  Build an upgrade guide where readers can try the new settings before they
+  change a live site.
+---
+
+Imagine that your team runs version 1.4 of a docs site. Version 2.0 adds a
+search dialog. How can you try it without changing the public site?
+
+Use the UI kit to rehearse the upgrade in MDX. The controls below change only
+this page. They never save settings or deploy a site. You can use each component
+without an import.
+
+## Choose a release
+
+<div id="demo-badge" class="flex flex-wrap items-center gap-2">
+  <Badge>2.0</Badge>
+  <Badge variant="info">Preview</Badge>
+  <Separator orientation="vertical" />
+  <Badge variant="outline">1.4</Badge>
+  <Badge variant="success">Stable</Badge>
+</div>
+
+Keep the release status in view. Give readers one clear next step and put
+secondary destinations in a menu.
+
+<div id="demo-button" class="flex flex-wrap items-center gap-2">
+  <Button href="#prepare-a-preview">Try version 2.0</Button>
+  <div id="demo-menu">
+    <Menu trigger="Resources">
+      <MenuGroup label="Upgrade">
+        <MenuItem href="#compare-the-two-sites">Compare versions</MenuItem>
+        <MenuItem href="#read-the-release-history">Release history</MenuItem>
+      </MenuGroup>
+      <MenuSeparator />
+      <MenuItem href="/docs/component-guide/terminal-recordings">
+        Watch a build
+      </MenuItem>
+    </Menu>
+  </div>
+</div>
+
+<div id="demo-separator">
+  <Separator />
+</div>
+
+Does your browser support the preview? Open the short answer in a `Popover`. For
+a task that needs your full attention, open the `Dialog` instead. Press `Escape`
+to return to the guide.
+
+<div class="flex flex-wrap items-center gap-2">
+  <div id="demo-popover">
+    <Popover trigger="Supported browsers" title="Version 2.0 preview">
+      The preview supports the last two versions of Chrome, Edge, Firefox, and
+      Safari.
+    </Popover>
+  </div>
+  <div id="demo-dialog">
+    <Dialog
+      trigger="Review the upgrade plan"
+      title="Try search on a preview site"
+      description="Keep the public site on version 1.4."
+    >
+      1. Give the preview its own address. 2. Start with one replica. 3. Turn on
+      the new search dialog for the preview only.
+    </Dialog>
+  </div>
+</div>
+
+<Accordions type="single">
+  <Accordion title="Copy the status and navigation">
+    Give each `Button` and `MenuItem` a destination with `href`.
+    Use `MenuGroup` to name related links and `MenuSeparator` to divide groups.
+
+    ```mdx
+    <Badge>2.0</Badge> <Badge variant="info">Preview</Badge>
+    <Separator orientation="vertical" />
+    <Badge variant="outline">1.4</Badge> <Badge variant="success">Stable</Badge>
+
+    <Separator />
+
+    <Button href="/docs/component-guide/terminal-recordings">Watch a build</Button>
+    <Menu trigger="Resources">
+      <MenuGroup label="Examples">
+        <MenuItem href="/docs/component-guide/datatable">Data table</MenuItem>
+        <MenuItem href="/docs/component-guide/bookshop">Bookshop</MenuItem>
+      </MenuGroup>
+      <MenuSeparator />
+      <MenuItem href="/docs/component-guide">All components</MenuItem>
+    </Menu>
+    ```
+
+    `Badge` accepts `default`, `secondary`, `outline`, `info`, `success`,
+    `warning`, and `danger` as `variant`. Spell out the status so readers
+    do not need to distinguish colors.
+
+    `Button` accepts `primary`, `secondary`, `outline`, and `ghost` as
+    `variant`. Use `size="sm"` for a compact link. If an action cannot run,
+    use `disabled` and explain why.
+
+  </Accordion>
+  <Accordion title="Copy the popover and dialog">
+    ```mdx
+    <Popover trigger="Supported browsers" title="Version 2.0 preview">
+      The preview supports the last two versions of Chrome, Edge, Firefox, and Safari.
+    </Popover>
+
+    <Dialog
+      trigger="Review the upgrade plan"
+      title="Try search on a preview site"
+      description="Keep the public site on version 1.4."
+    >
+      1. Give the preview its own address.
+      2. Start with one replica.
+      3. Turn on the new search dialog for the preview only.
+    </Dialog>
+    ```
+
+  </Accordion>
+</Accordions>
+
+## Prepare a preview
+
+Keep the same framework and package manager as the public site. Change only the
+settings that distinguish the preview.
+
+<div class="grid gap-x-6 sm:grid-cols-2">
+  <div id="demo-select">
+    <Select
+      label="Framework"
+      items={["Solid", "React", "Vue", "Svelte"]}
+      defaultValue="Solid"
+    />
+  </div>
+  <div id="demo-segment-group">
+    <div class="mt-4 text-sm font-medium">Package manager</div>
+    <SegmentGroup
+      label="Package manager"
+      items={["npm", "pnpm", "yarn", "bun"]}
+      defaultValue="pnpm"
+    />
+  </div>
+</div>
+
+1. Add `preview` to the site title.
+2. Replace `docs` with `preview` in the address.
+3. Reduce the replica count to `1`.
+4. Turn on the new search dialog.
+
+<div class="grid gap-x-6 sm:grid-cols-2">
+  <div id="demo-input">
+    <Input
+      label="Site title"
+      defaultValue="Docs"
+      description="Readers see this title in the browser tab."
+    />
+  </div>
+  <div id="demo-input-group">
+    <InputGroup
+      label="Site address"
+      start="https://"
+      end=".example.com"
+      placeholder="preview"
+      clearable
+      defaultValue="docs"
+    />
+  </div>
+  <div id="demo-number-input">
+    <NumberInput label="Replicas" defaultValue={3} min={1} max={10} />
+  </div>
+  <div id="demo-checkbox" class="self-center">
+    <Checkbox label="Include the search index" defaultChecked />
+    <Checkbox label="Use the new search dialog" />
+  </div>
+</div>
+
+The clear button removes only the editable part of the address. The prefix and
+suffix stay in place. At one replica, the number field stops you from stepping
+down to zero.
+
+<Accordions type="single">
+  <Accordion title="Choose between a list, a row, and checkboxes">
+    Use `Select` to save space. Use `SegmentGroup` to show every choice at
+    once. Both take strings or objects such as `{ value: "solid", label: "Solid" }`.
+    Set `defaultValue` to the value, not the label.
+
+    For independent choices, use one `Checkbox` per setting.
+
+    ```mdx
+    <Select
+      label="Framework"
+      items={["Solid", "React", "Vue", "Svelte"]}
+      defaultValue="Solid"
+    />
+    <SegmentGroup
+      label="Package manager"
+      items={["npm", "pnpm", "yarn", "bun"]}
+      defaultValue="pnpm"
+    />
+    <Checkbox label="Include the search index" defaultChecked />
+    <Checkbox label="Use the new search dialog" />
+    ```
+
+  </Accordion>
+  <Accordion title="Copy the text and number fields">
+    Use `label` to name the field. Put extra instructions in `description`
+    so readers can still see them after they type.
+
+    ```mdx
+    <Input label="Site title" defaultValue="Docs" description="Readers see this title in the browser tab." />
+    <InputGroup
+      label="Site address"
+      start="https://"
+      end=".example.com"
+      placeholder="preview"
+      clearable
+      defaultValue="docs"
+    />
+    <NumberInput label="Replicas" defaultValue={3} min={1} max={10} />
+    ```
+
+  </Accordion>
+</Accordions>
+
+## Compare the two sites
+
+Compare your choices with these target settings. Drag the divider to give one
+side more room, or focus it and use the arrow keys.
+
+<div id="demo-resizable">
+  <Resizable height={180}>
+    <ResizablePanel defaultSize={45}>
+      <Badge variant="success">Public · 1.4</Badge>
+
+      Docs
+
+      `docs.example.com`
+
+      3 replicas · Search index
+    </ResizablePanel>
+    <Resizer label="Resize public site settings" />
+    <ResizablePanel>
+      <Badge variant="info">Preview · 2.0</Badge>
+
+      Docs preview
+
+      `preview.example.com`
+
+      1 replica · Search index and new dialog
+    </ResizablePanel>
+
+  </Resizable>
+</div>
+
+Both sites need the search index. Only the preview needs the new dialog. Two
+checkboxes let readers keep the first setting while they try the second.
+
+## Read the release history
+
+Which version introduced charts? Scroll through the older entries without losing
+your place in the guide.
+
+<div id="demo-scroll-area">
+  <ScrollArea label="Release notes" height={140}>
+    `2.0` adds a search dialog and support for right-to-left text.
+
+    `1.4` speeds up builds and reduces page sizes.
+
+    `1.3` adds charts, diagrams, and flame graphs.
+
+    `1.2` remembers the last tab that a reader chose.
+
+  </ScrollArea>
+</div>
+
+Version 1.3 introduced charts. A team on 1.4 can already use them without an
+upgrade.
+
+<Accordions type="single">
+  <Accordion title="Copy the comparison and release history">
+    Put a `Resizer` between each pair of panels. `defaultSize` sets a
+    percentage. To stack the panels, use `orientation="vertical"` on `Resizable`.
+    `ScrollArea` starts to scroll once the content reaches `height`.
+
+    ```mdx
+    <Resizable height={180}>
+      <ResizablePanel defaultSize={45}>Public: 3 replicas</ResizablePanel>
+      <Resizer label="Resize public site settings" />
+      <ResizablePanel>Preview: 1 replica</ResizablePanel>
+    </Resizable>
+
+    <ScrollArea label="Release notes" height={140}>
+      `2.0` adds a search dialog and support for right-to-left text.
+
+      `1.4` speeds up builds and reduces page sizes.
+
+      `1.3` adds charts, diagrams, and flame graphs.
+
+      `1.2` remembers the last tab that a reader chose.
+    </ScrollArea>
+    ```
+
+  </Accordion>
+</Accordions>
