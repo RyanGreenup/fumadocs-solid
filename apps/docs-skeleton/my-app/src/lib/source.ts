@@ -5,6 +5,9 @@ import { docsRoute } from "./shared";
 
 const docs = defineDocs({
   dir: "content/docs",
+  docs: {
+    postprocess: { extractLinkReferences: true },
+  },
 });
 
 export const docsClient = docs.client();

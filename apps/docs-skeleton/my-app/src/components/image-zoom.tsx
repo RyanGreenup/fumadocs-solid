@@ -162,6 +162,14 @@ const controlClass =
 const segmentClass =
   "relative inline-flex w-9 items-center justify-center outline-hidden transition-colors hover:bg-fd-accent/80 focus-visible:inset-ring-2 focus-visible:inset-ring-fd-ring disabled:pointer-events-none disabled:opacity-30 [&_svg]:size-4";
 
+// scale the image up or down to fit the slide, like the upstream viewer did
+function fitWidth({ width, height }: ImageProps): string | undefined {
+  const w = Number(width);
+  const h = Number(height);
+  if (!(w > 0 && h > 0)) return undefined;
+  return `min(100cqw, 100cqh * ${w} / ${h})`;
+}
+
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 3;
 const ZOOM_STEP = 0.5;
@@ -196,7 +204,11 @@ export function Lightbox({ children }: { children: ReactNode }) {
       >
         {children}
         <DialogBackdrop className="fixed inset-0 z-50 bg-fd-background transition-opacity duration-300 data-starting-style:opacity-0 data-ending-style:opacity-0" />
-        <DialogContent className="not-prose group/lb fixed inset-0 z-50 m-0 flex size-full max-h-none max-w-none flex-col overscroll-contain border-0 bg-transparent p-0 text-fd-foreground shadow-none outline-hidden transition-opacity duration-300 data-starting-style:opacity-0 data-ending-style:opacity-0">
+        <DialogContent
+          // focus the viewer itself, as fumadocs did, not the zoom buttons
+          initialFocus="content"
+          className="not-prose group/lb fixed inset-0 z-50 m-0 flex size-full max-h-none max-w-none flex-col overscroll-contain border-0 bg-transparent p-0 text-fd-foreground shadow-none outline-hidden transition-opacity duration-300 data-starting-style:opacity-0 data-ending-style:opacity-0"
+        >
           <DialogTitle className="sr-only">
             {t("Image Viewer", { note: "aria-label" })}
           </DialogTitle>
@@ -265,7 +277,7 @@ export function Lightbox({ children }: { children: ReactNode }) {
                     )}
                   >
                     <div
-                      className="grid size-full place-items-center overflow-auto"
+                      className="grid size-full place-items-center overflow-auto [container-type:size]"
                       style={
                         {
                           "--fd-zoom": i === page - 1 ? zoom : MIN_ZOOM,
@@ -277,8 +289,12 @@ export function Lightbox({ children }: { children: ReactNode }) {
                         loading="eager"
                         draggable={false}
                         {...item.image}
+                        style={{
+                          width: fitWidth(item.image),
+                          ...item.image.style,
+                        }}
                         className={cn(
-                          "max-h-full w-auto origin-center scale-(--fd-zoom) select-none object-contain transition-[scale] duration-200 md:rounded-lg",
+                          "max-h-full max-w-full h-auto origin-center scale-(--fd-zoom) select-none object-contain transition-[scale] duration-200 md:rounded-lg",
                           item.image.className,
                         )}
                       />

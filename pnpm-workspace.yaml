@@ -103,6 +103,9 @@ catalog:
   electron: ^45.6.2
   electron-builder: ^26.18.1
   electron-vite: ^6.0.0
+  d3-force: ^3.0.1
+  react-force-graph-2d: ^1.29.3
+  "@types/d3-force": ^3.0.10
 catalogs:
   # OpenTUI's Solid compiler and runtime must use the same version.
   tui:

@@ -1,7 +1,8 @@
-import { source } from '@/lib/source';
-import type { Graph } from '../components/graph-view';
+import { source } from "@/lib/source";
 
-export function buildGraph(): Graph {
+import type { Graph } from "../components/graph-view";
+
+export async function buildGraph(): Promise<Graph> {
   const pages = source.getPages();
   const graph: Graph = { links: [], nodes: [] };
 
@@ -13,7 +14,8 @@ export function buildGraph(): Graph {
       description: page.data.description,
     });
 
-    const { extractedReferences = [] } = page.data;
+    // the collection is lazy, references come with the compiled page
+    const { extractedReferences = [] } = await page.data.load();
     for (const ref of extractedReferences) {
       const refPage = source.getPageByHref(ref.href);
       if (!refPage) continue;

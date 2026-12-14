@@ -171,6 +171,8 @@ export function Tabs({
 
   return (
     <Root
+      // fumadocs' tabs move focus with the arrow keys and select on Enter or Space
+      activation="manual"
       ref={mergeRefs(ref, tabsRef)}
       value={value}
       onValueChange={(v) => {
