@@ -1,8 +1,26 @@
-'use client';
+"use client";
 
-import { Image, type ImageProps } from 'fumadocs-core/framework';
+import {
+  Carousel,
+  CarouselContent,
+  CarouselIndicator,
+  CarouselIndicatorGroup,
+  CarouselItem,
+  CarouselViewport,
+} from "@ui-sdk/react/carousel";
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@ui-sdk/react/dialog";
+import { Image, type ImageProps } from "fumadocs-core/framework";
+import { X, ZoomIn, ZoomOut } from "lucide-react";
 import {
   type ComponentProps,
+  type CSSProperties,
   createContext,
   type ReactNode,
   use,
@@ -11,18 +29,16 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-} from 'react';
-import * as Ramka from '@ramka/react/lightbox';
-import { useDirection } from '@radix-ui/react-direction';
-import { X, ZoomIn, ZoomOut } from 'lucide-react';
-import { useTranslations } from '@fuma-translate/react';
-import { cn } from '../lib/cn';
+} from "react";
+
+import { cn } from "../lib/cn";
+import { t } from "../lib/t";
 
 export type ImageZoomProps = ImageProps & {
   /**
    * Image props when zoom in
    */
-  zoomInProps?: ComponentProps<'img'>;
+  zoomInProps?: ComponentProps<"img">;
 
   /**
    * @deprecated No effect, the viewer no longer uses `react-medium-image-zoom`
@@ -74,11 +90,16 @@ function createRegistry() {
     // slides follow the document order
     getSnapshot(): Item[] {
       return (snapshot ??= Array.from(items).sort((a, b) =>
-        a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+        a.element.compareDocumentPosition(b.element) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+          ? -1
+          : 1,
       ));
     },
   };
 }
+
+const NO_ITEMS: Item[] = [];
 
 export function ImageZoom(props: ImageZoomProps) {
   const registry = use(LightboxContext);
@@ -100,9 +121,8 @@ function Trigger({
   ...props
 }: ImageZoomProps & { registry: Registry }) {
   const id = useId();
-  const ref = useRef<HTMLButtonElement>(null);
+  const ref = useRef<HTMLElement>(null);
 
-  // `Lightbox.Trigger` ignores the cleanup of ref callbacks
   useEffect(() =>
     registry.register({
       id,
@@ -119,200 +139,220 @@ function Trigger({
   );
 
   return (
-    <Ramka.Trigger
-      ref={ref}
-      itemId={id}
+    <DialogTrigger
+      ref={ref as never}
+      payload={id}
       // a `<button>` breaks prose margin collapsing, an `<a>` nests inside linked images
-      render={<span role="button" tabIndex={0} />}
-      type={undefined}
-      onKeyDown={(e) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault();
-        e.currentTarget.click();
-      }}
+      render={<span tabIndex={0} />}
       className="block w-fit outline-hidden [&_img]:cursor-zoom-in [&:focus-visible_img]:ring-2 [&:focus-visible_img]:ring-fd-ring"
     >
-      {({ imageRef, morphRef }) =>
-        children ?? (
-          <Image
-            ref={(node: HTMLImageElement | null) => {
-              imageRef(node);
-              morphRef(node);
-            }}
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 70vw, 900px"
-            {...props}
-          />
-        )
-      }
-    </Ramka.Trigger>
+      {children ?? (
+        <Image
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 70vw, 900px"
+          {...props}
+        />
+      )}
+    </DialogTrigger>
   );
 }
 
 const controlClass =
-  'inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-fd-foreground/15 bg-fd-background/60 text-fd-foreground shadow-sm outline-hidden backdrop-blur-xl backdrop-saturate-150 transition-[background-color,scale] duration-150 hover:bg-fd-accent/80 focus-visible:ring-2 focus-visible:ring-fd-ring active:scale-96 [&_svg]:size-4';
+  "inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-fd-foreground/15 bg-fd-background/60 text-fd-foreground shadow-sm outline-hidden backdrop-blur-xl backdrop-saturate-150 transition-[background-color,scale] duration-150 hover:bg-fd-accent/80 focus-visible:ring-2 focus-visible:ring-fd-ring active:scale-96 [&_svg]:size-4";
 
 const segmentClass =
-  'relative inline-flex w-9 items-center justify-center outline-hidden transition-colors hover:bg-fd-accent/80 focus-visible:inset-ring-2 focus-visible:inset-ring-fd-ring disabled:pointer-events-none disabled:opacity-30 [&_svg]:size-4';
+  "relative inline-flex w-9 items-center justify-center outline-hidden transition-colors hover:bg-fd-accent/80 focus-visible:inset-ring-2 focus-visible:inset-ring-fd-ring disabled:pointer-events-none disabled:opacity-30 [&_svg]:size-4";
 
-// hidden while pulling to close, `visibility` keeps it out of the tab order
-const chromeClass =
-  'visible opacity-100 [transition:opacity_200ms,visibility_0s_linear_0s] starting:opacity-0 group-data-pulling/lb:invisible group-data-pulling/lb:opacity-0 group-data-pulling/lb:[transition:opacity_200ms,visibility_0s_linear_200ms] group-data-pull-dismissing/lb:invisible group-data-pull-dismissing/lb:opacity-0 group-data-pull-dismissing/lb:transition-none';
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 3;
+const ZOOM_STEP = 0.5;
 
 /**
  * Browse the zoomable images inside in one viewer
  */
 export function Lightbox({ children }: { children: ReactNode }) {
-  const t = useTranslations({ note: 'image zoom' });
-  const dir = useDirection();
   const [registry] = useState(createRegistry);
   const items = useSyncExternalStore(
     registry.subscribe,
     registry.getSnapshot,
-    registry.getSnapshot,
+    () => NO_ITEMS,
   );
+  const [page, setPage] = useState(1);
+  const [zoom, setZoom] = useState(MIN_ZOOM);
   const solo = items.length < 2;
+  const current = items[page - 1];
+
+  const show = (next: number) => {
+    setPage(next);
+    setZoom(MIN_ZOOM);
+  };
 
   return (
     <LightboxContext value={registry}>
-      <Ramka.Root dir={dir}>
+      <Dialog
+        onPayloadChange={(payload) => {
+          const index = items.findIndex((item) => item.id === payload);
+          if (index !== -1) show(index + 1);
+        }}
+      >
         {children}
-        <Ramka.Portal>
-          <Ramka.Backdrop className="fixed inset-0 z-50 bg-fd-background opacity-0 transition-opacity duration-(--lightbox-pull-snap-duration,var(--lightbox-vt-duration,360ms)) ease-(--lightbox-pull-snap-easing,ease-out) data-open:opacity-[calc(1-var(--lightbox-pull-progress,0)*0.6)] data-open:starting:opacity-0 data-pulling:transition-none" />
-          <Ramka.Content
-            aria-label={t('Image Viewer', { note: 'aria-label' })}
-            className="group/lb fixed inset-0 z-50 flex flex-col overscroll-contain text-fd-foreground opacity-0 outline-hidden transition-opacity duration-(--lightbox-vt-duration,360ms) data-open:opacity-100 data-open:starting:opacity-0"
+        <DialogBackdrop className="fixed inset-0 z-50 bg-fd-background transition-opacity duration-300 data-starting-style:opacity-0 data-ending-style:opacity-0" />
+        <DialogContent className="not-prose group/lb fixed inset-0 z-50 m-0 flex size-full max-h-none max-w-none flex-col overscroll-contain border-0 bg-transparent p-0 text-fd-foreground shadow-none outline-hidden transition-opacity duration-300 data-starting-style:opacity-0 data-ending-style:opacity-0">
+          <DialogTitle className="sr-only">
+            {t("Image Viewer", { note: "aria-label" })}
+          </DialogTitle>
+          <div
+            className={cn(
+              "absolute end-3 top-[calc(0.75rem+env(safe-area-inset-top,0px))] z-2 flex gap-2",
+            )}
           >
             <div
               className={cn(
-                'absolute end-3 top-[calc(0.75rem+env(safe-area-inset-top,0px))] z-2 flex gap-2 max-md:group-data-zoomed/lb:invisible max-md:group-data-zoomed/lb:opacity-0',
-                chromeClass,
+                controlClass,
+                "w-auto overflow-hidden hover:bg-fd-background/60 active:scale-100 max-md:hidden",
               )}
             >
-              <div
+              <button
+                type="button"
+                aria-label={t("Zoom Out", { note: "aria-label" })}
+                disabled={zoom <= MIN_ZOOM}
+                onClick={() =>
+                  setZoom((v) => Math.max(MIN_ZOOM, v - ZOOM_STEP))
+                }
+                className={segmentClass}
+              >
+                <ZoomOut />
+              </button>
+              <button
+                type="button"
+                aria-label={t("Zoom In", { note: "aria-label" })}
+                disabled={zoom >= MAX_ZOOM}
+                onClick={() =>
+                  setZoom((v) => Math.min(MAX_ZOOM, v + ZOOM_STEP))
+                }
                 className={cn(
-                  controlClass,
-                  'w-auto overflow-hidden hover:bg-fd-background/60 active:scale-100 max-md:hidden',
+                  segmentClass,
+                  "before:absolute before:inset-y-[22%] before:start-0 before:w-px before:bg-fd-foreground/15",
                 )}
               >
-                <Ramka.ZoomOut
-                  aria-label={t('Zoom Out', { note: 'aria-label' })}
-                  className={segmentClass}
-                >
-                  <ZoomOut />
-                </Ramka.ZoomOut>
-                <Ramka.ZoomIn
-                  aria-label={t('Zoom In', { note: 'aria-label' })}
-                  className={cn(
-                    segmentClass,
-                    'before:absolute before:inset-y-[22%] before:start-0 before:w-px before:bg-fd-foreground/15',
-                  )}
-                >
-                  <ZoomIn />
-                </Ramka.ZoomIn>
-              </div>
-              <Ramka.Close aria-label={t('Close', { note: 'aria-label' })} className={controlClass}>
-                <X />
-              </Ramka.Close>
+                <ZoomIn />
+              </button>
             </div>
-
-            <Ramka.Slides
-              aria-label={t('Images', { note: 'aria-label' })}
-              aria-roledescription={t('carousel', { note: 'aria-roledescription' })}
-              className="flex-1 gap-5 [scrollbar-width:none] md:gap-0"
+            <DialogClose
+              aria-label={t("Close", { note: "aria-label" })}
+              className={controlClass}
             >
-              {items.map((item, i) => (
-                <Ramka.Slide
-                  key={item.id}
-                  className={cn(
-                    'h-full min-w-full flex-[0_0_100%] pt-[calc(4rem+env(safe-area-inset-top,0px))] pb-[calc(4rem+env(safe-area-inset-bottom,0px))] md:px-12 md:pt-[calc(4.5rem+env(safe-area-inset-top,0px))]',
-                    solo
-                      ? 'md:pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))]'
-                      : 'md:pb-[calc(8.625rem+env(safe-area-inset-bottom,0px))]',
-                  )}
-                >
-                  <Ramka.Item
-                    index={i}
-                    itemId={item.id}
-                    caption={item.caption}
-                    aria-roledescription={t('slide', { note: 'aria-roledescription' })}
-                    // with thumbnails, the item is a `tabpanel` named by its thumbnail
-                    aria-label={
+              <X />
+            </DialogClose>
+          </div>
+
+          <Carousel
+            aria-label={t("Images", { note: "aria-label" })}
+            page={page}
+            onPageChange={show}
+            drag={zoom === MIN_ZOOM}
+            className="flex min-h-0 max-w-none flex-1 flex-col"
+          >
+            <CarouselViewport className="min-h-0 flex-1 [scrollbar-width:none]">
+              <CarouselContent className="h-full">
+                {items.map((item, i) => (
+                  <CarouselItem
+                    key={item.id}
+                    className={cn(
+                      "h-full min-w-full flex-[0_0_100%] pt-[calc(4rem+env(safe-area-inset-top,0px))] pb-[calc(4rem+env(safe-area-inset-bottom,0px))] md:px-12 md:pt-[calc(4.5rem+env(safe-area-inset-top,0px))]",
                       solo
-                        ? t('{index} of {total}', {
-                            variables: { index: String(i + 1), total: String(items.length) },
-                          })
-                        : undefined
-                    }
+                        ? "md:pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))]"
+                        : "md:pb-[calc(8.625rem+env(safe-area-inset-bottom,0px))]",
+                    )}
                   >
-                    <Ramka.Zoom>
-                      <Ramka.Media className="overflow-hidden md:rounded-lg">
-                        <Image
-                          sizes="100vw"
-                          loading="eager"
-                          draggable={false}
-                          {...item.image}
-                          className={cn('select-none', item.image.className)}
-                        />
-                      </Ramka.Media>
-                    </Ramka.Zoom>
-                  </Ramka.Item>
-                </Ramka.Slide>
-              ))}
-            </Ramka.Slides>
+                    <div
+                      className="grid size-full place-items-center overflow-auto"
+                      style={
+                        {
+                          "--fd-zoom": i === page - 1 ? zoom : MIN_ZOOM,
+                        } as CSSProperties
+                      }
+                    >
+                      <Image
+                        sizes="100vw"
+                        loading="eager"
+                        draggable={false}
+                        {...item.image}
+                        className={cn(
+                          "max-h-full w-auto origin-center scale-(--fd-zoom) select-none object-contain transition-[scale] duration-200 md:rounded-lg",
+                          item.image.className,
+                        )}
+                      />
+                    </div>
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+            </CarouselViewport>
 
             <div
               className={cn(
-                'pointer-events-none absolute inset-x-0 bottom-0 z-1 flex flex-col items-center gap-3 px-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] group-data-zoomed/lb:invisible group-data-zoomed/lb:opacity-0',
-                solo && 'min-h-[calc(4rem+env(safe-area-inset-bottom,0px))] justify-center',
-                chromeClass,
+                "pointer-events-none absolute inset-x-0 bottom-0 z-1 flex flex-col items-center gap-3 px-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] transition-opacity",
+                zoom > MIN_ZOOM && "invisible opacity-0",
+                solo &&
+                  "min-h-[calc(4rem+env(safe-area-inset-bottom,0px))] justify-center",
               )}
             >
               <div className="flex max-w-full flex-col items-center text-center">
-                <Ramka.Caption className="pointer-events-auto max-w-full truncate text-[0.8125rem] font-medium select-text [&_a]:underline" />
+                {current?.caption && (
+                  <p className="pointer-events-auto max-w-full truncate text-[0.8125rem] font-medium select-text [&_a]:underline">
+                    {current.caption}
+                  </p>
+                )}
                 {!solo && (
-                  <Ramka.Counter className="text-[0.6875rem] text-fd-muted-foreground tabular-nums md:sr-only">
-                    {({ current, total }) =>
-                      t('{index} of {total}', {
-                        variables: { index: String(current), total: String(total) },
-                      })
-                    }
-                  </Ramka.Counter>
+                  <p
+                    aria-hidden
+                    className="text-[0.6875rem] text-fd-muted-foreground tabular-nums md:sr-only"
+                  >
+                    {t("{index} of {total}", {
+                      variables: {
+                        index: String(page),
+                        total: String(items.length),
+                      },
+                    })}
+                  </p>
                 )}
               </div>
               {!solo && (
-                <Ramka.ThumbnailStrip className="pointer-events-auto relative w-full py-1.25 [mask-image:linear-gradient(to_right,transparent,#000_40px,#000_calc(100%-40px),transparent)] max-md:hidden">
-                  <Ramka.ThumbnailStripTrack
-                    aria-label={t('Image Thumbnails', { note: 'aria-label' })}
-                    className="flex w-max items-center gap-2.5"
-                  >
-                    {items.map((item, i) => (
-                      <Ramka.Thumbnail
-                        key={item.id}
-                        index={i}
-                        className="size-18 overflow-hidden rounded-lg outline-hidden focus-visible:ring-2 focus-visible:ring-fd-ring"
-                      >
-                        <Image
-                          src={item.image.src}
-                          alt={item.image.alt}
-                          width={item.image.width}
-                          height={item.image.height}
-                          sizes="4.5rem"
-                          draggable={false}
-                          className="size-full object-cover"
-                        />
-                      </Ramka.Thumbnail>
-                    ))}
-                  </Ramka.ThumbnailStripTrack>
-                  <span
-                    aria-hidden
-                    className="pointer-events-none absolute top-1/2 left-1/2 size-20.5 -translate-1/2 rounded-[calc(var(--radius-lg)+3px)] border-2 border-fd-foreground"
-                  />
-                </Ramka.ThumbnailStrip>
+                <CarouselIndicatorGroup
+                  aria-label={t("Image Thumbnails", { note: "aria-label" })}
+                  className="pointer-events-auto flex max-w-full items-center gap-2.5 overflow-x-auto px-10 py-1.25 [scrollbar-width:none] [mask-image:linear-gradient(to_right,transparent,#000_40px,#000_calc(100%-40px),transparent)] max-md:hidden"
+                >
+                  {items.map((item, i) => (
+                    <CarouselIndicator
+                      key={item.id}
+                      page={i + 1}
+                      aria-label={
+                        item.image.alt ||
+                        t("{index} of {total}", {
+                          variables: {
+                            index: String(i + 1),
+                            total: String(items.length),
+                          },
+                        })
+                      }
+                      className="size-18 shrink-0 overflow-hidden rounded-lg opacity-60 outline-hidden transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-fd-ring data-selected:opacity-100 data-selected:ring-2 data-selected:ring-fd-foreground"
+                    >
+                      <Image
+                        src={item.image.src}
+                        alt=""
+                        width={item.image.width}
+                        height={item.image.height}
+                        sizes="4.5rem"
+                        draggable={false}
+                        className="size-full object-cover"
+                      />
+                    </CarouselIndicator>
+                  ))}
+                </CarouselIndicatorGroup>
               )}
             </div>
-          </Ramka.Content>
-        </Ramka.Portal>
-      </Ramka.Root>
+          </Carousel>
+        </DialogContent>
+      </Dialog>
     </LightboxContext>
   );
 }

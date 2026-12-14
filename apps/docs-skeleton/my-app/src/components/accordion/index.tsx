@@ -1,32 +1,42 @@
-'use client';
+"use client";
 
-import { Check, LinkIcon } from 'lucide-react';
-import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from 'react';
-import { cn } from '../../lib/cn';
-import { useCopyButton } from 'fumadocs-ui/utils/use-copy-button';
-import { buttonVariants } from '../ui/button';
-import { mergeRefs } from '../../lib/merge-refs';
-import { getHash } from '../../lib/urls';
-import { useTranslations } from '@fuma-translate/react';
+import { Check, LinkIcon } from "lucide-react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
 import {
   Accordion as Root,
   AccordionContent,
   AccordionHeader,
   AccordionItem,
   AccordionTrigger,
-} from './ui';
+} from "./ui";
+import { buttonVariants } from "../ui/button";
+import { cn } from "../../lib/cn";
+import { mergeRefs } from "../../lib/merge-refs";
+import { t } from "../../lib/t";
+import { getHash } from "../../lib/urls";
+import { useCopyButton } from "fumadocs-ui/utils/use-copy-button";
 
 export function Accordions({
-  type = 'single',
   ref,
   className,
+  type = "single",
   defaultValue,
   ...props
-}: ComponentProps<typeof Root>) {
+}: Omit<ComponentProps<typeof Root>, "defaultValue" | "multiple"> & {
+  type?: "single" | "multiple";
+  defaultValue?: string | string[];
+}) {
   const rootRef = useRef<HTMLDivElement>(null);
   const composedRef = mergeRefs(ref, rootRef);
-  const [value, setValue] = useState<string | string[]>(() =>
-    type === 'single' ? (defaultValue ?? '') : (defaultValue ?? []),
+  const [value, setValue] = useState<string[]>(() =>
+    defaultValue === undefined ? [] : ([] as string[]).concat(defaultValue),
   );
 
   useEffect(() => {
@@ -37,28 +47,28 @@ export function Accordions({
 
       const selected = document.getElementById(id);
       if (!selected || !element.contains(selected)) return;
-      const value = selected.getAttribute('data-accordion-value');
+      const value = selected.getAttribute("data-accordion-value");
 
-      if (value) setValue((prev) => (typeof prev === 'string' ? value : [value]));
+      if (value) setValue([value]);
     };
 
     openFromHash();
-    window.addEventListener('hashchange', openFromHash);
-    return () => window.removeEventListener('hashchange', openFromHash);
+    window.addEventListener("hashchange", openFromHash);
+    return () => window.removeEventListener("hashchange", openFromHash);
   }, []);
 
   return (
-    // @ts-expect-error -- Multiple types
     <Root
-      type={type}
       ref={composedRef}
+      multiple={type === "multiple"}
       value={value}
       onValueChange={setValue}
-      collapsible={type === 'single' ? true : undefined}
-      className={cn(
-        'divide-y divide-fd-border overflow-hidden rounded-lg border bg-fd-card',
-        className,
-      )}
+      className={(s) =>
+        cn(
+          "divide-y divide-fd-border overflow-hidden rounded-lg border bg-fd-card",
+          typeof className === "function" ? className(s) : className,
+        )
+      }
       {...props}
     />
   );
@@ -70,7 +80,11 @@ export function Accordion({
   value = String(title),
   children,
   ...props
-}: Omit<ComponentProps<typeof AccordionItem>, 'value' | 'title'> & {
+}: Omit<
+  ComponentProps<typeof AccordionItem>,
+  "value" | "title" | "children"
+> & {
+  children?: ReactNode;
   title: string | ReactNode;
   value?: string;
 }) {
@@ -80,15 +94,16 @@ export function Accordion({
         <AccordionTrigger>{title}</AccordionTrigger>
         {id ? <CopyButton id={id} /> : null}
       </AccordionHeader>
-      <AccordionContent>
-        <div className="px-4 pb-2 text-[0.9375rem] prose-no-margin">{children}</div>
+      <AccordionContent hiddenUntilFound>
+        <div className="px-4 pb-2 text-[0.9375rem] prose-no-margin [&[hidden]:not([hidden='until-found'])]:hidden">
+          {children}
+        </div>
       </AccordionContent>
     </AccordionItem>
   );
 }
 
 function CopyButton({ id }: { id: string }) {
-  const t = useTranslations({ note: 'accordion' });
   const [checked, onClick] = useCopyButton(() => {
     const url = new URL(window.location.href);
     url.hash = id;
@@ -102,17 +117,21 @@ function CopyButton({ id }: { id: string }) {
       aria-live="polite"
       className={cn(
         buttonVariants({
-          variant: 'ghost',
-          className: 'text-fd-muted-foreground me-2',
+          variant: "ghost",
+          className: "text-fd-muted-foreground me-2",
         }),
       )}
       onClick={onClick}
     >
-      {checked ? <Check className="size-3.5" /> : <LinkIcon className="size-3.5" />}
+      {checked ? (
+        <Check className="size-3.5" />
+      ) : (
+        <LinkIcon className="size-3.5" />
+      )}
       <span className="sr-only">
         {checked
-          ? t('Copied Link', { note: 'aria-label' })
-          : t('Copy Link', { note: 'aria-label' })}
+          ? t("Copied Link", { note: "aria-label" })
+          : t("Copy Link", { note: "aria-label" })}
       </span>
     </button>
   );

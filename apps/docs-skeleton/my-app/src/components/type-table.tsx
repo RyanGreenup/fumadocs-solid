@@ -1,13 +1,23 @@
-'use client';
+"use client";
 
-import { ChevronDown } from 'lucide-react';
-import Link from 'fumadocs-core/link';
-import { cva } from 'class-variance-authority';
-import { cn } from '../lib/cn';
-import { getHash } from '../lib/urls';
-import { type ComponentProps, type ReactNode, useEffect, useState } from 'react';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
-import { useTranslations } from '@fuma-translate/react';
+import { cva } from "class-variance-authority";
+import Link from "fumadocs-core/link";
+import { ChevronDown } from "lucide-react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useState,
+} from "react";
+
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "./ui/collapsible";
+import { cn } from "../lib/cn";
+import { t } from "../lib/t";
+import { getHash } from "../lib/urls";
 
 export interface ParameterNode {
   name: string;
@@ -48,28 +58,26 @@ export interface TypeNode {
   returns?: ReactNode;
 }
 
-const fieldVariants = cva('text-fd-muted-foreground not-prose pe-2');
+const fieldVariants = cva("text-fd-muted-foreground not-prose pe-2");
 
 export function TypeTable({
   id,
   type,
   className,
   ...props
-}: { type: Record<string, TypeNode> } & ComponentProps<'div'>) {
-  const t = useTranslations({ note: 'type table' });
-
+}: { type: Record<string, TypeNode> } & ComponentProps<"div">) {
   return (
     <div
       id={id}
       className={cn(
-        '@container flex flex-col p-1 bg-fd-card text-fd-card-foreground rounded-2xl border my-6 text-sm overflow-hidden',
+        "@container flex flex-col p-1 bg-fd-card text-fd-card-foreground rounded-2xl border my-6 text-sm overflow-hidden",
         className,
       )}
       {...props}
     >
       <div className="flex font-medium items-center px-3 py-1 not-prose text-fd-muted-foreground">
-        <p className="w-1/4">{t('Prop')}</p>
-        <p className="@max-xl:hidden">{t('Type')}</p>
+        <p className="w-1/4">{t("Prop")}</p>
+        <p className="@max-xl:hidden">{t("Type")}</p>
       </div>
       {Object.entries(type).map(([key, value]) => (
         <Item key={key} parentId={id} name={key} item={value} />
@@ -97,7 +105,6 @@ function Item({
   name: string;
   item: TypeNode;
 }) {
-  const t = useTranslations({ note: 'type table' });
   const [open, setOpen] = useState(false);
   const id = parentId ? `${parentId}-${name}` : undefined;
 
@@ -113,24 +120,26 @@ function Item({
       open={open}
       onOpenChange={(v) => {
         if (v && id) {
-          window.history.replaceState(null, '', `#${id}`);
+          window.history.replaceState(null, "", `#${id}`);
         }
         setOpen(v);
       }}
       className={cn(
-        'rounded-xl border overflow-hidden scroll-m-20 transition-all',
-        open ? 'shadow-sm bg-fd-background not-last:mb-2' : 'border-transparent',
+        "rounded-xl border overflow-hidden scroll-m-20 transition-all",
+        open
+          ? "shadow-sm bg-fd-background not-last:mb-2"
+          : "border-transparent",
       )}
     >
       <CollapsibleTrigger className="relative flex flex-row items-center w-full group text-start px-3 py-2 not-prose hover:bg-fd-accent">
         <code
           className={cn(
-            'text-fd-primary min-w-fit w-1/4 font-mono font-medium pe-2',
-            deprecated && 'line-through text-fd-muted-foreground',
+            "text-fd-primary min-w-fit w-1/4 font-mono font-medium pe-2",
+            deprecated && "line-through text-fd-muted-foreground",
           )}
         >
           {name}
-          {!required && '?'}
+          {!required && "?"}
         </code>
         {typeDescriptionLink ? (
           <Link href={typeDescriptionLink} className="underline @max-xl:hidden">
@@ -139,7 +148,7 @@ function Item({
         ) : (
           <span className="@max-xl:hidden">{type}</span>
         )}
-        <ChevronDown className="absolute end-2 size-4 text-fd-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+        <ChevronDown className="absolute inset-e-2 size-4 text-fd-muted-foreground transition-transform group-data-[open]:rotate-180" />
       </CollapsibleTrigger>
       <CollapsibleContent>
         <div className="grid grid-cols-[1fr_3fr] gap-y-4 text-sm p-3 overflow-auto fd-scroll-container border-t">
@@ -148,24 +157,31 @@ function Item({
           </div>
           {typeDescription && (
             <>
-              <p className={cn(fieldVariants())}>{t('Type')}</p>
+              <p className={cn(fieldVariants())}>{t("Type")}</p>
               <p className="my-auto not-prose">{typeDescription}</p>
             </>
           )}
           {defaultValue && (
             <>
-              <p className={cn(fieldVariants())}>{t('Default')}</p>
+              <p className={cn(fieldVariants())}>{t("Default")}</p>
               <p className="my-auto not-prose">{defaultValue}</p>
             </>
           )}
           {parameters.length > 0 && (
             <>
-              <p className={cn(fieldVariants())}>{t('Parameters')}</p>
+              <p className={cn(fieldVariants())}>{t("Parameters")}</p>
               <div className="flex flex-col gap-2">
                 {parameters.map((param) => (
-                  <div key={param.name} className="inline-flex items-center flex-wrap gap-1">
-                    <p className="font-medium not-prose text-nowrap">{param.name} -</p>
-                    <div className="prose prose-sm prose-no-margin">{param.description}</div>
+                  <div
+                    key={param.name}
+                    className="inline-flex items-center flex-wrap gap-1"
+                  >
+                    <p className="font-medium not-prose text-nowrap">
+                      {param.name} -
+                    </p>
+                    <div className="prose prose-sm prose-no-margin">
+                      {param.description}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -173,8 +189,10 @@ function Item({
           )}
           {returns && (
             <>
-              <p className={cn(fieldVariants())}>{t('Returns')}</p>
-              <div className="my-auto prose prose-sm prose-no-margin">{returns}</div>
+              <p className={cn(fieldVariants())}>{t("Returns")}</p>
+              <div className="my-auto prose prose-sm prose-no-margin">
+                {returns}
+              </div>
             </>
           )}
         </div>

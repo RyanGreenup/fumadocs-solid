@@ -1,38 +1,38 @@
-'use client';
-import * as Primitive from '@radix-ui/react-collapsible';
-import * as React from 'react';
-import { useEffect, useState } from 'react';
-import { cn } from '../../lib/cn';
+"use client";
+import type { ComponentProps } from "react";
 
-export const Collapsible = Primitive.Root;
+import {
+  Collapsible as Root,
+  CollapsiblePanel,
+  CollapsibleTrigger as Trigger,
+} from "@ui-sdk/react/collapsible";
 
-export const CollapsibleTrigger = Primitive.CollapsibleTrigger;
+import { cn } from "../../lib/cn";
+
+export const Collapsible: typeof Root = Root;
+
+export const CollapsibleTrigger: typeof Trigger = Trigger;
 
 export function CollapsibleContent({
   children,
+  className,
   ...props
-}: React.ComponentProps<typeof Primitive.CollapsibleContent>) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
+}: ComponentProps<typeof CollapsiblePanel>) {
   return (
-    <Primitive.CollapsibleContent
+    <CollapsiblePanel
       {...props}
-      className={cn(
-        'overflow-hidden',
-        mounted &&
-          'data-[state=closed]:animate-fd-collapsible-up data-[state=open]:animate-fd-collapsible-down',
-        props.className,
-      )}
+      className={(s) =>
+        cn(
+          "overflow-hidden [&[hidden]:not([hidden='until-found'])]:hidden h-(--collapsible-panel-height) transition-[height,opacity] data-starting-style:opacity-0 data-starting-style:h-0 data-ending-style:h-0 data-ending-style:opacity-0",
+          typeof className === "function" ? className(s) : className,
+        )
+      }
     >
       {children}
-    </Primitive.CollapsibleContent>
+    </CollapsiblePanel>
   );
 }
 
-export type CollapsibleProps = Primitive.CollapsibleProps;
-export type CollapsibleContentProps = Primitive.CollapsibleContentProps;
-export type CollapsibleTriggerProps = Primitive.CollapsibleTriggerProps;
+export type CollapsibleProps = ComponentProps<typeof Root>;
+export type CollapsibleContentProps = ComponentProps<typeof CollapsiblePanel>;
+export type CollapsibleTriggerProps = ComponentProps<typeof Trigger>;

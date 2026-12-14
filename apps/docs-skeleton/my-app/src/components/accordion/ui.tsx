@@ -1,49 +1,59 @@
-'use client';
+"use client";
 
-import * as Primitive from '@radix-ui/react-accordion';
-import { ChevronRight } from 'lucide-react';
-import { type ComponentProps } from 'react';
-import { cn } from '../../lib/cn';
+import {
+  Accordion as Root,
+  AccordionHeader as Header,
+  AccordionItem as Item,
+  AccordionPanel,
+  AccordionTrigger as Trigger,
+} from "@ui-sdk/react/accordion";
+import { ChevronRight } from "lucide-react";
+import { type ComponentProps, type ReactNode } from "react";
 
-export function Accordion({ className, ...props }: ComponentProps<typeof Primitive.Root>) {
+import { cn } from "../../lib/cn";
+
+export function Accordion({
+  className,
+  ...props
+}: ComponentProps<typeof Root>) {
   return (
-    <Primitive.Root
-      className={cn(
-        'divide-y divide-fd-border overflow-hidden rounded-lg border bg-fd-card',
-        className,
-      )}
+    <Root
+      collapsible
+      className={(s) =>
+        cn(
+          "divide-y divide-fd-border overflow-hidden rounded-lg border bg-fd-card",
+          typeof className === "function" ? className(s) : className,
+        )
+      }
       {...props}
     />
   );
 }
 
 export function AccordionItem({
-  className,
   children,
   ...props
-}: ComponentProps<typeof Primitive.Item>) {
-  return (
-    <Primitive.Item className={cn('scroll-m-24', className)} {...props}>
-      {children}
-    </Primitive.Item>
-  );
+}: ComponentProps<typeof Item>) {
+  return <Item {...props}>{children}</Item>;
 }
 
 export function AccordionHeader({
   className,
   children,
   ...props
-}: ComponentProps<typeof Primitive.Header>) {
+}: ComponentProps<typeof Header>) {
   return (
-    <Primitive.Header
-      className={cn(
-        'not-prose flex flex-row items-center text-fd-card-foreground font-medium has-focus-visible:bg-fd-accent',
-        className,
-      )}
+    <Header
+      className={(s) =>
+        cn(
+          "scroll-m-24 not-prose flex flex-row items-center text-fd-card-foreground font-medium has-focus-visible:bg-fd-accent",
+          typeof className === "function" ? className(s) : className,
+        )
+      }
       {...props}
     >
       {children}
-    </Primitive.Header>
+    </Header>
   );
 }
 
@@ -51,18 +61,22 @@ export function AccordionTrigger({
   className,
   children,
   ...props
-}: ComponentProps<typeof Primitive.Trigger>) {
+}: Omit<ComponentProps<typeof Trigger>, "children"> & {
+  children?: ReactNode;
+}) {
   return (
-    <Primitive.Trigger
-      className={cn(
-        'group flex flex-1 items-center gap-2 px-3 py-2.5 text-start focus-visible:outline-hidden',
-        className,
-      )}
+    <Trigger
+      className={(s) =>
+        cn(
+          "group flex flex-1 items-center gap-2 px-3 py-2.5 text-start focus-visible:outline-hidden",
+          typeof className === "function" ? className(s) : className,
+        )
+      }
       {...props}
     >
-      <ChevronRight className="size-4 shrink-0 text-fd-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-90" />
+      <ChevronRight className="size-4 shrink-0 text-fd-muted-foreground transition-transform duration-200 group-data-open:rotate-90" />
       {children}
-    </Primitive.Trigger>
+    </Trigger>
   );
 }
 
@@ -70,16 +84,18 @@ export function AccordionContent({
   className,
   children,
   ...props
-}: ComponentProps<typeof Primitive.Content>) {
+}: ComponentProps<typeof AccordionPanel>) {
   return (
-    <Primitive.Content
-      className={cn(
-        'overflow-hidden data-[state=closed]:animate-fd-accordion-up data-[state=open]:animate-fd-accordion-down',
-        className,
-      )}
+    <AccordionPanel
+      className={(s) =>
+        cn(
+          "h-(--accordion-panel-height) overflow-hidden transition-[height] ease-out data-ending-style:h-0 data-starting-style:h-0",
+          typeof className === "function" ? className(s) : className,
+        )
+      }
       {...props}
     >
       {children}
-    </Primitive.Content>
+    </AccordionPanel>
   );
 }

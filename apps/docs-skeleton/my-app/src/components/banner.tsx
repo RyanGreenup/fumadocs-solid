@@ -1,23 +1,25 @@
-'use client';
+"use client";
 
-import { type CSSProperties, type HTMLAttributes, useEffect, useState } from 'react';
-import { X } from 'lucide-react';
-import { cn } from '../lib/cn';
-import { buttonVariants } from './ui/button';
-import { useTranslations } from '@fuma-translate/react';
+import { Button } from "@ui-sdk/react/button";
+import { X } from "lucide-react";
+import { type HTMLAttributes, useEffect, useState } from "react";
 
-type BannerVariant = 'rainbow' | 'normal';
+import { buttonVariants } from "./ui/button";
+import { cn } from "../lib/cn";
+import { t } from "../lib/t";
+
+type BannerVariant = "rainbow" | "normal";
 
 export function Banner({
   id,
-  variant = 'normal',
+  variant = "normal",
   changeLayout = true,
-  height = '3rem',
+  height = "3rem",
   rainbowColors = [
-    'rgba(0,149,255,0.56)',
-    'rgba(231,77,255,0.77)',
-    'rgba(255,0,0,0.73)',
-    'rgba(131,255,166,0.66)',
+    "rgba(0,149,255,0.56)",
+    "rgba(231,77,255,0.77)",
+    "rgba(255,0,0,0.73)",
+    "rgba(131,255,166,0.66)",
   ],
   ...props
 }: HTMLAttributes<HTMLDivElement> & {
@@ -43,13 +45,13 @@ export function Banner({
    */
   changeLayout?: boolean;
 }) {
-  const t = useTranslations({ note: 'banner' });
   const [open, setOpen] = useState(true);
   const globalKey = id ? `nd-banner-${encodeBase32(id)}` : null;
 
   useEffect(() => {
     try {
-      if (globalKey && localStorage.getItem(globalKey) === 'true') setOpen(false);
+      if (globalKey && localStorage.getItem(globalKey) === "true")
+        setOpen(false);
     } catch {
       // blocked storage, the banner shows again
     }
@@ -58,7 +60,7 @@ export function Banner({
   function onClose() {
     setOpen(false);
     try {
-      if (globalKey) localStorage.setItem(globalKey, 'true');
+      if (globalKey) localStorage.setItem(globalKey, "true");
     } catch {
       // blocked storage, the banner shows again after reloading
     }
@@ -71,10 +73,10 @@ export function Banner({
       id={id}
       {...props}
       className={cn(
-        'sticky top-0 z-40 flex flex-row items-center justify-center px-4 text-center text-sm font-medium',
-        variant === 'normal' && 'bg-fd-secondary',
-        variant === 'rainbow' && 'bg-fd-background',
-        !open && 'hidden',
+        "sticky top-0 z-40 flex flex-row items-center justify-center px-4 text-center text-sm font-medium",
+        variant === "normal" && "bg-fd-secondary",
+        variant === "rainbow" && "bg-fd-background",
+        !open && "hidden",
         props.className,
       )}
       style={{
@@ -88,7 +90,9 @@ export function Banner({
             : `:root { --fd-banner-height: ${height}; }`}
         </style>
       ) : null}
-      {globalKey ? <style>{`.${globalKey} #${id} { display: none; }`}</style> : null}
+      {globalKey ? (
+        <style>{`.${globalKey} #${id} { display: none; }`}</style>
+      ) : null}
       {globalKey ? (
         <script
           dangerouslySetInnerHTML={{
@@ -97,50 +101,48 @@ export function Banner({
         />
       ) : null}
 
-      {variant === 'rainbow'
+      {variant === "rainbow"
         ? flow({
             colors: rainbowColors,
           })
         : null}
       {props.children}
       {id ? (
-        <button
-          type="button"
-          aria-label={t('Close Banner', { note: 'aria-label' })}
+        <Button
+          aria-label={t("Close Banner", { note: "aria-label" })}
           onClick={onClose}
           className={cn(
             buttonVariants({
-              variant: 'ghost',
-              className: 'absolute inset-e-2 top-1/2 -translate-y-1/2 text-fd-muted-foreground/50',
-              size: 'icon-sm',
+              variant: "ghost",
+              className:
+                "absolute inset-e-2 top-1/2 -translate-y-1/2 text-fd-muted-foreground/50",
+              size: "icon-sm",
             }),
           )}
         >
           <X />
-        </button>
+        </Button>
       ) : null}
     </div>
   );
 }
 
 const maskImage =
-  'linear-gradient(to bottom,white,transparent), radial-gradient(circle at top center, white, transparent)';
+  "linear-gradient(to bottom,white,transparent), radial-gradient(circle at top center, white, transparent)";
 
 function flow({ colors }: { colors: string[] }) {
   return (
     <>
       <div
         className="absolute inset-0 -z-1"
-        style={
-          {
-            maskImage,
-            maskComposite: 'intersect',
-            animation: 'fd-moving-banner 20s linear infinite',
-            backgroundImage: `repeating-linear-gradient(70deg, ${[...colors, colors[0]].map((color, i) => `${color} ${(i * 50) / colors.length}%`).join(', ')})`,
-            backgroundSize: '200% 100%',
-            filter: 'saturate(2)',
-          } as CSSProperties
-        }
+        style={{
+          maskImage,
+          maskComposite: "intersect",
+          animation: "fd-moving-banner 20s linear infinite",
+          backgroundImage: `repeating-linear-gradient(70deg, ${[...colors, colors[0]].map((color, i) => `${color} ${(i * 50) / colors.length}%`).join(", ")})`,
+          backgroundSize: "200% 100%",
+          filter: "saturate(2)",
+        }}
       />
       <style>
         {`@keyframes fd-moving-banner {
@@ -153,8 +155,8 @@ function flow({ colors }: { colors: string[] }) {
 }
 
 function encodeBase32(str: string) {
-  const alphabet = 'abcdefghijklmnopqrstuvwxyz234567';
-  let encoded = '';
+  const alphabet = "abcdefghijklmnopqrstuvwxyz234567";
+  let encoded = "";
 
   let buffer = 0;
   let bitsLeft = 0;
