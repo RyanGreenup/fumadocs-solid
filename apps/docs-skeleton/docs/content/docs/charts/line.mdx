@@ -1,0 +1,148 @@
+---
+title: Line chart
+description: Trends over time from the bookshop and web traffic databases.
+---
+
+import storeMonthly from "../../data/charts/store-monthly.sql";
+import trafficDaily from "../../data/charts/traffic-daily.sql";
+import profit from "../../data/charts/profit-monthly.sql";
+
+## A series per store
+
+One row per month and store, split into a line per store with `color`:
+
+```sql title="content/data/charts/store-monthly.sql"
+-- database: ../bookshop.sqlite
+SELECT
+  strftime('%Y-%m', sales.sold_on) AS month,
+  stores.name AS store,
+  sum(sales.quantity) AS copies
+FROM sales
+JOIN stores ON stores.id = sales.store_id
+WHERE sales.sold_on < '2026-12-01'
+GROUP BY month, stores.id
+ORDER BY month, stores.id;
+```
+
+```mdx
+<LineChart
+  data={storeMonthly}
+  x="month"
+  y={{ field: "copies", label: "Copies sold" }}
+  color="store"
+/>
+```
+
+<div id="demo-line-stores">
+  <LineChart
+    data={storeMonthly}
+    x="month"
+    y={{ field: "copies", label: "Copies sold" }}
+    color="store"
+  />
+</div>
+
+## Many points
+
+A year of daily sessions from `traffic.sqlite`: 365 points, with a launch in
+March, a summer lull and a weekly rhythm. `startEndOnly` labels only the first
+and last day.
+
+```mdx
+<LineChart
+  data={trafficDaily}
+  x="day"
+  y={["sessions"]}
+  curveType="linear"
+  startEndOnly
+  showLegend={false}
+  valueFormatter={(v) => v.toLocaleString()}
+/>
+```
+
+<div id="demo-line-daily">
+  <LineChart
+    data={trafficDaily}
+    x="day"
+    y={["sessions"]}
+    curveType="linear"
+    startEndOnly
+    showLegend={false}
+    valueFormatter={(v) => v.toLocaleString()}
+  />
+</div>
+
+## Curve types
+
+`curveType` is `"linear"`, `"smooth"` (the default), `"step"`, `"step-start"` or
+`"step-end"`. The bookshop's monthly margin as steps, with a percentage
+formatter and a fixed value range:
+
+```mdx
+<LineChart
+  data={profit}
+  x="month"
+  y={{ field: "margin", label: "Margin" }}
+  curveType="step"
+  colors={["emerald"]}
+  minValue={0}
+  maxValue={0.3}
+  showLegend={false}
+  valueFormatter={(v) => `${Math.round(v * 100)}%`}
+/>
+```
+
+<div id="demo-line-step">
+  <LineChart
+    data={profit}
+    x="month"
+    y={{ field: "margin", label: "Margin" }}
+    curveType="step"
+    colors={["emerald"]}
+    minValue={0}
+    maxValue={0.3}
+    showLegend={false}
+    height={240}
+    valueFormatter={(v) => `${Math.round(v * 100)}%`}
+  />
+</div>
+
+## Options
+
+<TypeTable
+  type={{
+    curveType: {
+      description: "How the line joins its points.",
+      type: '"linear" | "smooth" | "step" | "step-start" | "step-end"',
+      default: '"smooth"',
+    },
+    connectNulls: {
+      description: "Draw the line across missing values.",
+      type: "boolean",
+      default: "false",
+    },
+    startEndOnly: {
+      description: "Label only the first and last category.",
+      type: "boolean",
+      default: "false",
+    },
+    autoMinValue: {
+      description: "Start the value axis at the data's minimum, not at zero.",
+      type: "boolean",
+      default: "false",
+    },
+    minValue: {
+      description: "The lowest value of the value axis.",
+      type: "number",
+    },
+    maxValue: {
+      description: "The highest value of the value axis.",
+      type: "number",
+    },
+    legendPosition: {
+      description: "Where the legend sits.",
+      type: '"left" | "center" | "right"',
+      default: '"center"',
+    },
+  }}
+/>

@@ -1,0 +1,78 @@
+---
+title: Data
+description: The example databases behind the chart pages and how to query them.
+---
+
+import channels from "../../data/charts/traffic-channels.sql";
+import pages from "../../data/charts/top-pages.sql";
+
+Every chart in this section reads rows from a SQLite query that runs when the
+site builds. See [Data table](/docs/datatable#from-a-sqlite-database) for how
+`.sql` imports work. The queries are in `content/data/charts/`, and each names
+its database in its first line:
+
+```sql
+-- database: ../bookshop.sqlite
+```
+
+## bookshop.sqlite
+
+A made-up bookshop with four stores, two years of sales and reviews, and its
+monthly costs.
+
+| Table      | Rows | Holds                                                      |
+| ---------- | ---- | ---------------------------------------------------------- |
+| `authors`  | 8    | Name and country of each author.                           |
+| `books`    | 400  | Title, author, genre, year and price.                      |
+| `stores`   | 4    | Three shops and the online store, with the year it opened. |
+| `sales`    | 3000 | Book, store, date and quantity of each sale.               |
+| `reviews`  | 2000 | Book, date and star rating of each review.                 |
+| `expenses` | 92   | Rent, staff, stock and marketing costs of each month.      |
+
+## traffic.sqlite
+
+A made-up year of a website's analytics, from December 2025 to November 2026.
+
+| Table     | Rows | Holds                                                         |
+| --------- | ---- | ------------------------------------------------------------- |
+| `traffic` | 5475 | Sessions and sign-ups by day, channel and device.             |
+| `pages`   | 10   | Views, average reading time and bounce rate of the top pages. |
+
+The same queries feed tables as well as charts:
+
+<DataTable
+  data={channels}
+  columns={[
+    "channel",
+    "sessions",
+    "signups",
+    {
+      accessorKey: "conversion",
+      header: "Conversion",
+      cell: (cell) => `${(Number(cell.getValue()) * 100).toFixed(1)}%`,
+    },
+  ]}
+  enableColumnFilters={false}
+  height={260}
+/>
+
+<BarChart
+  data={pages}
+  x="path"
+  y={{ field: "views", label: "Views" }}
+  colors={["teal"]}
+  showLegend={false}
+  wrapLabels={12}
+/>
+
+## Rebuilding
+
+The seed scripts build the databases from scratch, with the same data each run:
+
+```bash
+cd content/data
+rm -f bookshop.sqlite && sqlite3 bookshop.sqlite < bookshop.seed.sql
+rm -f traffic.sqlite && sqlite3 traffic.sqlite < traffic.seed.sql
+```
+
+In development the page reloads when a query or a database changes.

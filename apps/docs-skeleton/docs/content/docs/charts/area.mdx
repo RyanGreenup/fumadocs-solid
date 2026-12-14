@@ -1,0 +1,120 @@
+---
+title: Area chart
+description: Stacked totals and shares of a whole from the web traffic database.
+---
+
+import trafficWeekly from "../../data/charts/traffic-weekly.sql";
+import trafficDaily from "../../data/charts/traffic-daily.sql";
+
+The examples read `traffic.sqlite`, a made-up year of a website's sessions by
+day, channel and device.
+
+```sql title="content/data/charts/traffic-weekly.sql"
+-- database: ../traffic.sqlite
+SELECT
+  date(day, '-6 days', 'weekday 1') AS week,
+  channel,
+  sum(sessions) AS sessions
+FROM traffic
+WHERE day >= '2025-12-01' AND day < '2026-11-30'
+GROUP BY week, channel
+ORDER BY week, ...;
+```
+
+## Stacked
+
+`stack="normal"` stacks the series, so the top edge is the total:
+
+```mdx
+<AreaChart
+  data={trafficWeekly}
+  x="week"
+  y={{ field: "sessions", label: "Sessions" }}
+  color="channel"
+  stack="normal"
+/>
+```
+
+<div id="demo-area-stacked">
+  <AreaChart
+    data={trafficWeekly}
+    x="week"
+    y={{ field: "sessions", label: "Sessions" }}
+    color="channel"
+    stack="normal"
+  />
+</div>
+
+## Percent
+
+`stack="percent"` shows each series as its share of the total. Social grows from
+about a sixth of the traffic to about a quarter:
+
+```mdx
+<AreaChart
+  data={trafficWeekly}
+  x="week"
+  y="sessions"
+  color="channel"
+  stack="percent"
+/>
+```
+
+<div id="demo-area-percent">
+  <AreaChart
+    data={trafficWeekly}
+    x="week"
+    y="sessions"
+    color="channel"
+    stack="percent"
+  />
+</div>
+
+## Fill
+
+`fill` is `"gradient"` (the default), `"solid"` or `"none"`. Two measures of the
+same rows, unstacked, with a solid fill:
+
+```mdx
+<AreaChart
+  data={trafficDaily}
+  x="day"
+  y={["sessions", "signups"]}
+  fill="solid"
+  curveType="linear"
+  startEndOnly
+/>
+```
+
+<div id="demo-area-fill">
+  <AreaChart
+    data={trafficDaily}
+    x="day"
+    y={["sessions", "signups"]}
+    fill="solid"
+    curveType="linear"
+    colors={["sky", "orange"]}
+    startEndOnly
+  />
+</div>
+
+## Options
+
+<TypeTable
+  type={{
+    stack: {
+      description: "Stack the series, as values or as shares of the total.",
+      type: '"normal" | "percent"',
+    },
+    fill: {
+      description: "How the area under each line is filled.",
+      type: '"gradient" | "solid" | "none"',
+      default: '"gradient"',
+    },
+    curveType: {
+      description: "How the line joins its points.",
+      type: '"linear" | "smooth" | "step" | "step-start" | "step-end"',
+      default: '"smooth"',
+    },
+  }}
+/>

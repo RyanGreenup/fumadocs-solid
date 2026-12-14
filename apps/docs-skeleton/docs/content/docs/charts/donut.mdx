@@ -1,0 +1,130 @@
+---
+title: Donut and pie
+description: Parts of a whole from the bookshop and web traffic databases.
+---
+
+import genreRevenue from "../../data/charts/genre-revenue.sql";
+import devices from "../../data/charts/traffic-devices.sql";
+import channels from "../../data/charts/traffic-channels.sql";
+import ratings from "../../data/charts/ratings.sql";
+
+Donut and pie charts name each slice with `color` and size it with `size`. The
+theme palette has five colors; give `colors` for more slices than that.
+
+## Donut
+
+Revenue of each genre:
+
+```mdx
+<DonutChart
+  data={genreRevenue}
+  color="genre"
+  size="revenue"
+  showLegend
+  colors={["blue", "teal", "orange", "violet", "rose", "lime"]}
+  valueFormatter={(v) => `$${Math.round(v).toLocaleString()}`}
+/>
+```
+
+<div id="demo-donut-genre">
+  <DonutChart
+    data={genreRevenue}
+    color="genre"
+    size="revenue"
+    showLegend
+    colors={["blue", "teal", "orange", "violet", "rose", "lime"]}
+    valueFormatter={(v) => `$${Math.round(v).toLocaleString()}`}
+  />
+</div>
+
+## Pie with labels
+
+`variant="pie"` fills the middle, and `showLabel` names each slice beside it:
+
+```mdx
+<DonutChart
+  data={devices}
+  color="device"
+  size="sessions"
+  variant="pie"
+  showLabel
+  colors={["indigo", "teal", "amber"]}
+/>
+```
+
+<div id="demo-donut-pie">
+  <DonutChart
+    data={devices}
+    color="device"
+    size="sessions"
+    variant="pie"
+    showLabel
+    colors={["indigo", "teal", "amber"]}
+  />
+</div>
+
+## Side by side
+
+Sessions and sign-ups by channel. Search brings the most visitors, but email
+converts best:
+
+<div id="demo-donut-channels" class="grid gap-4 sm:grid-cols-2">
+  <DonutChart data={channels} color="channel" size="sessions" showLegend />
+  <DonutChart data={channels} color="channel" size="signups" showLegend />
+</div>
+
+## The generic chart
+
+The generic chart takes `type="donut"` or `type="pie"`:
+
+```mdx
+<Chart type="pie" data={ratings} color="stars" size="reviews" />
+```
+
+<div id="demo-donut-generic">
+  <Chart
+    type="pie"
+    data={ratings}
+    color="stars"
+    size="reviews"
+    height={256}
+    colors={["red", "orange", "yellow", "lime", "green"]}
+    showLabel
+  />
+</div>
+
+## Options
+
+<TypeTable
+  type={{
+    color: {
+      description: "The field that names each slice.",
+      type: "string",
+      required: true,
+    },
+    size: {
+      description: "The field that sizes each slice.",
+      type: "string",
+      required: true,
+    },
+    variant: {
+      description: "A ring or a full disc.",
+      type: '"donut" | "pie"',
+      default: '"donut"',
+    },
+    showLabel: {
+      description: "Name each slice beside it.",
+      type: "boolean",
+      default: "false",
+    },
+    showLegend: {
+      description: "Show the legend.",
+      type: "boolean",
+      default: "false",
+    },
+    valueFormatter: {
+      description: "Formats values in the tooltip.",
+      type: "(value: number) => string",
+    },
+  }}
+/>

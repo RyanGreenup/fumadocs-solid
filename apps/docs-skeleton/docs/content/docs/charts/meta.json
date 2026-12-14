@@ -1,0 +1,4 @@
+{
+  "title": "Charts",
+  "pages": ["index", "bar", "line", "area", "combo", "donut", "spark", "data"]
+}
