@@ -1,10 +1,10 @@
+import type { ColumnFiltersState, SortingState } from "@tanstack/table-core";
 import type { Accessor, Setter } from "solid-js";
 
 import { createMemo, createSignal } from "solid-js";
 
 import type { ColumnDef, Row, RowData, Table } from "./features";
 import type { SearchProvider } from "./search";
-import type { ColumnFiltersState, SortingState } from "./tanstack/table";
 import type { DatatableProps } from "./types";
 
 import { datatableFeatures } from "./features";
