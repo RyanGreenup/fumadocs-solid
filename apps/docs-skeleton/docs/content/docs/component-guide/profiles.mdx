@@ -46,21 +46,14 @@ The database branch lost 260 samples. The JSON encoder more than doubled its
 sample count, from 88 to 185.
 
 <div class="tabular-nums [&_td:first-child]:w-1/2 max-sm:[&_tr>*]:px-1.5 max-sm:[&_th]:text-xs">
-  | Call path | First run | Second run | Change | |
-  ----------------------------------------- | --------: | ---------: | -----: |
-  | `main.queryDb` | 630 | 370 | −260 | |{" "}
-  <code>
-    encoding/
-    <wbr />
-    json.Marshal
-  </code>{" "}
-  | 88 | 185 | +97 | |{" "}
-  <code>
-    runtime.
-    <wbr />
-    gcBgMarkWorker
-  </code>{" "}
-  | 170 | 255 | +85 | | `main.cacheLookup` | 0 | 40 | +40 |
+
+| Call path                | First run | Second run | Change |
+| ------------------------ | --------: | ---------: | -----: |
+| `main.queryDb`           |       630 |        370 |   -260 |
+| `encoding/json.Marshal`  |        88 |        185 |    +97 |
+| `runtime.gcBgMarkWorker` |       170 |        255 |    +85 |
+| `main.cacheLookup`       |         0 |         40 |    +40 |
+
 </div>
 
 <Callout type="warning" title="Do not report a speedup from these counts">

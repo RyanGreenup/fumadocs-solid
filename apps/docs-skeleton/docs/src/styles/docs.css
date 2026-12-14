@@ -453,3 +453,43 @@
 [data-slot="tabs-panel"] .fd-mermaid {
   margin-block: 0.5rem;
 }
+
+/*
+ * Flame graphs: one frame holds the controls, the graph and its table. The
+ * graph comes first at full width, and the table is a short list under it.
+ */
+.fd-flamegraph {
+  border: 1px solid var(--color-fd-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-fd-card);
+  padding: 1rem;
+  box-shadow: 0 2px 4px #10234d06;
+}
+
+.fd-flamegraph [data-slot="flamegraph-body"].flex-col {
+  flex-direction: column-reverse;
+}
+
+.fd-flamegraph [data-slot="flamegraph-table"] {
+  width: 100%;
+}
+
+/* The table sets its own height inline, sized for standing beside the graph. */
+.fd-flamegraph [data-slot="flamegraph-body"].flex-col [data-slot="datatable"] {
+  height: 21rem !important;
+}
+
+/* The loading placeholder reserves room that a drawn graph no longer needs. */
+.fd-flamegraph:has([data-slot="flamegraph"]) {
+  min-height: 0 !important;
+}
+
+.fd-flamegraph [data-slot="datatable-scroll"] {
+  border-radius: var(--radius-lg);
+  background: var(--color-fd-background);
+}
+
+.fd-flamegraph .rs-flame-chart {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
