@@ -87,6 +87,27 @@ describe("asciinema player", () => {
     });
   });
 
+  it("creates the player again when the dark class changes", async () => {
+    const onReady = vi.fn<(player: Player) => void>();
+    render(() => (
+      <AsciinemaPlayer src={{ data: RECORDING }} onReady={onReady} />
+    ));
+
+    await vi.waitFor(() => {
+      expect(onReady).toHaveBeenCalledOnce();
+    });
+
+    document.documentElement.classList.add("dark");
+
+    try {
+      await vi.waitFor(() => {
+        expect(onReady).toHaveBeenCalledTimes(2);
+      });
+    } finally {
+      document.documentElement.classList.remove("dark");
+    }
+  });
+
   it("disposes the player when it unmounts", async () => {
     const { unmount } = render(() => (
       <AsciinemaPlayer src={{ data: RECORDING }} />

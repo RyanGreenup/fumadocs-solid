@@ -38,13 +38,16 @@ export function Demo() {
 ```
 
 The player is created in the browser once the element is in the document,
-created again when `src` or an option changes, and disposed on unmount.
-`onReady` receives each new `Player`, to play, pause, seek or listen for events.
+created again when `src`, an option or the root `dark` class changes, and
+disposed on unmount. `onReady` receives each new `Player`, to play, pause, seek
+or listen for events.
 
 ## Themes
 
-The default theme, `fumadocs`, takes its background and text colour from the
-fumadocs tokens (`--color-fd-card`, `--color-fd-card-foreground`) and switches
-its ANSI palette under `.dark`. Pass `theme` to use one of the player's own
-themes instead, such as `"asciinema"`, `"dracula"`, `"monokai"`, `"nord"` or
+The default theme, `fumadocs`, matches the fumadocs neutral card colours and has
+a light and a `.dark` palette. The player reads its colours once and only
+understands hex, so the component creates the player again when the `dark` class
+on the root element changes. Override the `--term-color-*` variables with hex
+colours to restyle it. Pass `theme` to use one of the player's own themes
+instead, such as `"asciinema"`, `"dracula"`, `"monokai"`, `"nord"` or
 `"solarized-dark"`.

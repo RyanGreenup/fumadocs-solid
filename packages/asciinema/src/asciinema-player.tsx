@@ -51,12 +51,14 @@ type AsciinemaPlayerProps = Options & {
 
 /**
  * Plays an asciinema terminal recording. The player is created in the
- * browser once the element is in the document, created again when `src` or
- * an option changes, and disposed when the component unmounts.
+ * browser once the element is in the document, created again when `src`, an
+ * option or the root `dark` class changes, and disposed when the component
+ * unmounts.
  */
 function AsciinemaPlayer(props: AsciinemaPlayerProps): JSX.Element {
   const [host, setHost] = createSignal<HTMLDivElement>();
   const [connected, setConnected] = createSignal(false);
+  const [dark, setDark] = createSignal(false);
 
   // The player measures its text when it is created, which needs the element
   // in the document. Refs are set before insertion, so wait a frame.
@@ -64,8 +66,17 @@ function AsciinemaPlayer(props: AsciinemaPlayerProps): JSX.Element {
     const frame = requestAnimationFrame(() => {
       setConnected(true);
     });
+    // The player reads its colours once, so follow the root `dark` class
+    const root = document.documentElement;
+    const readScheme = (): void => {
+      setDark(root.classList.contains("dark"));
+    };
+    readScheme();
+    const observer = new MutationObserver(readScheme);
+    observer.observe(root, { attributeFilter: ["class"], attributes: true });
     return () => {
       cancelAnimationFrame(frame);
+      observer.disconnect();
     };
   });
 
@@ -80,7 +91,7 @@ function AsciinemaPlayer(props: AsciinemaPlayerProps): JSX.Element {
       }
       const element = host();
       return connected() && element !== undefined
-        ? { element, options, src: props.src }
+        ? { dark: dark(), element, options, src: props.src }
         : undefined;
     },
     (next) => {
