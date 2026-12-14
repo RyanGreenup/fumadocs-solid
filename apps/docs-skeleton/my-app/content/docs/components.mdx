@@ -81,6 +81,48 @@ import cpuAfter from "../data/cpu-after.folded?raw";
   </Steps>
 </div>
 
+## Timeline
+
+<div id="demo-timeline">
+  <Timeline aria-label="Publish the docs">
+    <TimelineStep title="Install dependencies" time="1 min" status="complete">
+      Run `pnpm install` from the repository root.
+    </TimelineStep>
+    <TimelineStep title="Build `fumadocs-ui`" time="30 s" status="current">
+      The app imports the built package, so rebuild it after any change:
+
+      ```bash
+      pnpm --filter fumadocs-ui build
+      ```
+
+      <TimelineDetails summary="Why `dist` and not `src`?">
+        The package's `exports` map points at `dist/`, with a `solid` condition for the
+        `.jsx` output. Vite resolves that condition, so the app compiles the JSX itself
+        and server rendering matches the client.
+      </TimelineDetails>
+    </TimelineStep>
+    <TimelineStep title="Prerender the site" status="upcoming">
+      Run `pnpm build`. Every page in `content/docs` is rendered to HTML.
+
+      <TimelineDetails>
+        Prerendering runs on the server, so components that need `window` must load in
+        `onSettled`, as `Flamegraph` and `DataTable` do.
+      </TimelineDetails>
+    </TimelineStep>
+  </Timeline>
+</div>
+
+<div id="demo-timeline-dots">
+  <Timeline numbered={false} aria-label="Release history">
+    <TimelineStep title="Version 2.4" time="October 28" datetime="2026-10-28">
+      Faster search and resumable uploads.
+    </TimelineStep>
+    <TimelineStep title="Version 2.3" time="September 30" datetime="2026-09-30">
+      Shared links and a new sidebar.
+    </TimelineStep>
+  </Timeline>
+</div>
+
 ## Tabs
 
 <div id="demo-tabs">
