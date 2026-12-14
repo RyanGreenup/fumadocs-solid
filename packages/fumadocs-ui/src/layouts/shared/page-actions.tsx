@@ -8,7 +8,7 @@ import {
   ExternalLinkIcon,
   TextIcon,
 } from "lucide-react";
-import { type ComponentProps, useMemo, useState } from "react";
+import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -89,7 +89,8 @@ export function ViewOptionsPopover({
   githubUrl,
   pageUrl: pageUrlProp,
   ...props
-}: ComponentProps<typeof PopoverTrigger> & {
+}: Omit<ComponentProps<typeof PopoverTrigger>, "children"> & {
+  children?: ReactNode;
   /**
    * A URL to the raw Markdown/MDX content of page
    */
@@ -266,7 +267,7 @@ export function ViewOptionsPopover({
               variant: "secondary",
               size: "sm",
             }),
-            "gap-2 data-[popup-open]:bg-fd-accent data-[popup-open]:text-fd-accent-foreground",
+            "gap-2 data-open:bg-fd-accent data-open:text-fd-accent-foreground",
             typeof props.className === "function"
               ? props.className(state)
               : props.className,

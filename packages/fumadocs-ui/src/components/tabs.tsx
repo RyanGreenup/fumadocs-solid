@@ -76,7 +76,7 @@ export function TabsTrigger({
       {...props}
       className={(s) =>
         cn(
-          "inline-flex items-center gap-2 whitespace-nowrap text-fd-muted-foreground border-b border-transparent py-2 text-sm font-medium transition-colors [&_svg]:size-4 hover:text-fd-accent-foreground disabled:pointer-events-none disabled:opacity-50 data-[active]:border-fd-primary data-[active]:text-fd-primary",
+          "inline-flex items-center gap-2 whitespace-nowrap text-fd-muted-foreground border-b border-transparent py-2 text-sm font-medium transition-colors [&_svg]:size-4 hover:text-fd-accent-foreground disabled:pointer-events-none disabled:opacity-50 data-selected:border-fd-primary data-selected:text-fd-primary",
           typeof className === "function" ? className(s) : className,
         )
       }

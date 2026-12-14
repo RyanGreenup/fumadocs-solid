@@ -1,6 +1,5 @@
 "use client";
 
-import { useDirection } from "@base-ui/react/direction-provider";
 import { useTranslations } from "@fuma-translate/react";
 import * as Ramka from "@ramka/react/lightbox";
 import { Image, type ImageProps } from "fumadocs-core/framework";
@@ -167,7 +166,14 @@ const chromeClass =
  */
 export function Lightbox({ children }: { children: ReactNode }) {
   const t = useTranslations({ note: "image zoom" });
-  const dir = useDirection();
+  const [dir, setDir] = useState<"ltr" | "rtl">();
+  useEffect(() => {
+    setDir(
+      getComputedStyle(document.documentElement).direction === "rtl"
+        ? "rtl"
+        : "ltr",
+    );
+  }, []);
   const [registry] = useState(createRegistry);
   const items = useSyncExternalStore(
     registry.subscribe,

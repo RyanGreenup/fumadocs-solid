@@ -1,5 +1,8 @@
 "use client";
-import { Dialog } from "@base-ui/react/dialog";
+import {
+  createDialogController,
+  type DialogController,
+} from "@ui-sdk/react/dialog";
 import {
   type ComponentType,
   createContext,
@@ -25,13 +28,13 @@ interface HotKey {
   key: string | ((e: KeyboardEvent) => boolean);
 }
 
-/** built-in Base UI Dialog handle */
-const dialogHandle = Dialog.createHandle();
+/** built-in ui-sdk dialog controller, connects the triggers to the dialog */
+const dialogController = createDialogController();
 
 export interface SharedProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  dialogHandle: Dialog.Handle<unknown>;
+  dialogController: DialogController;
 }
 
 export type SearchLink = [name: string, href: string];
@@ -48,7 +51,7 @@ export interface SearchProviderProps<
    * Preload search dialog before opening it
    *
    * @defaultValue `true`
-   * @deprecated Ignored, it must be preloaded for Base UI dialog to work
+   * @deprecated Ignored, the dialog is always preloaded
    */
   preload?: boolean;
 
@@ -84,7 +87,7 @@ interface SearchContextType {
   open: boolean;
   hotKey: HotKey[];
   setOpenSearch: (value: boolean) => void;
-  dialogHandle: Dialog.Handle<unknown>;
+  dialogController: DialogController;
 }
 
 const SearchContext = createContext<SearchContextType>({
@@ -92,7 +95,7 @@ const SearchContext = createContext<SearchContextType>({
   open: false,
   hotKey: [],
   setOpenSearch: () => undefined,
-  dialogHandle,
+  dialogController,
 });
 
 export function useSearchContext(): SearchContextType {
@@ -155,7 +158,7 @@ export function SearchProvider<
           enabled: true,
           open: isOpen,
           hotKey,
-          dialogHandle,
+          dialogController,
           setOpenSearch: setIsOpen,
         }),
         [isOpen, hotKey],
@@ -167,7 +170,7 @@ export function SearchProvider<
           open={isOpen}
           onOpenChange={setIsOpen}
           links={links}
-          dialogHandle={dialogHandle}
+          dialogController={dialogController}
           {...options}
         />
       </Suspense>

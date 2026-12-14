@@ -43,6 +43,8 @@
     "./components/toc/block": "./dist/components/toc/block.js",
     "./components/toc/clerk": "./dist/components/toc/clerk.js",
     "./components/toc/default": "./dist/components/toc/default.js",
+    "./components/toc/toc": "./dist/components/toc/toc.js",
+    "./components/toc/toc.test": "./dist/components/toc/toc.test.js",
     "./components/type-table": "./dist/components/type-table.js",
     "./components/ui/accordion": "./dist/components/ui/accordion.js",
     "./components/ui/button": "./dist/components/ui/button.js",
@@ -129,13 +131,16 @@
     "build": "tsdown",
     "dev": "tsdown --watch --clean false",
     "check-types": "tsc --noEmit",
-    "lint": "oxlint ."
+    "lint": "oxlint .",
+    "test": "vitest run"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@fuma-translate/react": "^1.0.2",
     "@fumadocs/tailwind": "^0.1.5",
     "@ramka/react": "^0.1.0",
+    "@ui-sdk/core": "catalog:",
+    "@ui-sdk/react": "catalog:",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.87.0",
@@ -153,10 +158,12 @@
     "@types/react-dom": "^19.3.0",
     "fuma-translate": "^1.0.2",
     "fumadocs-core": "16.20.4",
+    "jsdom": "catalog:",
     "tailwindcss": "^4.3.5",
     "tinyexec": "^1.4.0",
     "tsdown": "0.23.8",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "catalog:"
   },
   "peerDependencies": {
     "@types/mdx": "*",
@@ -180,5 +187,13 @@
     "@types/react": {
       "optional": true
     }
+  },
+  "inlinedDependencies": {
+    "@jridgewell/sourcemap-codec": "1.6.0",
+    "chai": "6.3.0",
+    "expect-type": "1.4.0",
+    "magic-string": "1.4.5",
+    "tinybench": "6.2.5",
+    "vitest": "5.1.2"
   }
 }

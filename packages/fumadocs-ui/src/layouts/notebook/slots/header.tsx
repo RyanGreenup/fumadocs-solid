@@ -307,7 +307,7 @@ function NavbarLinkItemMenu({
     >
       <PopoverTrigger
         className={cn(
-          "inline-flex items-center gap-1.5 p-1 rounded-md text-sm text-fd-muted-foreground transition-colors has-data-[active=true]:text-fd-primary data-[popup-open]:text-fd-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fd-ring",
+          "inline-flex items-center gap-1.5 p-1 rounded-md text-sm text-fd-muted-foreground transition-colors has-data-[active=true]:text-fd-primary data-open:text-fd-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fd-ring",
           className,
         )}
         onPointerEnter={onPointerEnter}

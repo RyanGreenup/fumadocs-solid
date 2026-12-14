@@ -1,6 +1,23 @@
 "use client";
-import { ScrollArea } from "@base-ui/react/scroll-area";
 import { useTranslations } from "@fuma-translate/react";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@ui-sdk/react/collapsible";
+import {
+  Drawer,
+  DrawerBackdrop,
+  DrawerContent,
+  DrawerTitle,
+} from "@ui-sdk/react/drawer";
+import {
+  ScrollArea,
+  ScrollAreaContent,
+  ScrollAreaScrollbar,
+  ScrollAreaThumb,
+  ScrollAreaViewport,
+} from "@ui-sdk/react/scroll-area";
 import { usePathname } from "fumadocs-core/framework";
 import Link, { type LinkProps } from "fumadocs-core/link";
 import { useMediaQuery } from "fumadocs-core/utils/use-media-query";
@@ -21,13 +38,6 @@ import {
 import ReactDOM from "react-dom";
 import scrollIntoView from "scroll-into-view-if-needed";
 
-import {
-  Collapsible,
-  CollapsibleContent,
-  type CollapsibleContentProps,
-  CollapsibleTrigger,
-  type CollapsibleTriggerProps,
-} from "@/components/ui/collapsible";
 import { cn } from "@/utils/cn";
 import { useHotKey } from "@/utils/hotkey";
 
@@ -108,15 +118,6 @@ export function SidebarProvider({
       setCollapsed((prev) => !prev);
     },
     { enabled: collapsible && mode === "full", ignoreTyping: true },
-  );
-
-  useHotKey(
-    (e) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      setOpen(false);
-    },
-    { enabled: open && mode === "drawer", ignoreTyping: true },
   );
 
   return (
@@ -215,66 +216,55 @@ export function SidebarContent({
   });
 }
 
-export function SidebarDrawerOverlay(props: ComponentProps<"div">) {
+/**
+ * Root of the mobile drawer, its open state follows the sidebar context.
+ */
+export function SidebarDrawer({ children }: { children?: ReactNode }) {
   const { open, setOpen, mode } = useSidebar();
-  const [hidden, setHidden] = useState(!open);
 
-  if (open && hidden) setHidden(false);
-  if (mode !== "drawer" || hidden) return;
   return (
-    <div
-      data-state={open ? "open" : "closed"}
-      onClick={() => setOpen(false)}
-      onAnimationEnd={() => {
-        if (!open) ReactDOM.flushSync(() => setHidden(true));
-      }}
-      {...props}
-    />
+    <Drawer
+      side="end"
+      open={open && mode === "drawer"}
+      onOpenChange={(next) => setOpen(next)}
+    >
+      {children}
+    </Drawer>
   );
 }
 
+export function SidebarDrawerOverlay(
+  props: ComponentProps<typeof DrawerBackdrop>,
+) {
+  return <DrawerBackdrop {...props} />;
+}
+
 export function SidebarDrawerContent({
-  className,
   children,
   ...props
-}: ComponentProps<"aside">) {
-  const { open, mode } = useSidebar();
-  const [hidden, setHidden] = useState(!open);
-  // where focus came from before entering the drawer
-  const returnFocusRef = useRef<HTMLElement>(null);
+}: Omit<ComponentProps<typeof DrawerContent>, "children" | "ref"> & {
+  children?: ReactNode;
+}) {
+  const t = useTranslations({ note: "sidebar" });
 
-  if (open && hidden) setHidden(false);
-  if (mode !== "drawer") return;
   return (
-    <aside
-      id="nd-sidebar-mobile"
-      data-state={open ? "open" : "closed"}
-      className={cn(hidden && "invisible", className)}
-      onFocus={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget))
-          returnFocusRef.current =
-            e.relatedTarget instanceof HTMLElement ? e.relatedTarget : null;
-      }}
-      onAnimationEnd={(e) => {
-        if (open) return;
-        // give focus back before the drawer becomes invisible
-        if (e.currentTarget.contains(document.activeElement))
-          returnFocusRef.current?.focus();
-        ReactDOM.flushSync(() => setHidden(true));
-      }}
-      {...props}
-    >
+    <DrawerContent id="nd-sidebar-mobile" {...props}>
+      <DrawerTitle className="sr-only">
+        {t("Sidebar", { note: "aria-label" })}
+      </DrawerTitle>
       {children}
-    </aside>
+    </DrawerContent>
   );
 }
 
 export function SidebarViewport({
   className,
+  children,
   ...props
-}: ScrollArea.Root.Props) {
+}: ComponentProps<typeof ScrollArea>) {
   return (
-    <ScrollArea.Root
+    <ScrollArea
+      type="hover"
       className={(s) =>
         cn(
           "min-h-0 flex-1",
@@ -283,23 +273,18 @@ export function SidebarViewport({
       }
       {...props}
     >
-      <ScrollArea.Viewport className="size-full rounded-[inherit] p-4 overscroll-contain mask-[linear-gradient(to_bottom,transparent,white_12px,white_calc(100%-12px),transparent)]">
-        <ScrollArea.Content className="flex flex-col gap-0.5">
-          {props.children}
-        </ScrollArea.Content>
-      </ScrollArea.Viewport>
-      <ScrollArea.Corner />
-      <ScrollArea.Scrollbar
-        className={(s) =>
-          cn(
-            "flex h-full w-1.5 select-none transition-opacity",
-            !s.hovering && "opacity-0",
-          )
-        }
+      <ScrollAreaViewport className="size-full rounded-[inherit] p-4 overscroll-contain mask-[linear-gradient(to_bottom,transparent,white_12px,white_calc(100%-12px),transparent)]">
+        <ScrollAreaContent className="flex flex-col gap-0.5">
+          {children}
+        </ScrollAreaContent>
+      </ScrollAreaViewport>
+      <ScrollAreaScrollbar
+        orientation="vertical"
+        className="flex h-full w-1.5 select-none transition-opacity opacity-0 data-visible:opacity-100"
       >
-        <ScrollArea.Thumb className="relative flex-1 rounded-full bg-fd-border" />
-      </ScrollArea.Scrollbar>
-    </ScrollArea.Root>
+        <ScrollAreaThumb className="relative flex-1 rounded-full bg-fd-border" />
+      </ScrollAreaScrollbar>
+    </ScrollArea>
   );
 }
 
@@ -392,7 +377,9 @@ export function SidebarFolder({
 export function SidebarFolderTrigger({
   children,
   ...props
-}: CollapsibleTriggerProps) {
+}: Omit<ComponentProps<typeof CollapsibleTrigger>, "children"> & {
+  children?: ReactNode;
+}) {
   const { open, collapsible } = use(FolderContext)!;
 
   if (collapsible) {
@@ -461,8 +448,23 @@ export function SidebarFolderLink({
   );
 }
 
-export function SidebarFolderContent(props: CollapsibleContentProps) {
-  return <CollapsibleContent {...props}>{props.children}</CollapsibleContent>;
+export function SidebarFolderContent({
+  className,
+  ...props
+}: Omit<ComponentProps<typeof CollapsiblePanel>, "children"> & {
+  children?: ReactNode;
+}) {
+  return (
+    <CollapsiblePanel
+      className={(s) =>
+        cn(
+          "overflow-hidden h-(--collapsible-panel-height) transition-[height,opacity] data-starting-style:opacity-0 data-starting-style:h-0 data-ending-style:h-0 data-ending-style:opacity-0",
+          typeof className === "function" ? className(s) : className,
+        )
+      }
+      {...props}
+    />
+  );
 }
 
 export function SidebarTrigger({

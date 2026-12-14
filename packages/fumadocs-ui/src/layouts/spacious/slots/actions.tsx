@@ -1,8 +1,19 @@
 "use client";
 import type { ComponentProps, CSSProperties, MouseEvent } from "react";
 
-import { Menu } from "@base-ui/react/menu";
 import { useTranslations } from "@fuma-translate/react";
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuItemIndicator,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
+  MenuTrigger,
+} from "@ui-sdk/react/menu";
 import Link from "fumadocs-core/link";
 import {
   ArrowUpRightIcon,
@@ -28,7 +39,7 @@ import { cn } from "@/utils/cn";
 import { useSpaciousLayout } from "..";
 
 const popupClass =
-  "flex flex-col max-h-(--available-height) overflow-y-auto rounded-xl border bg-fd-popover text-sm text-fd-popover-foreground shadow-lg outline-hidden origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-97 data-ending-style:duration-100 motion-reduce:transition-none";
+  "flex flex-col z-50 max-h-(--available-height) overflow-y-auto rounded-xl border bg-fd-popover text-sm text-fd-popover-foreground shadow-lg outline-hidden origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-97 data-ending-style:duration-100 motion-reduce:transition-none";
 
 const itemClass =
   "flex w-full min-h-9 items-center gap-3 rounded-lg px-2.5 py-1.5 text-start outline-hidden transition-colors duration-100 data-highlighted:bg-fd-accent data-highlighted:text-fd-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0";
@@ -87,7 +98,7 @@ export function HeaderActions({ className, ...props }: ComponentProps<"div">) {
         <slots.languageSelect.root className="h-7.5 gap-1.5 px-2 text-fd-muted-foreground max-lg:hidden">
           <LanguagesIcon className="size-4" />
           <slots.languageSelect.text />
-          <ChevronDownIcon className="size-3.5 transition-transform in-data-popup-open:rotate-180" />
+          <ChevronDownIcon className="size-3.5 transition-transform in-data-open:rotate-180" />
         </slots.languageSelect.root>
       )}
       <IconLinks className="text-fd-muted-foreground max-lg:hidden" />
@@ -113,73 +124,67 @@ function OptionsMenu() {
     return;
 
   return (
-    <Menu.Root>
-      <Menu.Trigger
+    <Menu>
+      <MenuTrigger
         aria-label={t("Options", { note: "aria-label" })}
         className={cn(
           buttonVariants({ variant: "ghost", size: "icon-sm" }),
-          "text-fd-muted-foreground data-popup-open:bg-fd-accent data-popup-open:text-fd-accent-foreground",
+          "text-fd-muted-foreground data-open:bg-fd-accent data-open:text-fd-accent-foreground",
           // only the theme options remain on wider viewports
           !slots.themeSwitch && "lg:hidden",
         )}
       >
         <EllipsisIcon />
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner
-          align="end"
-          sideOffset={8}
-          positionMethod="fixed"
-          className="z-50"
-        >
-          <Menu.Popup className={cn(popupClass, "w-64 *:not-first:border-t")}>
-            {(aiChat || slots.themeSwitch) && (
-              <div className="flex flex-col p-1">
-                {aiChat && (
-                  <Menu.Item
-                    className={cn(itemClass, "lg:hidden")}
-                    onClick={() => aiChat.onOpenChange(!aiChat.open)}
-                  >
-                    <MessageCircleIcon className="text-fd-muted-foreground" />
-                    {t("Ask AI", { note: "AI chat button" })}
-                  </Menu.Item>
-                )}
-                {slots.themeSwitch && (
-                  <div className="flex items-center gap-3 py-1 ps-2.5 pe-1">
-                    <SunMoonIcon className="size-4 text-fd-muted-foreground" />
-                    <span aria-hidden className="flex-1">
-                      {t("Theme", { note: "site menu" })}
-                    </span>
-                    <ThemeSegments />
-                  </div>
-                )}
+      </MenuTrigger>
+      <MenuContent
+        align="end"
+        sideOffset={8}
+        className={cn(popupClass, "w-64 *:not-first:border-t")}
+      >
+        {(aiChat || slots.themeSwitch) && (
+          <div className="flex flex-col p-1">
+            {aiChat && (
+              <MenuItem
+                className={cn(itemClass, "lg:hidden")}
+                onSelect={() => aiChat.onOpenChange(!aiChat.open)}
+              >
+                <MessageCircleIcon className="text-fd-muted-foreground" />
+                {t("Ask AI", { note: "AI chat button" })}
+              </MenuItem>
+            )}
+            {slots.themeSwitch && (
+              <div className="flex items-center gap-3 py-1 ps-2.5 pe-1">
+                <SunMoonIcon className="size-4 text-fd-muted-foreground" />
+                <span aria-hidden className="flex-1">
+                  {t("Theme", { note: "site menu" })}
+                </span>
+                <ThemeSegments />
               </div>
             )}
-            {slots.languageSelect && <Languages className="lg:hidden" />}
-            {iconLinks.length > 0 && (
-              <div className="flex flex-col p-1 lg:hidden">
-                {iconLinks.map((item, i) => (
-                  <Menu.LinkItem
-                    key={i}
-                    closeOnClick
-                    render={<Link href={item.url} external={item.external} />}
-                    className={itemClass}
-                  >
-                    <span className="flex items-center justify-center size-4">
-                      {item.icon}
-                    </span>
-                    <span className="flex-1">{item.text}</span>
-                    {item.external && (
-                      <ArrowUpRightIcon className="text-fd-muted-foreground" />
-                    )}
-                  </Menu.LinkItem>
-                ))}
-              </div>
-            )}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+          </div>
+        )}
+        {slots.languageSelect && <Languages className="lg:hidden" />}
+        {iconLinks.length > 0 && (
+          <div className="flex flex-col p-1 lg:hidden">
+            {iconLinks.map((item, i) => (
+              <MenuItem
+                key={i}
+                render={<Link href={item.url} external={item.external} />}
+                className={itemClass}
+              >
+                <span className="flex items-center justify-center size-4">
+                  {item.icon}
+                </span>
+                <span className="flex-1">{item.text}</span>
+                {item.external && (
+                  <ArrowUpRightIcon className="text-fd-muted-foreground" />
+                )}
+              </MenuItem>
+            ))}
+          </div>
+        )}
+      </MenuContent>
+    </Menu>
   );
 }
 
@@ -189,47 +194,40 @@ function Languages({ className }: { className?: string }) {
 
   return (
     <div className={cn("p-1", className)}>
-      <Menu.SubmenuRoot>
-        <Menu.SubmenuTrigger
-          className={cn(itemClass, "data-popup-open:bg-fd-accent")}
-        >
+      <MenuSub>
+        <MenuSubTrigger className={cn(itemClass, "data-open:bg-fd-accent")}>
           <LanguagesIcon className="text-fd-muted-foreground" />
           <span className="flex-1 whitespace-nowrap">{t("Language")}</span>
           <span className="truncate text-fd-muted-foreground">
             {locales.find((item) => item.locale === locale)?.name}
           </span>
           <ChevronsUpDownIcon className="size-3.5! text-fd-muted-foreground" />
-        </Menu.SubmenuTrigger>
-        <Menu.Portal>
-          <Menu.Positioner
-            sideOffset={8}
-            alignOffset={-4}
-            positionMethod="fixed"
-            className="z-50"
+        </MenuSubTrigger>
+        <MenuSubContent
+          sideOffset={8}
+          alignOffset={-4}
+          className={cn(popupClass, "min-w-44 p-1")}
+        >
+          <MenuRadioGroup
+            value={locale}
+            onValueChange={(value) => onChange?.(value)}
           >
-            <Menu.Popup className={cn(popupClass, "min-w-44 p-1")}>
-              <Menu.RadioGroup
-                value={locale}
-                onValueChange={(value) => onChange?.(value)}
+            {locales.map((item) => (
+              <MenuRadioItem
+                key={item.locale}
+                value={item.locale}
+                closeOnSelect
+                className={itemClass}
               >
-                {locales.map((item) => (
-                  <Menu.RadioItem
-                    key={item.locale}
-                    value={item.locale}
-                    closeOnClick
-                    className={itemClass}
-                  >
-                    <span className="flex-1">{item.name}</span>
-                    <Menu.RadioItemIndicator>
-                      <CheckIcon className="text-fd-primary" />
-                    </Menu.RadioItemIndicator>
-                  </Menu.RadioItem>
-                ))}
-              </Menu.RadioGroup>
-            </Menu.Popup>
-          </Menu.Positioner>
-        </Menu.Portal>
-      </Menu.SubmenuRoot>
+                <span className="flex-1">{item.name}</span>
+                <MenuItemIndicator>
+                  <CheckIcon className="text-fd-primary" />
+                </MenuItemIndicator>
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </MenuSubContent>
+      </MenuSub>
     </div>
   );
 }
@@ -263,7 +261,7 @@ function ThemeSegments() {
   }
 
   return (
-    <Menu.RadioGroup
+    <MenuRadioGroup
       value={theme}
       onValueChange={(value: string) =>
         document.startViewTransition?.(() =>
@@ -281,7 +279,7 @@ function ThemeSegments() {
         />
       )}
       {themes.map(([key, Icon, turn]) => (
-        <Menu.RadioItem
+        <MenuRadioItem
           key={key}
           value={key}
           aria-label={labels[key]}
@@ -294,8 +292,8 @@ function ThemeSegments() {
           onClick={(e) => onPick(e, turn)}
         >
           <Icon />
-        </Menu.RadioItem>
+        </MenuRadioItem>
       ))}
-    </Menu.RadioGroup>
+    </MenuRadioGroup>
   );
 }

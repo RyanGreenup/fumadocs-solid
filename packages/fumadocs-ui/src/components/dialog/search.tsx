@@ -2,8 +2,20 @@
 
 import type { ReactSortedResult } from "fumadocs-core/search";
 
-import { Dialog } from "@base-ui/react/dialog";
 import { useTranslations, T } from "@fuma-translate/react";
+import {
+  Command,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@ui-sdk/react/command";
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+} from "@ui-sdk/react/dialog";
 import { cva } from "class-variance-authority";
 import { useRouter } from "fumadocs-core/framework";
 import {
@@ -21,21 +33,15 @@ import {
   Fragment,
   type ReactNode,
   use,
-  useCallback,
   useEffect,
-  useEffectEvent,
-  useLayoutEffect,
   useMemo,
   useRef,
-  useSyncExternalStore,
 } from "react";
-import scrollIntoView from "scroll-into-view-if-needed";
 
 import type { SharedProps } from "@/contexts/search";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/utils/cn";
-import { mergeRefs } from "@/utils/merge-refs";
 
 export type SearchItemType =
   | ((ReactSortedResult | SearchResultRecord) & {
@@ -87,10 +93,6 @@ const RootContext = createContext<{
   error?: Error;
   /** the query to highlight */
   query: string;
-  /** the id of the active item */
-  getActive: () => string | null;
-  setActive: (id: string | null) => void;
-  subscribeActive: (listener: () => void) => () => void;
 } | null>(null);
 
 const TagsListContext = createContext<{
@@ -195,7 +197,7 @@ export function SearchDialog({
   error,
   onSelect: onSelectProp,
   children,
-  dialogHandle,
+  dialogController,
 }: SearchDialogProps) {
   const router = useRouter();
   const onOpenChangeCallback = useRef(onOpenChange);
@@ -216,30 +218,15 @@ export function SearchDialog({
   };
   const onSelectCallback = useRef(onSelect);
   onSelectCallback.current = onSelect;
-  // the input and items subscribe to the active item, so only they re-render when it changes
-  const activeItem = useMemo(() => {
-    let active: string | null = null;
-    const listeners = new Set<() => void>();
-
-    return {
-      getActive: () => active,
-      setActive(id: string | null) {
-        active = id;
-        for (const listener of listeners) listener();
-      },
-      subscribeActive(listener: () => void) {
-        listeners.add(listener);
-        return () => void listeners.delete(listener);
-      },
-    };
-  }, []);
-
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange} handle={dialogHandle}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      controller={dialogController}
+    >
       <RootContext
         value={useMemo(
           () => ({
-            ...activeItem,
             open,
             search,
             isLoading,
@@ -250,12 +237,12 @@ export function SearchDialog({
             onSearchChange: (v) => onSearchChangeCallback.current(v),
             onSelect: (v) => onSelectCallback.current(v),
           }),
-          [activeItem, isLoading, open, search, data, error],
+          [isLoading, open, search, data, error],
         )}
       >
         {children}
       </RootContext>
-    </Dialog.Root>
+    </Dialog>
   );
 }
 
@@ -268,24 +255,13 @@ export function SearchDialogHeader(props: ComponentProps<"div">) {
   );
 }
 
-export function SearchDialogInput(props: ComponentProps<"input">) {
+export function SearchDialogInput(props: ComponentProps<typeof CommandInput>) {
   const t = useTranslations({ note: "search dialog" });
-  const { search, onSearchChange, getActive, subscribeActive } = useSearch();
-  const active = useSyncExternalStore(subscribeActive, getActive, getActive);
 
   return (
-    <input
+    <CommandInput
       data-fd-search-dialog-input=""
-      role="combobox"
-      aria-expanded={active !== null}
-      aria-activedescendant={
-        active !== null ? `fd-search-option-${active}` : undefined
-      }
       aria-label={t("Search")}
-      aria-autocomplete="list"
-      aria-controls="fd-search-list"
-      value={search}
-      onChange={(e) => onSearchChange(e.target.value)}
       placeholder={t("Search")}
       {...props}
       className={cn(
@@ -300,14 +276,13 @@ export function SearchDialogClose({
   children = "ESC",
   className,
   ...props
-}: ComponentProps<"button">) {
-  const { onOpenChange } = useSearch();
+}: Omit<ComponentProps<typeof DialogClose>, "children"> & {
+  children?: ReactNode;
+}) {
   const t = useTranslations({ note: "search dialog" });
 
   return (
-    <button
-      type="button"
-      onClick={() => onOpenChange(false)}
+    <DialogClose
       className={cn(
         buttonVariants({
           variant: "outline",
@@ -322,7 +297,7 @@ export function SearchDialogClose({
       <span className="sr-only">
         {t("Close Search", { note: "aria-label" })}
       </span>
-    </button>
+    </DialogClose>
   );
 }
 
@@ -338,59 +313,50 @@ export function SearchDialogFooter(props: ComponentProps<"div">) {
 export function SearchDialogOverlay({
   className,
   ...props
-}: ComponentProps<typeof Dialog.Backdrop>) {
+}: ComponentProps<typeof DialogBackdrop>) {
   return (
-    <Dialog.Backdrop
+    <DialogBackdrop
       {...props}
-      className={(s) =>
-        cn(
-          "fixed inset-0 z-50 backdrop-blur-xs bg-fd-overlay data-open:animate-fd-fade-in data-closed:animate-fd-fade-out",
-          typeof className === "function" ? className(s) : className,
-        )
-      }
+      className={cn(
+        "fixed inset-0 z-50 backdrop-blur-xs bg-fd-overlay data-open:animate-fd-fade-in data-closed:animate-fd-fade-out",
+        className,
+      )}
     />
   );
 }
 
 export function SearchDialogContent({
-  ref,
   children,
   className,
   ...props
-}: ComponentProps<typeof Dialog.Popup>) {
+}: Omit<ComponentProps<typeof DialogContent>, "children"> & {
+  children?: ReactNode;
+}) {
   const t = useTranslations({ note: "search dialog" });
-  const localRef = useRef<HTMLDivElement>(null);
+  const { search, onSearchChange, isLoading } = useSearch();
 
   return (
-    <Dialog.Portal>
-      <Dialog.Popup
-        id="fd-search-dialog-content"
-        ref={mergeRefs(ref, localRef)}
-        aria-describedby={undefined}
-        initialFocus={(s) => {
-          const input = localRef.current?.querySelector<HTMLInputElement>(
-            "input[data-fd-search-dialog-input]",
-          );
-          if (s === "touch") {
-            input?.focus({ preventScroll: true });
-            return false;
-          }
-          return input;
-        }}
-        className={(s) =>
-          cn(
-            "fixed left-1/2 top-4 md:top-[max(--spacing(4),calc(50%-250px))] z-50 w-[calc(100%-1rem)] max-w-screen-sm -translate-x-1/2 rounded-xl border bg-fd-popover text-fd-popover-foreground shadow-2xl overflow-hidden data-closed:animate-fd-dialog-out data-open:animate-fd-dialog-in focus-visible:outline-hidden",
-            // lines above children, so an empty list or an empty (hidden) footer draws none
-            "*:not-first:border-t *:data-[empty=true]:border-t-0",
-            typeof className === "function" ? className(s) : className,
-          )
-        }
-        {...props}
+    <DialogContent
+      {...props}
+      className={cn(
+        "fixed m-0 p-0 left-1/2 top-4 md:top-[max(--spacing(4),calc(50%-250px))] z-50 w-[calc(100%-1rem)] max-w-screen-sm -translate-x-1/2 rounded-xl border bg-fd-popover text-fd-popover-foreground shadow-2xl overflow-hidden data-closed:animate-fd-dialog-out data-open:animate-fd-dialog-in focus-visible:outline-hidden",
+        className,
+      )}
+    >
+      <DialogTitle className="sr-only">{t("Search")}</DialogTitle>
+      <Command
+        // the server filters, so every result stays
+        filter={false}
+        autoHighlight
+        query={search}
+        onQueryChange={(v) => onSearchChange(v)}
+        status={isLoading ? "loading" : "idle"}
+        // lines above children, so an empty list or an empty (hidden) footer draws none
+        className="*:not-first:border-t *:data-[empty=true]:border-t-0"
       >
         {children}
-        <Dialog.Title className="hidden">{t("Search")}</Dialog.Title>
-      </Dialog.Popup>
-    </Dialog.Portal>
+      </Command>
+    </DialogContent>
   );
 }
 
@@ -428,36 +394,9 @@ export function SearchDialogList({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const t = useTranslations({ note: "search dialog" });
-  const { onSelect, data, error, getActive, setActive } = useSearch();
+  const { onSelect, data, error } = useSearch();
   const items =
     itemsProp === undefined ? (data?.items ?? defaultItems) : itemsProp;
-
-  useLayoutEffect(
-    () => setActive(error ? null : (items?.[0]?.id ?? null)),
-    [setActive, items, error],
-  );
-
-  const onKey = useEffectEvent((e: KeyboardEvent) => {
-    if (!items || e.isComposing || e.keyCode === 229) return;
-    const list = flattenItems(items);
-
-    if (e.key === "ArrowDown" || e.key == "ArrowUp") {
-      let idx = list.findIndex((item) => item.id === getActive());
-      if (idx === -1) idx = 0;
-      else if (e.key === "ArrowDown") idx++;
-      else idx--;
-
-      setActive(list.at(idx % list.length)?.id ?? null);
-      e.preventDefault();
-    }
-
-    if (e.key === "Enter") {
-      const selected = list.find((item) => item.id === getActive());
-
-      if (selected) onSelect(selected);
-      e.preventDefault();
-    }
-  });
 
   useEffect(() => {
     const element = ref.current;
@@ -473,13 +412,7 @@ export function SearchDialogList({
 
     for (const child of element.children) observer.observe(child);
 
-    const content: Pick<Window, "addEventListener" | "removeEventListener"> =
-      document.getElementById("fd-search-dialog-content") ?? window;
-    content.addEventListener("keydown", onKey);
-    return () => {
-      observer.disconnect();
-      content.removeEventListener("keydown", onKey);
-    };
+    return () => observer.disconnect();
   }, []);
 
   return (
@@ -516,11 +449,9 @@ export function SearchDialogList({
           </>
         )}
       </p>
-      <div
+      <CommandList
         id="fd-search-list"
-        // an empty listbox is invalid, expose it only with options
-        role={items?.length ? "listbox" : undefined}
-        aria-label={items?.length ? t("Search") : undefined}
+        aria-label={t("Search")}
         className={cn(
           "w-full flex flex-col overflow-y-auto max-h-[460px] p-1",
           !items && "hidden",
@@ -535,21 +466,9 @@ export function SearchDialogList({
               : Item({ item, onClick: () => onSelect(item) })}
           </Fragment>
         ))}
-      </div>
+      </CommandList>
     </div>
   );
-}
-
-function flattenItems(
-  items: (SearchItemType | SearchResultItem)[],
-): SearchItemType[] {
-  const out: SearchItemType[] = [];
-  for (const item of items) {
-    if (item.type === "table") out.push(...item.rows);
-    else out.push(item);
-  }
-
-  return out;
 }
 
 export function SearchDialogListTable({ table, Item, onSelect }: TableProps) {
@@ -600,17 +519,17 @@ export function SearchDialogListItem({
   className,
   children,
   renderMarkdown,
+  onClick,
   ...props
-}: ComponentProps<"div"> & {
+}: Omit<ComponentProps<typeof CommandItem>, "value" | "onClick"> & {
+  onClick?: () => void;
   /** the table of a row */
   table?: SearchResultTable;
   /** render the Markdown `content` of items, instead of their `hastContent` */
   renderMarkdown?: (v: string) => ReactNode;
   item: SearchItemType;
 }) {
-  const { query, getActive, setActive, subscribeActive } = useSearch();
-  const isActive = () => getActive() === item.id;
-  const active = useSyncExternalStore(subscribeActive, isActive, isActive);
+  const { query } = useSearch();
   const highlightRef = useHighlightQuery(query);
   const content = useMemo(() => {
     if (item.type === "action") return item.node;
@@ -679,35 +598,21 @@ export function SearchDialogListItem({
   }
 
   return (
-    <div
-      id={`fd-search-option-${item.id}`}
-      role="option"
-      ref={useCallback(
-        (element: HTMLDivElement | null) => {
-          if (active && element) {
-            scrollIntoView(element, {
-              scrollMode: "if-needed",
-              block: "nearest",
-              boundary: element.closest('[role="listbox"]'),
-            });
-          }
-        },
-        [active],
-      )}
-      aria-selected={active}
+    <CommandItem
+      value={item.id}
+      onSelect={() => onClick?.()}
       className={cn(
         "cursor-default",
         table
           ? "col-span-full grid grid-cols-subgrid items-baseline px-3 py-1.5 not-first:border-t"
           : "relative shrink-0 px-2.5 py-2 text-sm overflow-hidden rounded-lg",
-        active && "bg-fd-accent text-fd-accent-foreground",
+        "data-highlighted:bg-fd-accent data-highlighted:text-fd-accent-foreground",
         className,
       )}
-      onPointerMove={() => setActive(item.id)}
       {...props}
     >
       {children}
-    </div>
+    </CommandItem>
   );
 }
 

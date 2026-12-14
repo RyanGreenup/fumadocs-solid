@@ -31,7 +31,7 @@ export function Accordions({
 }: ComponentProps<typeof Root>) {
   const rootRef = useRef<HTMLDivElement>(null);
   const composedRef = mergeRefs(ref, rootRef);
-  const [value, setValue] = useState<unknown[]>(defaultValue ?? []);
+  const [value, setValue] = useState<string[]>(defaultValue ?? []);
 
   useEffect(() => {
     const openFromHash = () => {
@@ -73,7 +73,11 @@ export function Accordion({
   value = String(title),
   children,
   ...props
-}: Omit<ComponentProps<typeof AccordionItem>, "value" | "title"> & {
+}: Omit<
+  ComponentProps<typeof AccordionItem>,
+  "value" | "title" | "children"
+> & {
+  children?: ReactNode;
   title: string | ReactNode;
   value?: string;
 }) {
