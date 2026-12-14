@@ -610,6 +610,9 @@ importers:
       oxlint-tsgolint:
         specifier: 'catalog:'
         version: 7.0.2009
+      playwright:
+        specifier: 'catalog:'
+        version: 1.66.0
       tsdown:
         specifier: 'catalog:'
         version: 0.23.1(@typescript/native-preview@7.0.0-dev.20260707.2)(@volar/typescript@2.4.33(typescript@6.0.3))(oxc-resolver@11.21.2)(typescript@6.0.3)
@@ -712,9 +715,6 @@ importers:
       fumadocs-core:
         specifier: 16.20.4
         version: 16.20.4(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(@pierre/highlights@0.6.0)(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.3)(flexsearch@0.8.212)(lucide-react@1.91.0(@types/react@19.3.3)(react@19.3.1))(next@16.5.1(@babel/core@7.29.19(supports-color@7.2.0))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(zod@4.6.7)
-      fumadocs-mdx:
-        specifier: 16.1.1
-        version: 16.1.1(@oxc-project/types@0.161.0)(@types/mdast@4.0.4)(@types/mdx@2.0.14)(@types/react@19.3.3)(fumadocs-core@16.20.4(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(@pierre/highlights@0.6.0)(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.3)(flexsearch@0.8.212)(lucide-react@1.91.0(@types/react@19.3.3)(react@19.3.1))(next@16.5.1(@babel/core@7.29.19(supports-color@7.2.0))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(zod@4.6.7))(next@16.5.1(@babel/core@7.29.19(supports-color@7.2.0))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(rolldown@1.4.0)(supports-color@7.2.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       fumadocs-ui:
         specifier: workspace:*
         version: link:../../../packages/fumadocs-ui
@@ -733,6 +733,9 @@ importers:
       solid-js:
         specifier: catalog:solid2
         version: 2.0.5
+      solid-mdx:
+        specifier: workspace:*
+        version: link:../../../packages/solid-mdx
       takumi-js:
         specifier: ^2.22.1
         version: 2.23.2(csstype@3.2.4)(preact@11.3.0)(react@19.3.1)
@@ -758,42 +761,36 @@ importers:
       '@types/d3-force':
         specifier: ^3.0.10
         version: 3.0.10
-      '@types/estree-jsx':
-        specifier: ^1.0.5
-        version: 1.0.5
       '@types/hast':
         specifier: ^3.0.5
         version: 3.0.5
-      '@types/mdast':
-        specifier: ^4.0.4
-        version: 4.0.4
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.12
-      estree-util-visit:
-        specifier: ^2.0.0
-        version: 2.0.0
+      '@vitest/browser-playwright':
+        specifier: 'catalog:'
+        version: 5.1.2(playwright@1.66.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.2)
       nitro:
         specifier: 3.0.261103-rc
         version: 3.0.261103-rc
       oxlint:
         specifier: ^1.96.0
         version: 1.97.0(oxlint-tsgolint@7.0.2009)
+      playwright:
+        specifier: 'catalog:'
+        version: 1.66.0
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
-      unist-util-visit:
-        specifier: ^5.2.0
-        version: 5.2.0
-      vfile:
-        specifier: ^6.0.3
-        version: 6.0.3
       vite:
         specifier: ^8.4.1
         version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@1.8.2))(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   apps/storybook/web:
     dependencies:
@@ -1941,6 +1938,85 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@1.8.2))(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
+  packages/solid-mdx:
+    dependencies:
+      '@mdx-js/mdx':
+        specifier: ^3.1.1
+        version: 3.1.1(supports-color@7.2.0)
+      '@solidjs/compiler':
+        specifier: catalog:solid2
+        version: 2.0.4
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      estree-util-value-to-estree:
+        specifier: ^3.5.0
+        version: 3.5.0
+      estree-util-visit:
+        specifier: ^2.0.0
+        version: 2.0.0
+      fumadocs-core:
+        specifier: 16.20.4
+        version: 16.20.4(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(@pierre/highlights@0.6.0)(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.3)(flexsearch@0.8.212)(lucide-react@1.91.0(@types/react@19.3.3)(react@19.3.1))(next@16.5.1(@babel/core@7.29.19(supports-color@7.2.0))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(zod@4.6.7)
+      unist-util-visit:
+        specifier: ^5.2.0
+        version: 5.2.0
+      vfile:
+        specifier: ^6.0.3
+        version: 6.0.3
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@ryangreenup/oxlint-config':
+        specifier: workspace:*
+        version: link:../oxlint-config
+      '@ryangreenup/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript_config
+      '@solidjs/web':
+        specifier: catalog:solid2
+        version: 2.0.5(solid-js@2.0.5)
+      '@types/estree-jsx':
+        specifier: ^1.0.5
+        version: 1.0.5
+      '@types/hast':
+        specifier: ^3.0.5
+        version: 3.0.5
+      '@types/mdast':
+        specifier: ^4.0.4
+        version: 4.0.4
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      '@typescript/native-preview':
+        specifier: 'catalog:'
+        version: 7.0.0-dev.20260707.2
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.72.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.97.0(oxlint-tsgolint@7.0.2009)
+      oxlint-tsgolint:
+        specifier: 'catalog:'
+        version: 7.0.2009
+      solid-js:
+        specifier: catalog:solid2
+        version: 2.0.5
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.1(@typescript/native-preview@7.0.0-dev.20260707.2)(@volar/typescript@2.4.33(typescript@6.0.3))(oxc-resolver@11.21.2)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@1.8.2))(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
   packages/typescript_config:
     dependencies:
       '@tsconfig/strictest':
@@ -2700,14 +2776,6 @@ packages:
 
   '@fumari/image-size@0.1.1':
     resolution: {integrity: sha512-iaiV2wyzJ4mW358NX4CX3yGit+WjKYzpaQ+rldK9BjL/5jFpeV6ruWnZVq7MEyMn3Gd0DLi8g/79NZAAQaGscw==}
-
-  '@fumari/oxc-wasm@0.1.0':
-    resolution: {integrity: sha512-ypWHoj4HlBPUtWHVbNTGJq05ttLuVhDg2CXOu3qeO7KLzFJLvbK6PLFrdvWdk7n0LO9cL50U7hd6gIGmbx0klg==}
-    peerDependencies:
-      '@oxc-project/types': '*'
-    peerDependenciesMeta:
-      '@oxc-project/types':
-        optional: true
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -7991,46 +8059,6 @@ packages:
       zod:
         optional: true
 
-  fumadocs-mdx@16.1.1:
-    resolution: {integrity: sha512-yxe3cuU+sAiFTWzssLhbiaUVgSAtZUbZqB00BvfTg0O6GVyaq0+GOIQ5ifMh8rlLrsZqbhNSRee6ss5DvMTVFQ==}
-    engines: {node: ^22.15.0 || >=23.5.0}
-    peerDependencies:
-      '@fumadocs/satteri': 0.x.x
-      '@types/mdast': '*'
-      '@types/mdx': '*'
-      '@types/react': '*'
-      '@vitejs/plugin-rsc': ^0.5.34
-      fumadocs-core: ^16.18.3
-      mdast-util-directive: '*'
-      next: ^15.3.0 || ^16.0.0
-      react: ^19.2.0
-      rolldown: '*'
-      satteri: ^0.11.7
-      vite: 7.x.x || 8.x.x
-    peerDependenciesMeta:
-      '@fumadocs/satteri':
-        optional: true
-      '@types/mdast':
-        optional: true
-      '@types/mdx':
-        optional: true
-      '@types/react':
-        optional: true
-      '@vitejs/plugin-rsc':
-        optional: true
-      mdast-util-directive:
-        optional: true
-      next:
-        optional: true
-      react:
-        optional: true
-      rolldown:
-        optional: true
-      satteri:
-        optional: true
-      vite:
-        optional: true
-
   function-bind@1.1.2:
     resolution: {integrity: sha512-7XHNxH7qX9xG5mIwxkhumTox/MIRNcOgDrxWsMt2pAr23WHp6MrRlN7FBSFpCpr+oVO0F744iUgR82nJMfG2SA==}
 
@@ -11962,10 +11990,6 @@ snapshots:
       tailwindcss: 4.3.5
 
   '@fumari/image-size@0.1.1': {}
-
-  '@fumari/oxc-wasm@0.1.0(@oxc-project/types@0.161.0)':
-    optionalDependencies:
-      '@oxc-project/types': 0.161.0
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -16852,35 +16876,6 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
       zod: 4.6.7
     transitivePeerDependencies:
-      - supports-color
-
-  fumadocs-mdx@16.1.1(@oxc-project/types@0.161.0)(@types/mdast@4.0.4)(@types/mdx@2.0.14)(@types/react@19.3.3)(fumadocs-core@16.20.4(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(@pierre/highlights@0.6.0)(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.3)(flexsearch@0.8.212)(lucide-react@1.91.0(@types/react@19.3.3)(react@19.3.1))(next@16.5.1(@babel/core@7.29.19(supports-color@7.2.0))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(zod@4.6.7))(next@16.5.1(@babel/core@7.29.19(supports-color@7.2.0))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(rolldown@1.4.0)(supports-color@7.2.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)):
-    dependencies:
-      '@fumari/oxc-wasm': 0.1.0(@oxc-project/types@0.161.0)
-      '@mdx-js/mdx': 3.1.1(supports-color@7.2.0)
-      '@standard-schema/spec': 1.1.0
-      estree-util-build-jsx: 3.0.1
-      estree-util-to-js: 2.0.0
-      estree-util-value-to-estree: 3.5.0
-      fumadocs-core: 16.20.4(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(@pierre/highlights@0.6.0)(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.3)(flexsearch@0.8.212)(lucide-react@1.91.0(@types/react@19.3.3)(react@19.3.1))(next@16.5.1(@babel/core@7.29.19(supports-color@7.2.0))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(zod@4.6.7)
-      magic-string: 1.4.5
-      picomatch: 4.0.7
-      tinyexec: 1.5.1
-      tinyglobby: 0.2.17
-      unified: 11.0.5
-      vfile: 6.0.3
-      yaml: 2.9.1
-      zod: 4.6.7
-    optionalDependencies:
-      '@types/mdast': 4.0.4
-      '@types/mdx': 2.0.14
-      '@types/react': 19.3.3
-      next: 16.5.1(@babel/core@7.29.19(supports-color@7.2.0))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react: 19.3.1
-      rolldown: 1.4.0
-      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
-    transitivePeerDependencies:
-      - '@oxc-project/types'
       - supports-color
 
   function-bind@1.1.2: {}

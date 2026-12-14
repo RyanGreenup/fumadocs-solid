@@ -17,7 +17,6 @@ interface DocumentData {
   _markdown: string;
 }
 
-// The Fumadocs macro's client and server runtimes both create React elements.
 // Index the compiler's static exports here and load the Solid bodies by path in the route.
 const documents = import.meta.glob<DocumentData>(
   "/content/docs/**/*.{md,mdx}",

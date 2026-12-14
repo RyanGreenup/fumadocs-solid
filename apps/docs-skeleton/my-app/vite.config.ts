@@ -1,18 +1,11 @@
-import type { Program } from "estree-jsx";
-import type { Root } from "mdast";
-import type { VFile } from "vfile";
-
 import solid from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/solid-start/plugin/vite";
-import { visit as visitJs } from "estree-util-visit";
-import { remarkLLMs } from "fumadocs-core/mdx-plugins/remark-llms";
-import { fumadocsMdx } from "fumadocs-mdx/vite";
 import { nitro } from "nitro/vite";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { visit } from "unist-util-visit";
+import { solidMdx } from "solid-mdx/vite";
 import { defineConfig, type Plugin } from "vite";
 
 /**
@@ -109,6 +102,16 @@ export default defineConfig({
       "fumadocs-ui > micromark-extension-gfm-table",
       "fumadocs-ui > property-information",
       "fumadocs-ui > scroll-into-view-if-needed",
+      "@ryangreenup/echarts > echarts/charts",
+      "@ryangreenup/echarts > echarts/components",
+      "@ryangreenup/echarts > echarts/core",
+      "@ryangreenup/echarts > echarts/renderers",
+      "@ryangreenup/datatable > @tanstack/table-core",
+      "@ryangreenup/datatable > @tanstack/virtual-core",
+      "@ryangreenup/datatable > fuse.js",
+      "@ryangreenup/datatable > fuzzysort",
+      "d3-force",
+      "force-graph",
     ],
   },
   server: {
@@ -116,35 +119,7 @@ export default defineConfig({
   },
   ssr: { noExternal: ["fumadocs-ui"] },
   plugins: [
-    fumadocsMdx({
-      macro: false,
-      updateViteConfig: false,
-      globalOptions: {
-        mdxOptions: {
-          jsx: true,
-          jsxImportSource: "@solidjs/web",
-          elementAttributeNameCase: "html",
-          stylePropertyNameCase: "css",
-          rehypeCodeOptions: { tokens: "jsx" },
-          // keep components as tags in search records, as fumadocs' macro output does
-          remarkStructureOptions: {
-            filterElement: (node) => /^[A-Z]/.test(node.name ?? ""),
-          },
-          recmaPlugins: [solidMdxTags],
-          remarkPlugins: [
-            remarkLLMs,
-            () => (tree: Root, file: VFile) => {
-              const refs: { href: string }[] = [];
-              visit(tree, "link", (node) => {
-                refs.push({ href: node.url });
-              });
-              file.data.extractedReferences = refs;
-            },
-          ],
-          valueToExport: ["extractedReferences"],
-        },
-      },
-    }),
+    solidMdx(),
     sqlite(),
     tailwindcss(),
     tanstackStart({
@@ -165,44 +140,3 @@ export default defineConfig({
     },
   },
 });
-
-// MDX emits `p: "p"` in its default component map. Solid calls each component
-// as a function, so compile these defaults as `p: props => <p {...props} />`.
-function solidMdxTags() {
-  return (tree: Program) => {
-    visitJs(tree, (node) => {
-      if (
-        node.type !== "VariableDeclarator" ||
-        node.id.type !== "Identifier" ||
-        node.id.name !== "_components" ||
-        node.init?.type !== "ObjectExpression"
-      )
-        return;
-      for (const prop of node.init.properties) {
-        if (
-          prop.type !== "Property" ||
-          prop.value.type !== "Literal" ||
-          typeof prop.value.value !== "string"
-        )
-          continue;
-        const props = { type: "Identifier", name: "props" } as const;
-        prop.value = {
-          type: "ArrowFunctionExpression",
-          params: [props],
-          expression: true,
-          body: {
-            type: "JSXElement",
-            children: [],
-            closingElement: null,
-            openingElement: {
-              type: "JSXOpeningElement",
-              selfClosing: true,
-              name: { type: "JSXIdentifier", name: prop.value.value },
-              attributes: [{ type: "JSXSpreadAttribute", argument: props }],
-            },
-          },
-        };
-      }
-    });
-  };
-}
