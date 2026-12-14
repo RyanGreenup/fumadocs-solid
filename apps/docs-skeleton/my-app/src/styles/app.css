@@ -4,6 +4,9 @@
 @import "fumadocs-ui/css/preset.css";
 @import "@ryangreenup/diagram/css/diagram.css";
 
+/* The datatable is styled with Tailwind classes, so its source is scanned too. */
+@source "../../../../../packages/datatable/src";
+
 html {
   scrollbar-gutter: stable;
 }
@@ -35,4 +38,26 @@ html {
 /* Tailwind's preflight zeroes the margin a modal dialog centres itself with. */
 .fd-diagram dialog.dg-sheet {
   margin: auto;
+}
+
+/* The chart theme is read from these tokens on the root element. */
+:root {
+  --background: var(--color-fd-background);
+  --border: var(--color-fd-border);
+  --muted-foreground: var(--color-fd-muted-foreground);
+  --popover: var(--color-fd-popover);
+  --popover-foreground: var(--color-fd-popover-foreground);
+  --chart-1: #2a55c9;
+  --chart-2: #16856b;
+  --chart-3: #c2620a;
+  --chart-4: #6d4bc4;
+  --chart-5: #c0392b;
+
+  @variant dark {
+    --chart-1: #7fa2ff;
+    --chart-2: #4cc2a4;
+    --chart-3: #f0a050;
+    --chart-4: #b09cf5;
+    --chart-5: #f08070;
+  }
 }

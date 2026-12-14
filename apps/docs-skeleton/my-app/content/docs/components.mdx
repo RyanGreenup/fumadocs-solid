@@ -174,3 +174,50 @@ import { GraphView } from "../../src/components/graph-view";
     <Edge from="api" to="orders" label="sql" />
   </Diagram>
 </div>
+
+## Charts
+
+<div id="demo-charts">
+  <BarChart
+    data={[
+      { month: "Jan", metric: "Sales", amount: 120 },
+      { month: "Jan", metric: "Returns", amount: 18 },
+      { month: "Feb", metric: "Sales", amount: 150 },
+      { month: "Feb", metric: "Returns", amount: 22 },
+      { month: "Mar", metric: "Sales", amount: 170 },
+      { month: "Mar", metric: "Returns", amount: 15 },
+    ]}
+    x="month"
+    y={{ field: "amount", label: "Amount" }}
+    color="metric"
+    valueFormatter={(value) => `$${value}`}
+  />
+
+  <Chart
+    type="combo"
+    height={280}
+    data={[
+      { month: "Jan", revenue: 120, margin: 0.31 },
+      { month: "Feb", revenue: 150, margin: 0.34 },
+      { month: "Mar", revenue: 170, margin: 0.29 },
+      { month: "Apr", revenue: 160, margin: 0.36 },
+    ]}
+    x="month"
+    layers={[
+      { type: "bar", y: "revenue" },
+      { type: "line", y: "margin", axis: "right" },
+    ]}
+  />
+
+  <DonutChart
+    data={[
+      { browser: "Firefox", share: 42 },
+      { browser: "Chromium", share: 38 },
+      { browser: "Safari", share: 20 },
+    ]}
+    color="browser"
+    size="share"
+  />
+
+  Weekly downloads <SparkLineChart data={[{ week: 1, n: 4 }, { week: 2, n: 7 }, { week: 3, n: 6 }, { week: 4, n: 11 }]} x="week" y="n" /> are climbing.
+</div>

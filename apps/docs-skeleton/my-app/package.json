@@ -16,6 +16,8 @@
     "@openrouter/ai-sdk-provider": "^3.1.0",
     "@pierre/highlights": "^0.6.0",
     "@ryangreenup/diagram": "workspace:*",
+    "@ryangreenup/datatable": "workspace:*",
+    "@ryangreenup/echarts": "workspace:*",
     "@solidjs/web": "catalog:solid2",
     "@tanstack/solid-router": "catalog:solid2",
     "@tanstack/solid-start": "catalog:solid2",

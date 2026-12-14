@@ -1,0 +1,13 @@
+{
+  "extends": "@ryangreenup/typescript-config/solid-vite-app.json",
+  "compilerOptions": {
+    "jsxImportSource": "@solidjs/web",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "node"],
+    // The feature set is the output of tableFeatures(), whose generic type
+    // TanStack derives from the object, so it cannot be written out as an
+    // annotation
+    "isolatedDeclarations": false
+  },
+  "include": ["src", "tests"]
+}

@@ -7,6 +7,10 @@ import { remarkLLMs } from "fumadocs-core/mdx-plugins/remark-llms";
 import type { Root } from "mdast";
 import { visit } from "unist-util-visit";
 import type { VFile } from "vfile";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
 import { fumadocsMdx } from "fumadocs-mdx/vite";
 import { nitro } from "nitro/vite";
 import { defineConfig, type Plugin } from "vite";
@@ -33,6 +37,58 @@ function nitroServiceWasmConditions(): Plugin {
       const conditions = config.resolve?.conditions;
       if (!conditions) return;
       config.resolve!.conditions = conditions.filter((c) => !dropped.has(c));
+    },
+  };
+}
+
+const DATABASE_DIRECTIVE = /^\s*--\s*database:\s*(?<path>\S+)\s*$/mu;
+
+/**
+ * Runs SQLite queries at build time.
+ *
+ * Importing a `.sql` file gives the rows of its query as an array of plain
+ * objects. The file names its database in a comment, relative to itself:
+ *
+ * ```sql
+ * -- database: ./chinook.sqlite
+ * SELECT name, composer FROM tracks LIMIT 100;
+ * ```
+ *
+ * The database is opened read-only, and the page reloads when the query or
+ * the database changes. Nothing of SQLite reaches the browser: the rows are
+ * inlined in the page's bundle like a JSON import.
+ */
+function sqlite(): Plugin {
+  return {
+    name: "local:sqlite",
+    load(id) {
+      const [path] = id.split("?", 1);
+      if (path === undefined || !path.endsWith(".sql")) return null;
+
+      const sql = readFileSync(path, "utf8");
+      const database = DATABASE_DIRECTIVE.exec(sql)?.groups?.path;
+      if (database === undefined) {
+        this.error(`${path}: name the database in a "-- database: ./file.sqlite" comment`);
+      }
+      const databasePath = resolve(dirname(path), database);
+      this.addWatchFile(databasePath);
+
+      const db = new DatabaseSync(databasePath, { readOnly: true });
+      try {
+        // Rows come back with a null prototype; spread them into plain objects
+        const rows = db
+          .prepare(sql)
+          .all()
+          .map((row) => ({ ...row }));
+        return {
+          code: `export default ${JSON.stringify(rows)};`,
+          map: null,
+        };
+      } catch (error) {
+        this.error(`${path}: ${error instanceof Error ? error.message : String(error)}`);
+      } finally {
+        db.close();
+      }
     },
   };
 }
@@ -85,6 +141,7 @@ export default defineConfig({
         },
       },
     }),
+    sqlite(),
     tailwindcss(),
     tanstackStart({
       prerender: {

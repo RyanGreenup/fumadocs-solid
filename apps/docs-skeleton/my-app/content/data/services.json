@@ -1,0 +1,2162 @@
+[
+  {
+    "service": "gateway-01",
+    "team": "Search",
+    "language": "Rust",
+    "region": "eu-west-1",
+    "p95LatencyMs": 674,
+    "uptime": 99.048,
+    "deployedAt": "2026-09-04"
+  },
+  {
+    "service": "ledger-01",
+    "team": "Search",
+    "language": "Kotlin",
+    "region": "us-east-1",
+    "p95LatencyMs": 527,
+    "uptime": 99.214,
+    "deployedAt": "2026-02-14"
+  },
+  {
+    "service": "indexer-01",
+    "team": "Identity",
+    "language": "Go",
+    "region": "us-east-1",
+    "p95LatencyMs": 100,
+    "uptime": 99.55,
+    "deployedAt": "2026-01-27"
+  },
+  {
+    "service": "auth-01",
+    "team": "Growth",
+    "language": "Go",
+    "region": "us-east-1",
+    "p95LatencyMs": 653,
+    "uptime": 99.627,
+    "deployedAt": "2026-01-19"
+  },
+  {
+    "service": "mailer-01",
+    "team": "Growth",
+    "language": "Python",
+    "region": "us-east-1",
+    "p95LatencyMs": 234,
+    "uptime": 99.047,
+    "deployedAt": "2026-03-10"
+  },
+  {
+    "service": "billing-01",
+    "team": "Identity",
+    "language": "Rust",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 128,
+    "uptime": 99.57,
+    "deployedAt": "2026-09-27"
+  },
+  {
+    "service": "catalog-01",
+    "team": "Data",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 603,
+    "uptime": 99.571,
+    "deployedAt": "2026-04-12"
+  },
+  {
+    "service": "ranker-01",
+    "team": "Platform",
+    "language": "Kotlin",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 72,
+    "uptime": 99.564,
+    "deployedAt": "2026-10-07"
+  },
+  {
+    "service": "session-01",
+    "team": "Identity",
+    "language": "Kotlin",
+    "region": "eu-west-1",
+    "p95LatencyMs": 803,
+    "uptime": 99.314,
+    "deployedAt": "2026-10-15"
+  },
+  {
+    "service": "export-01",
+    "team": "Search",
+    "language": "TypeScript",
+    "region": "us-east-1",
+    "p95LatencyMs": 821,
+    "uptime": 99.18,
+    "deployedAt": "2026-04-03"
+  },
+  {
+    "service": "import-01",
+    "team": "Growth",
+    "language": "TypeScript",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 514,
+    "uptime": 99.874,
+    "deployedAt": "2026-08-10"
+  },
+  {
+    "service": "notifier-01",
+    "team": "Growth",
+    "language": "Go",
+    "region": "us-east-1",
+    "p95LatencyMs": 532,
+    "uptime": 99.418,
+    "deployedAt": "2026-06-05"
+  },
+  {
+    "service": "scheduler-01",
+    "team": "Identity",
+    "language": "Python",
+    "region": "us-east-1",
+    "p95LatencyMs": 692,
+    "uptime": 99.078,
+    "deployedAt": "2026-09-19"
+  },
+  {
+    "service": "cache-01",
+    "team": "Search",
+    "language": "TypeScript",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 366,
+    "uptime": 99.594,
+    "deployedAt": "2026-10-26"
+  },
+  {
+    "service": "profile-01",
+    "team": "Identity",
+    "language": "Go",
+    "region": "us-east-1",
+    "p95LatencyMs": 284,
+    "uptime": 99.474,
+    "deployedAt": "2026-11-03"
+  },
+  {
+    "service": "audit-01",
+    "team": "Platform",
+    "language": "TypeScript",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 599,
+    "uptime": 99.992,
+    "deployedAt": "2026-08-10"
+  },
+  {
+    "service": "checkout-01",
+    "team": "Data",
+    "language": "Python",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 363,
+    "uptime": 99.023,
+    "deployedAt": "2026-08-12"
+  },
+  {
+    "service": "inventory-01",
+    "team": "Payments",
+    "language": "Kotlin",
+    "region": "us-east-1",
+    "p95LatencyMs": 513,
+    "uptime": 99.059,
+    "deployedAt": "2026-05-05"
+  },
+  {
+    "service": "feed-01",
+    "team": "Data",
+    "language": "Rust",
+    "region": "eu-west-1",
+    "p95LatencyMs": 408,
+    "uptime": 99.916,
+    "deployedAt": "2026-08-03"
+  },
+  {
+    "service": "upload-01",
+    "team": "Payments",
+    "language": "Python",
+    "region": "eu-west-1",
+    "p95LatencyMs": 570,
+    "uptime": 99.278,
+    "deployedAt": "2026-03-27"
+  },
+  {
+    "service": "gateway-02",
+    "team": "Identity",
+    "language": "Kotlin",
+    "region": "eu-west-1",
+    "p95LatencyMs": 731,
+    "uptime": 99.415,
+    "deployedAt": "2026-06-22"
+  },
+  {
+    "service": "ledger-02",
+    "team": "Identity",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 92,
+    "uptime": 99.176,
+    "deployedAt": "2026-04-22"
+  },
+  {
+    "service": "indexer-02",
+    "team": "Payments",
+    "language": "Go",
+    "region": "eu-west-1",
+    "p95LatencyMs": 859,
+    "uptime": 99.589,
+    "deployedAt": "2026-05-10"
+  },
+  {
+    "service": "auth-02",
+    "team": "Platform",
+    "language": "Rust",
+    "region": "eu-west-1",
+    "p95LatencyMs": 555,
+    "uptime": 99.369,
+    "deployedAt": "2026-10-11"
+  },
+  {
+    "service": "mailer-02",
+    "team": "Payments",
+    "language": "Kotlin",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 678,
+    "uptime": 99.676,
+    "deployedAt": "2026-01-15"
+  },
+  {
+    "service": "billing-02",
+    "team": "Data",
+    "language": "Kotlin",
+    "region": "eu-west-1",
+    "p95LatencyMs": 415,
+    "uptime": 99.399,
+    "deployedAt": "2026-02-16"
+  },
+  {
+    "service": "catalog-02",
+    "team": "Data",
+    "language": "Python",
+    "region": "us-east-1",
+    "p95LatencyMs": 203,
+    "uptime": 99.067,
+    "deployedAt": "2026-04-15"
+  },
+  {
+    "service": "ranker-02",
+    "team": "Payments",
+    "language": "Go",
+    "region": "eu-west-1",
+    "p95LatencyMs": 623,
+    "uptime": 99.053,
+    "deployedAt": "2026-01-19"
+  },
+  {
+    "service": "session-02",
+    "team": "Payments",
+    "language": "Kotlin",
+    "region": "us-east-1",
+    "p95LatencyMs": 380,
+    "uptime": 99.613,
+    "deployedAt": "2026-02-28"
+  },
+  {
+    "service": "export-02",
+    "team": "Payments",
+    "language": "Kotlin",
+    "region": "eu-west-1",
+    "p95LatencyMs": 160,
+    "uptime": 99.634,
+    "deployedAt": "2026-06-20"
+  },
+  {
+    "service": "import-02",
+    "team": "Search",
+    "language": "Python",
+    "region": "us-east-1",
+    "p95LatencyMs": 126,
+    "uptime": 99.848,
+    "deployedAt": "2026-08-16"
+  },
+  {
+    "service": "notifier-02",
+    "team": "Identity",
+    "language": "TypeScript",
+    "region": "us-east-1",
+    "p95LatencyMs": 155,
+    "uptime": 99.102,
+    "deployedAt": "2026-06-24"
+  },
+  {
+    "service": "scheduler-02",
+    "team": "Search",
+    "language": "Python",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 173,
+    "uptime": 99.516,
+    "deployedAt": "2026-04-17"
+  },
+  {
+    "service": "cache-02",
+    "team": "Search",
+    "language": "Rust",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 564,
+    "uptime": 99.913,
+    "deployedAt": "2026-09-10"
+  },
+  {
+    "service": "profile-02",
+    "team": "Data",
+    "language": "Go",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 873,
+    "uptime": 99.261,
+    "deployedAt": "2026-06-06"
+  },
+  {
+    "service": "audit-02",
+    "team": "Search",
+    "language": "Rust",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 562,
+    "uptime": 99.778,
+    "deployedAt": "2026-06-21"
+  },
+  {
+    "service": "checkout-02",
+    "team": "Payments",
+    "language": "Kotlin",
+    "region": "us-east-1",
+    "p95LatencyMs": 833,
+    "uptime": 99.239,
+    "deployedAt": "2026-07-24"
+  },
+  {
+    "service": "inventory-02",
+    "team": "Payments",
+    "language": "Rust",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 512,
+    "uptime": 99.355,
+    "deployedAt": "2026-01-01"
+  },
+  {
+    "service": "feed-02",
+    "team": "Search",
+    "language": "Python",
+    "region": "eu-west-1",
+    "p95LatencyMs": 206,
+    "uptime": 99.692,
+    "deployedAt": "2026-06-15"
+  },
+  {
+    "service": "upload-02",
+    "team": "Data",
+    "language": "TypeScript",
+    "region": "eu-west-1",
+    "p95LatencyMs": 90,
+    "uptime": 99.22,
+    "deployedAt": "2026-04-16"
+  },
+  {
+    "service": "gateway-03",
+    "team": "Payments",
+    "language": "TypeScript",
+    "region": "us-east-1",
+    "p95LatencyMs": 502,
+    "uptime": 99.623,
+    "deployedAt": "2026-10-27"
+  },
+  {
+    "service": "ledger-03",
+    "team": "Platform",
+    "language": "Python",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 360,
+    "uptime": 99.799,
+    "deployedAt": "2026-02-27"
+  },
+  {
+    "service": "indexer-03",
+    "team": "Data",
+    "language": "Go",
+    "region": "eu-west-1",
+    "p95LatencyMs": 809,
+    "uptime": 99.711,
+    "deployedAt": "2026-04-16"
+  },
+  {
+    "service": "auth-03",
+    "team": "Payments",
+    "language": "Python",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 348,
+    "uptime": 99.087,
+    "deployedAt": "2026-07-15"
+  },
+  {
+    "service": "mailer-03",
+    "team": "Identity",
+    "language": "Go",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 170,
+    "uptime": 99.17,
+    "deployedAt": "2026-03-01"
+  },
+  {
+    "service": "billing-03",
+    "team": "Payments",
+    "language": "Kotlin",
+    "region": "eu-west-1",
+    "p95LatencyMs": 833,
+    "uptime": 99.655,
+    "deployedAt": "2026-10-27"
+  },
+  {
+    "service": "catalog-03",
+    "team": "Growth",
+    "language": "Python",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 366,
+    "uptime": 99.156,
+    "deployedAt": "2026-09-05"
+  },
+  {
+    "service": "ranker-03",
+    "team": "Platform",
+    "language": "Go",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 673,
+    "uptime": 99.103,
+    "deployedAt": "2026-03-14"
+  },
+  {
+    "service": "session-03",
+    "team": "Payments",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 265,
+    "uptime": 99.213,
+    "deployedAt": "2026-09-08"
+  },
+  {
+    "service": "export-03",
+    "team": "Growth",
+    "language": "TypeScript",
+    "region": "eu-west-1",
+    "p95LatencyMs": 565,
+    "uptime": 99.419,
+    "deployedAt": "2026-03-02"
+  },
+  {
+    "service": "import-03",
+    "team": "Data",
+    "language": "TypeScript",
+    "region": "eu-west-1",
+    "p95LatencyMs": 686,
+    "uptime": 99.583,
+    "deployedAt": "2026-09-14"
+  },
+  {
+    "service": "notifier-03",
+    "team": "Growth",
+    "language": "Rust",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 163,
+    "uptime": 99.523,
+    "deployedAt": "2026-01-28"
+  },
+  {
+    "service": "scheduler-03",
+    "team": "Identity",
+    "language": "Rust",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 12,
+    "uptime": 99.775,
+    "deployedAt": "2026-03-06"
+  },
+  {
+    "service": "cache-03",
+    "team": "Payments",
+    "language": "Python",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 750,
+    "uptime": 99.12,
+    "deployedAt": "2026-01-11"
+  },
+  {
+    "service": "profile-03",
+    "team": "Data",
+    "language": "Kotlin",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 576,
+    "uptime": 99.482,
+    "deployedAt": "2026-02-18"
+  },
+  {
+    "service": "audit-03",
+    "team": "Platform",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 291,
+    "uptime": 99.042,
+    "deployedAt": "2026-02-17"
+  },
+  {
+    "service": "checkout-03",
+    "team": "Identity",
+    "language": "Kotlin",
+    "region": "us-east-1",
+    "p95LatencyMs": 786,
+    "uptime": 99.893,
+    "deployedAt": "2026-02-15"
+  },
+  {
+    "service": "inventory-03",
+    "team": "Search",
+    "language": "Kotlin",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 628,
+    "uptime": 99.512,
+    "deployedAt": "2026-05-15"
+  },
+  {
+    "service": "feed-03",
+    "team": "Growth",
+    "language": "Kotlin",
+    "region": "eu-west-1",
+    "p95LatencyMs": 527,
+    "uptime": 99.941,
+    "deployedAt": "2026-09-09"
+  },
+  {
+    "service": "upload-03",
+    "team": "Growth",
+    "language": "Rust",
+    "region": "eu-west-1",
+    "p95LatencyMs": 148,
+    "uptime": 99.416,
+    "deployedAt": "2026-07-15"
+  },
+  {
+    "service": "gateway-04",
+    "team": "Search",
+    "language": "Go",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 254,
+    "uptime": 99.428,
+    "deployedAt": "2026-04-22"
+  },
+  {
+    "service": "ledger-04",
+    "team": "Search",
+    "language": "Go",
+    "region": "us-east-1",
+    "p95LatencyMs": 741,
+    "uptime": 99.643,
+    "deployedAt": "2026-06-05"
+  },
+  {
+    "service": "indexer-04",
+    "team": "Search",
+    "language": "Rust",
+    "region": "eu-west-1",
+    "p95LatencyMs": 232,
+    "uptime": 99.746,
+    "deployedAt": "2026-02-13"
+  },
+  {
+    "service": "auth-04",
+    "team": "Identity",
+    "language": "Rust",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 860,
+    "uptime": 99.223,
+    "deployedAt": "2026-07-17"
+  },
+  {
+    "service": "mailer-04",
+    "team": "Identity",
+    "language": "TypeScript",
+    "region": "eu-west-1",
+    "p95LatencyMs": 208,
+    "uptime": 99.356,
+    "deployedAt": "2026-02-24"
+  },
+  {
+    "service": "billing-04",
+    "team": "Search",
+    "language": "Go",
+    "region": "eu-west-1",
+    "p95LatencyMs": 575,
+    "uptime": 99.458,
+    "deployedAt": "2026-01-13"
+  },
+  {
+    "service": "catalog-04",
+    "team": "Search",
+    "language": "Kotlin",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 310,
+    "uptime": 99.512,
+    "deployedAt": "2026-02-04"
+  },
+  {
+    "service": "ranker-04",
+    "team": "Payments",
+    "language": "Go",
+    "region": "us-east-1",
+    "p95LatencyMs": 279,
+    "uptime": 99.272,
+    "deployedAt": "2026-03-09"
+  },
+  {
+    "service": "session-04",
+    "team": "Payments",
+    "language": "Python",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 846,
+    "uptime": 99.945,
+    "deployedAt": "2026-07-05"
+  },
+  {
+    "service": "export-04",
+    "team": "Growth",
+    "language": "Kotlin",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 514,
+    "uptime": 99.7,
+    "deployedAt": "2026-02-09"
+  },
+  {
+    "service": "import-04",
+    "team": "Platform",
+    "language": "Rust",
+    "region": "eu-west-1",
+    "p95LatencyMs": 82,
+    "uptime": 99.269,
+    "deployedAt": "2026-01-21"
+  },
+  {
+    "service": "notifier-04",
+    "team": "Platform",
+    "language": "TypeScript",
+    "region": "us-east-1",
+    "p95LatencyMs": 630,
+    "uptime": 99.855,
+    "deployedAt": "2026-02-09"
+  },
+  {
+    "service": "scheduler-04",
+    "team": "Platform",
+    "language": "Python",
+    "region": "us-east-1",
+    "p95LatencyMs": 355,
+    "uptime": 99.993,
+    "deployedAt": "2026-07-09"
+  },
+  {
+    "service": "cache-04",
+    "team": "Growth",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 547,
+    "uptime": 99.709,
+    "deployedAt": "2026-02-06"
+  },
+  {
+    "service": "profile-04",
+    "team": "Search",
+    "language": "Go",
+    "region": "us-east-1",
+    "p95LatencyMs": 214,
+    "uptime": 99.931,
+    "deployedAt": "2026-11-10"
+  },
+  {
+    "service": "audit-04",
+    "team": "Growth",
+    "language": "Rust",
+    "region": "eu-west-1",
+    "p95LatencyMs": 464,
+    "uptime": 99.5,
+    "deployedAt": "2026-03-09"
+  },
+  {
+    "service": "checkout-04",
+    "team": "Search",
+    "language": "Go",
+    "region": "eu-west-1",
+    "p95LatencyMs": 45,
+    "uptime": 99.015,
+    "deployedAt": "2026-09-18"
+  },
+  {
+    "service": "inventory-04",
+    "team": "Payments",
+    "language": "Kotlin",
+    "region": "eu-west-1",
+    "p95LatencyMs": 259,
+    "uptime": 99.934,
+    "deployedAt": "2026-02-22"
+  },
+  {
+    "service": "feed-04",
+    "team": "Data",
+    "language": "Python",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 514,
+    "uptime": 99.545,
+    "deployedAt": "2026-07-17"
+  },
+  {
+    "service": "upload-04",
+    "team": "Search",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 358,
+    "uptime": 99.198,
+    "deployedAt": "2026-11-05"
+  },
+  {
+    "service": "gateway-05",
+    "team": "Identity",
+    "language": "TypeScript",
+    "region": "us-east-1",
+    "p95LatencyMs": 865,
+    "uptime": 99.13,
+    "deployedAt": "2026-02-21"
+  },
+  {
+    "service": "ledger-05",
+    "team": "Data",
+    "language": "TypeScript",
+    "region": "eu-west-1",
+    "p95LatencyMs": 175,
+    "uptime": 99.055,
+    "deployedAt": "2026-11-27"
+  },
+  {
+    "service": "indexer-05",
+    "team": "Identity",
+    "language": "Kotlin",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 296,
+    "uptime": 99.598,
+    "deployedAt": "2026-05-02"
+  },
+  {
+    "service": "auth-05",
+    "team": "Identity",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 283,
+    "uptime": 99.445,
+    "deployedAt": "2026-05-12"
+  },
+  {
+    "service": "mailer-05",
+    "team": "Search",
+    "language": "Kotlin",
+    "region": "eu-west-1",
+    "p95LatencyMs": 258,
+    "uptime": 99.034,
+    "deployedAt": "2026-05-07"
+  },
+  {
+    "service": "billing-05",
+    "team": "Search",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 351,
+    "uptime": 99.381,
+    "deployedAt": "2026-08-09"
+  },
+  {
+    "service": "catalog-05",
+    "team": "Growth",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 524,
+    "uptime": 99.775,
+    "deployedAt": "2026-02-09"
+  },
+  {
+    "service": "ranker-05",
+    "team": "Platform",
+    "language": "Rust",
+    "region": "eu-west-1",
+    "p95LatencyMs": 608,
+    "uptime": 99.042,
+    "deployedAt": "2026-01-10"
+  },
+  {
+    "service": "session-05",
+    "team": "Search",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 607,
+    "uptime": 99.957,
+    "deployedAt": "2026-03-22"
+  },
+  {
+    "service": "export-05",
+    "team": "Data",
+    "language": "Kotlin",
+    "region": "eu-west-1",
+    "p95LatencyMs": 790,
+    "uptime": 99.326,
+    "deployedAt": "2026-08-05"
+  },
+  {
+    "service": "import-05",
+    "team": "Search",
+    "language": "Kotlin",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 156,
+    "uptime": 99.044,
+    "deployedAt": "2026-09-21"
+  },
+  {
+    "service": "notifier-05",
+    "team": "Identity",
+    "language": "Kotlin",
+    "region": "us-east-1",
+    "p95LatencyMs": 544,
+    "uptime": 99.752,
+    "deployedAt": "2026-10-27"
+  },
+  {
+    "service": "scheduler-05",
+    "team": "Platform",
+    "language": "Kotlin",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 707,
+    "uptime": 99.955,
+    "deployedAt": "2026-11-08"
+  },
+  {
+    "service": "cache-05",
+    "team": "Platform",
+    "language": "Go",
+    "region": "us-east-1",
+    "p95LatencyMs": 144,
+    "uptime": 99.636,
+    "deployedAt": "2026-02-13"
+  },
+  {
+    "service": "profile-05",
+    "team": "Identity",
+    "language": "Kotlin",
+    "region": "us-east-1",
+    "p95LatencyMs": 650,
+    "uptime": 99.019,
+    "deployedAt": "2026-09-22"
+  },
+  {
+    "service": "audit-05",
+    "team": "Payments",
+    "language": "Python",
+    "region": "eu-west-1",
+    "p95LatencyMs": 11,
+    "uptime": 99.456,
+    "deployedAt": "2026-02-24"
+  },
+  {
+    "service": "checkout-05",
+    "team": "Growth",
+    "language": "Kotlin",
+    "region": "us-east-1",
+    "p95LatencyMs": 683,
+    "uptime": 99.525,
+    "deployedAt": "2026-08-09"
+  },
+  {
+    "service": "inventory-05",
+    "team": "Platform",
+    "language": "TypeScript",
+    "region": "us-east-1",
+    "p95LatencyMs": 754,
+    "uptime": 99.756,
+    "deployedAt": "2026-04-24"
+  },
+  {
+    "service": "feed-05",
+    "team": "Data",
+    "language": "Python",
+    "region": "eu-west-1",
+    "p95LatencyMs": 873,
+    "uptime": 99.382,
+    "deployedAt": "2026-08-22"
+  },
+  {
+    "service": "upload-05",
+    "team": "Search",
+    "language": "Go",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 655,
+    "uptime": 99.642,
+    "deployedAt": "2026-02-20"
+  },
+  {
+    "service": "gateway-06",
+    "team": "Payments",
+    "language": "TypeScript",
+    "region": "eu-west-1",
+    "p95LatencyMs": 675,
+    "uptime": 99.742,
+    "deployedAt": "2026-05-20"
+  },
+  {
+    "service": "ledger-06",
+    "team": "Growth",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 501,
+    "uptime": 99.061,
+    "deployedAt": "2026-05-22"
+  },
+  {
+    "service": "indexer-06",
+    "team": "Platform",
+    "language": "Rust",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 509,
+    "uptime": 99.291,
+    "deployedAt": "2026-09-10"
+  },
+  {
+    "service": "auth-06",
+    "team": "Identity",
+    "language": "Python",
+    "region": "eu-west-1",
+    "p95LatencyMs": 793,
+    "uptime": 99.118,
+    "deployedAt": "2026-09-07"
+  },
+  {
+    "service": "mailer-06",
+    "team": "Search",
+    "language": "Go",
+    "region": "eu-west-1",
+    "p95LatencyMs": 25,
+    "uptime": 99.289,
+    "deployedAt": "2026-02-27"
+  },
+  {
+    "service": "billing-06",
+    "team": "Growth",
+    "language": "Python",
+    "region": "eu-west-1",
+    "p95LatencyMs": 404,
+    "uptime": 99.21,
+    "deployedAt": "2026-04-03"
+  },
+  {
+    "service": "catalog-06",
+    "team": "Growth",
+    "language": "Go",
+    "region": "us-east-1",
+    "p95LatencyMs": 773,
+    "uptime": 99.524,
+    "deployedAt": "2026-06-05"
+  },
+  {
+    "service": "ranker-06",
+    "team": "Growth",
+    "language": "Kotlin",
+    "region": "eu-west-1",
+    "p95LatencyMs": 123,
+    "uptime": 99.703,
+    "deployedAt": "2026-04-16"
+  },
+  {
+    "service": "session-06",
+    "team": "Identity",
+    "language": "Python",
+    "region": "us-east-1",
+    "p95LatencyMs": 170,
+    "uptime": 99.004,
+    "deployedAt": "2026-08-22"
+  },
+  {
+    "service": "export-06",
+    "team": "Identity",
+    "language": "Python",
+    "region": "eu-west-1",
+    "p95LatencyMs": 752,
+    "uptime": 99.141,
+    "deployedAt": "2026-06-13"
+  },
+  {
+    "service": "import-06",
+    "team": "Search",
+    "language": "Go",
+    "region": "eu-west-1",
+    "p95LatencyMs": 9,
+    "uptime": 99.324,
+    "deployedAt": "2026-06-27"
+  },
+  {
+    "service": "notifier-06",
+    "team": "Identity",
+    "language": "Go",
+    "region": "us-east-1",
+    "p95LatencyMs": 738,
+    "uptime": 99.012,
+    "deployedAt": "2026-05-09"
+  },
+  {
+    "service": "scheduler-06",
+    "team": "Search",
+    "language": "Go",
+    "region": "eu-west-1",
+    "p95LatencyMs": 407,
+    "uptime": 99.998,
+    "deployedAt": "2026-10-03"
+  },
+  {
+    "service": "cache-06",
+    "team": "Search",
+    "language": "Python",
+    "region": "eu-west-1",
+    "p95LatencyMs": 882,
+    "uptime": 99.048,
+    "deployedAt": "2026-02-02"
+  },
+  {
+    "service": "profile-06",
+    "team": "Data",
+    "language": "TypeScript",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 160,
+    "uptime": 99.249,
+    "deployedAt": "2026-05-14"
+  },
+  {
+    "service": "audit-06",
+    "team": "Growth",
+    "language": "TypeScript",
+    "region": "us-east-1",
+    "p95LatencyMs": 799,
+    "uptime": 99.373,
+    "deployedAt": "2026-07-01"
+  },
+  {
+    "service": "checkout-06",
+    "team": "Data",
+    "language": "Python",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 570,
+    "uptime": 99.203,
+    "deployedAt": "2026-02-02"
+  },
+  {
+    "service": "inventory-06",
+    "team": "Data",
+    "language": "Python",
+    "region": "eu-west-1",
+    "p95LatencyMs": 637,
+    "uptime": 99.752,
+    "deployedAt": "2026-11-28"
+  },
+  {
+    "service": "feed-06",
+    "team": "Search",
+    "language": "Python",
+    "region": "us-east-1",
+    "p95LatencyMs": 571,
+    "uptime": 99.127,
+    "deployedAt": "2026-08-14"
+  },
+  {
+    "service": "upload-06",
+    "team": "Search",
+    "language": "TypeScript",
+    "region": "eu-west-1",
+    "p95LatencyMs": 269,
+    "uptime": 99.738,
+    "deployedAt": "2026-11-09"
+  },
+  {
+    "service": "gateway-07",
+    "team": "Identity",
+    "language": "Rust",
+    "region": "eu-west-1",
+    "p95LatencyMs": 502,
+    "uptime": 99.557,
+    "deployedAt": "2026-07-04"
+  },
+  {
+    "service": "ledger-07",
+    "team": "Payments",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 220,
+    "uptime": 99.5,
+    "deployedAt": "2026-08-18"
+  },
+  {
+    "service": "indexer-07",
+    "team": "Payments",
+    "language": "Python",
+    "region": "eu-west-1",
+    "p95LatencyMs": 785,
+    "uptime": 99.45,
+    "deployedAt": "2026-03-18"
+  },
+  {
+    "service": "auth-07",
+    "team": "Payments",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 186,
+    "uptime": 99.342,
+    "deployedAt": "2026-02-11"
+  },
+  {
+    "service": "mailer-07",
+    "team": "Payments",
+    "language": "TypeScript",
+    "region": "eu-west-1",
+    "p95LatencyMs": 836,
+    "uptime": 99.569,
+    "deployedAt": "2026-01-24"
+  },
+  {
+    "service": "billing-07",
+    "team": "Identity",
+    "language": "Python",
+    "region": "eu-west-1",
+    "p95LatencyMs": 771,
+    "uptime": 99.524,
+    "deployedAt": "2026-07-09"
+  },
+  {
+    "service": "catalog-07",
+    "team": "Search",
+    "language": "Go",
+    "region": "eu-west-1",
+    "p95LatencyMs": 292,
+    "uptime": 99.574,
+    "deployedAt": "2026-06-05"
+  },
+  {
+    "service": "ranker-07",
+    "team": "Data",
+    "language": "Kotlin",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 652,
+    "uptime": 99.79,
+    "deployedAt": "2026-04-03"
+  },
+  {
+    "service": "session-07",
+    "team": "Search",
+    "language": "Rust",
+    "region": "eu-west-1",
+    "p95LatencyMs": 417,
+    "uptime": 99.645,
+    "deployedAt": "2026-07-10"
+  },
+  {
+    "service": "export-07",
+    "team": "Platform",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 443,
+    "uptime": 99.709,
+    "deployedAt": "2026-08-19"
+  },
+  {
+    "service": "import-07",
+    "team": "Identity",
+    "language": "Go",
+    "region": "us-east-1",
+    "p95LatencyMs": 408,
+    "uptime": 99.929,
+    "deployedAt": "2026-09-28"
+  },
+  {
+    "service": "notifier-07",
+    "team": "Identity",
+    "language": "Python",
+    "region": "us-east-1",
+    "p95LatencyMs": 809,
+    "uptime": 99.109,
+    "deployedAt": "2026-03-05"
+  },
+  {
+    "service": "scheduler-07",
+    "team": "Growth",
+    "language": "Go",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 725,
+    "uptime": 99.647,
+    "deployedAt": "2026-08-03"
+  },
+  {
+    "service": "cache-07",
+    "team": "Growth",
+    "language": "Go",
+    "region": "us-east-1",
+    "p95LatencyMs": 809,
+    "uptime": 99.126,
+    "deployedAt": "2026-10-02"
+  },
+  {
+    "service": "profile-07",
+    "team": "Data",
+    "language": "TypeScript",
+    "region": "us-east-1",
+    "p95LatencyMs": 649,
+    "uptime": 99.252,
+    "deployedAt": "2026-11-14"
+  },
+  {
+    "service": "audit-07",
+    "team": "Data",
+    "language": "Go",
+    "region": "us-east-1",
+    "p95LatencyMs": 80,
+    "uptime": 99.3,
+    "deployedAt": "2026-10-07"
+  },
+  {
+    "service": "checkout-07",
+    "team": "Identity",
+    "language": "TypeScript",
+    "region": "us-east-1",
+    "p95LatencyMs": 817,
+    "uptime": 99.6,
+    "deployedAt": "2026-01-18"
+  },
+  {
+    "service": "inventory-07",
+    "team": "Search",
+    "language": "Python",
+    "region": "eu-west-1",
+    "p95LatencyMs": 331,
+    "uptime": 99.644,
+    "deployedAt": "2026-04-16"
+  },
+  {
+    "service": "feed-07",
+    "team": "Growth",
+    "language": "Rust",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 260,
+    "uptime": 99.029,
+    "deployedAt": "2026-07-23"
+  },
+  {
+    "service": "upload-07",
+    "team": "Data",
+    "language": "TypeScript",
+    "region": "us-east-1",
+    "p95LatencyMs": 30,
+    "uptime": 99.194,
+    "deployedAt": "2026-11-21"
+  },
+  {
+    "service": "gateway-08",
+    "team": "Identity",
+    "language": "Go",
+    "region": "eu-west-1",
+    "p95LatencyMs": 241,
+    "uptime": 99.667,
+    "deployedAt": "2026-06-08"
+  },
+  {
+    "service": "ledger-08",
+    "team": "Identity",
+    "language": "Go",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 354,
+    "uptime": 99.718,
+    "deployedAt": "2026-06-22"
+  },
+  {
+    "service": "indexer-08",
+    "team": "Identity",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 824,
+    "uptime": 99.292,
+    "deployedAt": "2026-09-03"
+  },
+  {
+    "service": "auth-08",
+    "team": "Payments",
+    "language": "Python",
+    "region": "us-east-1",
+    "p95LatencyMs": 327,
+    "uptime": 99.765,
+    "deployedAt": "2026-04-08"
+  },
+  {
+    "service": "mailer-08",
+    "team": "Identity",
+    "language": "Rust",
+    "region": "eu-west-1",
+    "p95LatencyMs": 786,
+    "uptime": 99.888,
+    "deployedAt": "2026-02-20"
+  },
+  {
+    "service": "billing-08",
+    "team": "Identity",
+    "language": "Kotlin",
+    "region": "us-east-1",
+    "p95LatencyMs": 236,
+    "uptime": 99.485,
+    "deployedAt": "2026-11-02"
+  },
+  {
+    "service": "catalog-08",
+    "team": "Growth",
+    "language": "Rust",
+    "region": "eu-west-1",
+    "p95LatencyMs": 63,
+    "uptime": 99.213,
+    "deployedAt": "2026-10-05"
+  },
+  {
+    "service": "ranker-08",
+    "team": "Identity",
+    "language": "Go",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 69,
+    "uptime": 99.184,
+    "deployedAt": "2026-08-23"
+  },
+  {
+    "service": "session-08",
+    "team": "Search",
+    "language": "Go",
+    "region": "us-east-1",
+    "p95LatencyMs": 177,
+    "uptime": 99.329,
+    "deployedAt": "2026-03-21"
+  },
+  {
+    "service": "export-08",
+    "team": "Growth",
+    "language": "Python",
+    "region": "us-east-1",
+    "p95LatencyMs": 327,
+    "uptime": 99.664,
+    "deployedAt": "2026-07-27"
+  },
+  {
+    "service": "import-08",
+    "team": "Search",
+    "language": "TypeScript",
+    "region": "eu-west-1",
+    "p95LatencyMs": 181,
+    "uptime": 99.109,
+    "deployedAt": "2026-02-09"
+  },
+  {
+    "service": "notifier-08",
+    "team": "Platform",
+    "language": "TypeScript",
+    "region": "eu-west-1",
+    "p95LatencyMs": 134,
+    "uptime": 99.561,
+    "deployedAt": "2026-04-13"
+  },
+  {
+    "service": "scheduler-08",
+    "team": "Search",
+    "language": "TypeScript",
+    "region": "eu-west-1",
+    "p95LatencyMs": 97,
+    "uptime": 99.049,
+    "deployedAt": "2026-08-07"
+  },
+  {
+    "service": "cache-08",
+    "team": "Search",
+    "language": "Kotlin",
+    "region": "eu-west-1",
+    "p95LatencyMs": 205,
+    "uptime": 99.323,
+    "deployedAt": "2026-08-01"
+  },
+  {
+    "service": "profile-08",
+    "team": "Data",
+    "language": "Python",
+    "region": "us-east-1",
+    "p95LatencyMs": 839,
+    "uptime": 99.625,
+    "deployedAt": "2026-07-02"
+  },
+  {
+    "service": "audit-08",
+    "team": "Identity",
+    "language": "Go",
+    "region": "eu-west-1",
+    "p95LatencyMs": 72,
+    "uptime": 99.803,
+    "deployedAt": "2026-01-09"
+  },
+  {
+    "service": "checkout-08",
+    "team": "Payments",
+    "language": "Go",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 355,
+    "uptime": 99.363,
+    "deployedAt": "2026-06-20"
+  },
+  {
+    "service": "inventory-08",
+    "team": "Platform",
+    "language": "TypeScript",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 741,
+    "uptime": 99.689,
+    "deployedAt": "2026-05-10"
+  },
+  {
+    "service": "feed-08",
+    "team": "Platform",
+    "language": "Kotlin",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 74,
+    "uptime": 99.024,
+    "deployedAt": "2026-04-04"
+  },
+  {
+    "service": "upload-08",
+    "team": "Identity",
+    "language": "Python",
+    "region": "eu-west-1",
+    "p95LatencyMs": 816,
+    "uptime": 99.251,
+    "deployedAt": "2026-07-27"
+  },
+  {
+    "service": "gateway-09",
+    "team": "Identity",
+    "language": "Rust",
+    "region": "eu-west-1",
+    "p95LatencyMs": 195,
+    "uptime": 99.009,
+    "deployedAt": "2026-05-27"
+  },
+  {
+    "service": "ledger-09",
+    "team": "Data",
+    "language": "Rust",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 249,
+    "uptime": 99.327,
+    "deployedAt": "2026-06-15"
+  },
+  {
+    "service": "indexer-09",
+    "team": "Search",
+    "language": "Kotlin",
+    "region": "us-east-1",
+    "p95LatencyMs": 532,
+    "uptime": 99.197,
+    "deployedAt": "2026-03-08"
+  },
+  {
+    "service": "auth-09",
+    "team": "Identity",
+    "language": "Go",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 42,
+    "uptime": 99.481,
+    "deployedAt": "2026-09-11"
+  },
+  {
+    "service": "mailer-09",
+    "team": "Payments",
+    "language": "Python",
+    "region": "us-east-1",
+    "p95LatencyMs": 81,
+    "uptime": 99.265,
+    "deployedAt": "2026-02-07"
+  },
+  {
+    "service": "billing-09",
+    "team": "Platform",
+    "language": "Python",
+    "region": "eu-west-1",
+    "p95LatencyMs": 734,
+    "uptime": 99.971,
+    "deployedAt": "2026-03-08"
+  },
+  {
+    "service": "catalog-09",
+    "team": "Payments",
+    "language": "Python",
+    "region": "eu-west-1",
+    "p95LatencyMs": 643,
+    "uptime": 99.89,
+    "deployedAt": "2026-04-24"
+  },
+  {
+    "service": "ranker-09",
+    "team": "Growth",
+    "language": "Go",
+    "region": "eu-west-1",
+    "p95LatencyMs": 308,
+    "uptime": 99.279,
+    "deployedAt": "2026-05-12"
+  },
+  {
+    "service": "session-09",
+    "team": "Search",
+    "language": "TypeScript",
+    "region": "us-east-1",
+    "p95LatencyMs": 457,
+    "uptime": 99.247,
+    "deployedAt": "2026-04-08"
+  },
+  {
+    "service": "export-09",
+    "team": "Payments",
+    "language": "TypeScript",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 200,
+    "uptime": 99.326,
+    "deployedAt": "2026-07-09"
+  },
+  {
+    "service": "import-09",
+    "team": "Payments",
+    "language": "Kotlin",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 244,
+    "uptime": 99.649,
+    "deployedAt": "2026-02-21"
+  },
+  {
+    "service": "notifier-09",
+    "team": "Identity",
+    "language": "Go",
+    "region": "us-east-1",
+    "p95LatencyMs": 12,
+    "uptime": 99.474,
+    "deployedAt": "2026-04-27"
+  },
+  {
+    "service": "scheduler-09",
+    "team": "Identity",
+    "language": "TypeScript",
+    "region": "us-east-1",
+    "p95LatencyMs": 308,
+    "uptime": 99.233,
+    "deployedAt": "2026-01-07"
+  },
+  {
+    "service": "cache-09",
+    "team": "Growth",
+    "language": "Kotlin",
+    "region": "us-east-1",
+    "p95LatencyMs": 84,
+    "uptime": 99.372,
+    "deployedAt": "2026-03-15"
+  },
+  {
+    "service": "profile-09",
+    "team": "Growth",
+    "language": "TypeScript",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 14,
+    "uptime": 99.106,
+    "deployedAt": "2026-10-23"
+  },
+  {
+    "service": "audit-09",
+    "team": "Growth",
+    "language": "TypeScript",
+    "region": "us-east-1",
+    "p95LatencyMs": 46,
+    "uptime": 99.368,
+    "deployedAt": "2026-03-02"
+  },
+  {
+    "service": "checkout-09",
+    "team": "Payments",
+    "language": "TypeScript",
+    "region": "us-east-1",
+    "p95LatencyMs": 621,
+    "uptime": 99.731,
+    "deployedAt": "2026-04-27"
+  },
+  {
+    "service": "inventory-09",
+    "team": "Platform",
+    "language": "TypeScript",
+    "region": "eu-west-1",
+    "p95LatencyMs": 702,
+    "uptime": 99.371,
+    "deployedAt": "2026-10-10"
+  },
+  {
+    "service": "feed-09",
+    "team": "Platform",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 822,
+    "uptime": 99.495,
+    "deployedAt": "2026-08-03"
+  },
+  {
+    "service": "upload-09",
+    "team": "Identity",
+    "language": "Go",
+    "region": "eu-west-1",
+    "p95LatencyMs": 687,
+    "uptime": 99.55,
+    "deployedAt": "2026-11-18"
+  },
+  {
+    "service": "gateway-10",
+    "team": "Platform",
+    "language": "Rust",
+    "region": "eu-west-1",
+    "p95LatencyMs": 720,
+    "uptime": 99.271,
+    "deployedAt": "2026-05-22"
+  },
+  {
+    "service": "ledger-10",
+    "team": "Search",
+    "language": "Python",
+    "region": "us-east-1",
+    "p95LatencyMs": 327,
+    "uptime": 99.745,
+    "deployedAt": "2026-06-14"
+  },
+  {
+    "service": "indexer-10",
+    "team": "Identity",
+    "language": "Go",
+    "region": "eu-west-1",
+    "p95LatencyMs": 667,
+    "uptime": 99.197,
+    "deployedAt": "2026-07-07"
+  },
+  {
+    "service": "auth-10",
+    "team": "Platform",
+    "language": "Python",
+    "region": "us-east-1",
+    "p95LatencyMs": 441,
+    "uptime": 99.113,
+    "deployedAt": "2026-02-13"
+  },
+  {
+    "service": "mailer-10",
+    "team": "Growth",
+    "language": "TypeScript",
+    "region": "eu-west-1",
+    "p95LatencyMs": 799,
+    "uptime": 99.162,
+    "deployedAt": "2026-01-02"
+  },
+  {
+    "service": "billing-10",
+    "team": "Growth",
+    "language": "Rust",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 833,
+    "uptime": 99.909,
+    "deployedAt": "2026-02-19"
+  },
+  {
+    "service": "catalog-10",
+    "team": "Growth",
+    "language": "TypeScript",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 524,
+    "uptime": 99.172,
+    "deployedAt": "2026-06-10"
+  },
+  {
+    "service": "ranker-10",
+    "team": "Payments",
+    "language": "Kotlin",
+    "region": "us-east-1",
+    "p95LatencyMs": 76,
+    "uptime": 99.109,
+    "deployedAt": "2026-08-25"
+  },
+  {
+    "service": "session-10",
+    "team": "Payments",
+    "language": "TypeScript",
+    "region": "us-east-1",
+    "p95LatencyMs": 865,
+    "uptime": 99.942,
+    "deployedAt": "2026-08-11"
+  },
+  {
+    "service": "export-10",
+    "team": "Platform",
+    "language": "Kotlin",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 405,
+    "uptime": 99.086,
+    "deployedAt": "2026-10-23"
+  },
+  {
+    "service": "import-10",
+    "team": "Payments",
+    "language": "Rust",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 422,
+    "uptime": 99.614,
+    "deployedAt": "2026-04-27"
+  },
+  {
+    "service": "notifier-10",
+    "team": "Identity",
+    "language": "Rust",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 231,
+    "uptime": 99.042,
+    "deployedAt": "2026-09-06"
+  },
+  {
+    "service": "scheduler-10",
+    "team": "Identity",
+    "language": "TypeScript",
+    "region": "us-east-1",
+    "p95LatencyMs": 161,
+    "uptime": 99.247,
+    "deployedAt": "2026-04-02"
+  },
+  {
+    "service": "cache-10",
+    "team": "Growth",
+    "language": "Go",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 866,
+    "uptime": 99.324,
+    "deployedAt": "2026-07-20"
+  },
+  {
+    "service": "profile-10",
+    "team": "Identity",
+    "language": "Kotlin",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 804,
+    "uptime": 99.306,
+    "deployedAt": "2026-07-10"
+  },
+  {
+    "service": "audit-10",
+    "team": "Growth",
+    "language": "Rust",
+    "region": "eu-west-1",
+    "p95LatencyMs": 406,
+    "uptime": 99.658,
+    "deployedAt": "2026-08-17"
+  },
+  {
+    "service": "checkout-10",
+    "team": "Identity",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 11,
+    "uptime": 99.618,
+    "deployedAt": "2026-08-15"
+  },
+  {
+    "service": "inventory-10",
+    "team": "Payments",
+    "language": "Python",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 806,
+    "uptime": 99.818,
+    "deployedAt": "2026-03-26"
+  },
+  {
+    "service": "feed-10",
+    "team": "Identity",
+    "language": "Python",
+    "region": "us-east-1",
+    "p95LatencyMs": 76,
+    "uptime": 99.128,
+    "deployedAt": "2026-07-12"
+  },
+  {
+    "service": "upload-10",
+    "team": "Platform",
+    "language": "Python",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 530,
+    "uptime": 99.656,
+    "deployedAt": "2026-01-21"
+  },
+  {
+    "service": "gateway-11",
+    "team": "Payments",
+    "language": "Go",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 329,
+    "uptime": 99.777,
+    "deployedAt": "2026-09-03"
+  },
+  {
+    "service": "ledger-11",
+    "team": "Platform",
+    "language": "Kotlin",
+    "region": "eu-west-1",
+    "p95LatencyMs": 676,
+    "uptime": 99.95,
+    "deployedAt": "2026-03-01"
+  },
+  {
+    "service": "indexer-11",
+    "team": "Platform",
+    "language": "Kotlin",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 717,
+    "uptime": 99.814,
+    "deployedAt": "2026-04-05"
+  },
+  {
+    "service": "auth-11",
+    "team": "Identity",
+    "language": "TypeScript",
+    "region": "us-east-1",
+    "p95LatencyMs": 710,
+    "uptime": 99.788,
+    "deployedAt": "2026-04-03"
+  },
+  {
+    "service": "mailer-11",
+    "team": "Search",
+    "language": "Kotlin",
+    "region": "eu-west-1",
+    "p95LatencyMs": 170,
+    "uptime": 99.324,
+    "deployedAt": "2026-10-09"
+  },
+  {
+    "service": "billing-11",
+    "team": "Identity",
+    "language": "Rust",
+    "region": "eu-west-1",
+    "p95LatencyMs": 522,
+    "uptime": 99.963,
+    "deployedAt": "2026-08-07"
+  },
+  {
+    "service": "catalog-11",
+    "team": "Growth",
+    "language": "TypeScript",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 526,
+    "uptime": 99.237,
+    "deployedAt": "2026-06-02"
+  },
+  {
+    "service": "ranker-11",
+    "team": "Payments",
+    "language": "Rust",
+    "region": "eu-west-1",
+    "p95LatencyMs": 173,
+    "uptime": 99.636,
+    "deployedAt": "2026-05-22"
+  },
+  {
+    "service": "session-11",
+    "team": "Search",
+    "language": "Python",
+    "region": "us-east-1",
+    "p95LatencyMs": 819,
+    "uptime": 99.784,
+    "deployedAt": "2026-02-25"
+  },
+  {
+    "service": "export-11",
+    "team": "Growth",
+    "language": "Go",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 886,
+    "uptime": 99.359,
+    "deployedAt": "2026-08-18"
+  },
+  {
+    "service": "import-11",
+    "team": "Growth",
+    "language": "Kotlin",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 115,
+    "uptime": 99.252,
+    "deployedAt": "2026-09-21"
+  },
+  {
+    "service": "notifier-11",
+    "team": "Identity",
+    "language": "TypeScript",
+    "region": "eu-west-1",
+    "p95LatencyMs": 392,
+    "uptime": 99.99,
+    "deployedAt": "2026-10-05"
+  },
+  {
+    "service": "scheduler-11",
+    "team": "Search",
+    "language": "TypeScript",
+    "region": "us-east-1",
+    "p95LatencyMs": 460,
+    "uptime": 99.23,
+    "deployedAt": "2026-10-24"
+  },
+  {
+    "service": "cache-11",
+    "team": "Platform",
+    "language": "TypeScript",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 267,
+    "uptime": 99.31,
+    "deployedAt": "2026-10-22"
+  },
+  {
+    "service": "profile-11",
+    "team": "Search",
+    "language": "Go",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 42,
+    "uptime": 99.221,
+    "deployedAt": "2026-05-20"
+  },
+  {
+    "service": "audit-11",
+    "team": "Data",
+    "language": "Python",
+    "region": "eu-west-1",
+    "p95LatencyMs": 532,
+    "uptime": 99.364,
+    "deployedAt": "2026-01-05"
+  },
+  {
+    "service": "checkout-11",
+    "team": "Identity",
+    "language": "Rust",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 676,
+    "uptime": 99.046,
+    "deployedAt": "2026-01-01"
+  },
+  {
+    "service": "inventory-11",
+    "team": "Growth",
+    "language": "TypeScript",
+    "region": "eu-west-1",
+    "p95LatencyMs": 116,
+    "uptime": 99.523,
+    "deployedAt": "2026-09-08"
+  },
+  {
+    "service": "feed-11",
+    "team": "Identity",
+    "language": "Kotlin",
+    "region": "eu-west-1",
+    "p95LatencyMs": 611,
+    "uptime": 99.134,
+    "deployedAt": "2026-06-20"
+  },
+  {
+    "service": "upload-11",
+    "team": "Identity",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 22,
+    "uptime": 99.936,
+    "deployedAt": "2026-04-23"
+  },
+  {
+    "service": "gateway-12",
+    "team": "Payments",
+    "language": "Python",
+    "region": "us-east-1",
+    "p95LatencyMs": 73,
+    "uptime": 99.638,
+    "deployedAt": "2026-11-26"
+  },
+  {
+    "service": "ledger-12",
+    "team": "Search",
+    "language": "Python",
+    "region": "eu-west-1",
+    "p95LatencyMs": 19,
+    "uptime": 99.056,
+    "deployedAt": "2026-09-12"
+  },
+  {
+    "service": "indexer-12",
+    "team": "Growth",
+    "language": "Kotlin",
+    "region": "eu-west-1",
+    "p95LatencyMs": 624,
+    "uptime": 99.936,
+    "deployedAt": "2026-08-08"
+  },
+  {
+    "service": "auth-12",
+    "team": "Payments",
+    "language": "Go",
+    "region": "us-east-1",
+    "p95LatencyMs": 71,
+    "uptime": 99.531,
+    "deployedAt": "2026-07-06"
+  },
+  {
+    "service": "mailer-12",
+    "team": "Payments",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 805,
+    "uptime": 99.105,
+    "deployedAt": "2026-10-18"
+  },
+  {
+    "service": "billing-12",
+    "team": "Data",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 431,
+    "uptime": 99.199,
+    "deployedAt": "2026-10-21"
+  },
+  {
+    "service": "catalog-12",
+    "team": "Growth",
+    "language": "Python",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 186,
+    "uptime": 99.508,
+    "deployedAt": "2026-02-10"
+  },
+  {
+    "service": "ranker-12",
+    "team": "Data",
+    "language": "Go",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 809,
+    "uptime": 99.477,
+    "deployedAt": "2026-09-01"
+  },
+  {
+    "service": "session-12",
+    "team": "Identity",
+    "language": "Python",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 484,
+    "uptime": 99.08,
+    "deployedAt": "2026-11-15"
+  },
+  {
+    "service": "export-12",
+    "team": "Payments",
+    "language": "Rust",
+    "region": "us-east-1",
+    "p95LatencyMs": 275,
+    "uptime": 99.232,
+    "deployedAt": "2026-01-04"
+  },
+  {
+    "service": "import-12",
+    "team": "Search",
+    "language": "TypeScript",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 61,
+    "uptime": 99.266,
+    "deployedAt": "2026-09-22"
+  },
+  {
+    "service": "notifier-12",
+    "team": "Identity",
+    "language": "Kotlin",
+    "region": "eu-west-1",
+    "p95LatencyMs": 310,
+    "uptime": 99.641,
+    "deployedAt": "2026-04-03"
+  },
+  {
+    "service": "scheduler-12",
+    "team": "Growth",
+    "language": "Go",
+    "region": "us-east-1",
+    "p95LatencyMs": 274,
+    "uptime": 99.904,
+    "deployedAt": "2026-04-06"
+  },
+  {
+    "service": "cache-12",
+    "team": "Data",
+    "language": "TypeScript",
+    "region": "us-east-1",
+    "p95LatencyMs": 406,
+    "uptime": 99.328,
+    "deployedAt": "2026-04-13"
+  },
+  {
+    "service": "profile-12",
+    "team": "Data",
+    "language": "Kotlin",
+    "region": "eu-west-1",
+    "p95LatencyMs": 491,
+    "uptime": 99.839,
+    "deployedAt": "2026-01-28"
+  },
+  {
+    "service": "audit-12",
+    "team": "Platform",
+    "language": "Python",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 247,
+    "uptime": 99.57,
+    "deployedAt": "2026-05-26"
+  },
+  {
+    "service": "checkout-12",
+    "team": "Payments",
+    "language": "Python",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 607,
+    "uptime": 99.078,
+    "deployedAt": "2026-03-05"
+  },
+  {
+    "service": "inventory-12",
+    "team": "Platform",
+    "language": "Go",
+    "region": "us-east-1",
+    "p95LatencyMs": 117,
+    "uptime": 99.621,
+    "deployedAt": "2026-03-12"
+  },
+  {
+    "service": "feed-12",
+    "team": "Payments",
+    "language": "Go",
+    "region": "us-east-1",
+    "p95LatencyMs": 50,
+    "uptime": 99.138,
+    "deployedAt": "2026-11-21"
+  },
+  {
+    "service": "upload-12",
+    "team": "Platform",
+    "language": "Go",
+    "region": "ap-southeast-2",
+    "p95LatencyMs": 55,
+    "uptime": 99.066,
+    "deployedAt": "2026-10-25"
+  }
+]
