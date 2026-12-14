@@ -9,6 +9,7 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { TypeTable } from "fumadocs-ui/components/type-table";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 
+import { asciinemaComponents } from "./asciinema";
 import { carouselComponents } from "./carousel";
 import { chartComponents } from "./chart";
 import { datatableComponents } from "./datatable";
@@ -18,6 +19,7 @@ import { kitComponents } from "./kit";
 
 export const mdxComponents = {
   ...defaultMdxComponents,
+  ...asciinemaComponents,
   ...carouselComponents,
   ...diagramComponents,
   ...chartComponents,

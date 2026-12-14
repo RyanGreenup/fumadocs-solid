@@ -218,6 +218,9 @@ catalogs:
     ajv:
       specifier: ^8.20.0
       version: 8.20.0
+    asciinema-player:
+      specifier: ^3.19.0
+      version: 3.19.0
     bumpp:
       specifier: ^12.3.0
       version: 12.3.0
@@ -450,6 +453,9 @@ importers:
       '@pierre/highlights':
         specifier: ^0.6.0
         version: 0.6.0
+      '@ryangreenup/asciinema':
+        specifier: workspace:*
+        version: link:../../../packages/asciinema
       '@ryangreenup/datatable':
         specifier: workspace:*
         version: link:../../../packages/datatable
@@ -567,6 +573,67 @@ importers:
         version: 7.0.2
       vite:
         specifier: ^8.4.1
+        version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@1.8.2))(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/asciinema:
+    dependencies:
+      asciinema-player:
+        specifier: 'catalog:'
+        version: 3.19.0
+    devDependencies:
+      '@ryangreenup/oxlint-config':
+        specifier: workspace:*
+        version: link:../oxlint-config
+      '@ryangreenup/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript_config
+      '@solidjs/compiler':
+        specifier: catalog:solid2
+        version: 2.0.4
+      '@solidjs/testing-library':
+        specifier: catalog:solid2
+        version: 1.0.0-rc.2(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
+      '@solidjs/vite-plugin':
+        specifier: catalog:solid2
+        version: 3.0.1(@babel/core@7.29.19(supports-color@7.2.0))(@solidjs/start-devtools@1.0.1(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5))(@solidjs/web@2.0.5(solid-js@2.0.5))(@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.2)(vitest@5.1.2))(solid-js@2.0.5)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@solidjs/web':
+        specifier: catalog:solid2
+        version: 2.0.5(solid-js@2.0.5)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      '@typescript/native-preview':
+        specifier: 'catalog:'
+        version: 7.0.0-dev.20260707.2
+      '@vitest/browser-playwright':
+        specifier: 'catalog:'
+        version: 5.1.2(playwright@1.66.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.2)
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.72.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.97.0(oxlint-tsgolint@7.0.2009)
+      oxlint-tsgolint:
+        specifier: 'catalog:'
+        version: 7.0.2009
+      playwright:
+        specifier: 'catalog:'
+        version: 1.66.0
+      solid-js:
+        specifier: catalog:solid2
+        version: 2.0.5
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.1(@typescript/native-preview@7.0.0-dev.20260707.2)(@volar/typescript@2.4.33(typescript@6.0.3))(oxc-resolver@11.21.2)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
         version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
       vitest:
         specifier: 'catalog:'
@@ -4289,6 +4356,9 @@ packages:
     resolution: {integrity: sha512-BNoCY6SXXPQ7gF2opIP4GBE+Xw7U+pHMYKuzjgCN3GwiaIR09UUeKfheyIry77QtrCBlC0KK0q5/TER/tYh3PQ==}
     engines: {node: '>= 0.4'}
 
+  asciinema-player@3.19.0:
+    resolution: {integrity: sha512-iS+5f8PPlCOPiMcoXBGXep0wwTc0xfjx0kL8xvgTRjev4oomfMR4tOXL44mB0PdVZbN5mTDOjY7wEvjX5P0rUg==}
+
   assertion-error@2.0.1:
     resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
     engines: {node: '>=12'}
@@ -6763,11 +6833,21 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
+  seroval-plugins@1.6.12:
+    resolution: {integrity: sha512-+reiwp/lYxiyctSrdvX7OQ1YLrcbWYgBiZrhSFL+V43b0/DGRLNVSDyZINbQe+tWplPOI2fw2dPrdv6hcc09kQ==}
+    engines: {node: '>=10'}
+    peerDependencies:
+      seroval: ^1.0
+
   seroval-plugins@1.9.0:
     resolution: {integrity: sha512-ddtf+2TXibqr8vjqbRCgszdiXrP8Zj1J6Xp+oyJHSIAv2ug66FCjBlJfjYYZEs3UUn9J4QuKxlGMpaFS9+YsEg==}
     engines: {node: '>=20'}
     peerDependencies:
       seroval: ^1.8.0
+
+  seroval@1.6.12:
+    resolution: {integrity: sha512-CqbIVfk/7GL3ITwZI55lcPbpQbjHZ2DD5cUj4iH7E9YsCfHNJV1mx7yNp86Z84w5IpmkZZS/2s5vPOWmVWSdQg==}
+    engines: {node: '>=10'}
 
   seroval@1.9.3:
     resolution: {integrity: sha512-m7QUncaWmhcYUdvla2I4v0jFtFe5FyFYNCtoprXpfL4fPG4Ic/cchbW0S0PITKLjSJndRXQJjfK9CVWim/MiVg==}
@@ -6832,6 +6912,9 @@ packages:
   sisteransi@2.0.1:
     resolution: {integrity: sha512-Xeg0ma58PRiVJnAZKotI4Re8LKcjRIvle3ynYviPguyb7NVYgMqnhCf0zQxxkKj26vxL0ZPsC9cicDyRDeZbwA==}
     engines: {node: '>=20'}
+
+  solid-js@1.9.21:
+    resolution: {integrity: sha512-KN9H1aPHJHJG3si1y1PUJVohSellzJ2U2ls7HyfaRgYhBuVcXt7djyrLrEShDERfF1V0KfRvNa/QoMowawQbVQ==}
 
   solid-js@2.0.5:
     resolution: {integrity: sha512-NCckQA6aM+SJQqRJr8Cnb6l7xqKrwW1srq6Ebz09LH7cOFlj8lUxY9UmrnMjjzlPW2Ylq+hyyp+0f2hHyfN8lA==}
@@ -10103,6 +10186,10 @@ snapshots:
       get-intrinsic: 1.3.0
       is-array-buffer: 3.0.5
 
+  asciinema-player@3.19.0:
+    dependencies:
+      solid-js: 1.9.21
+
   assertion-error@2.0.1: {}
 
   ast-types-flow@0.0.8: {}
@@ -13242,9 +13329,15 @@ snapshots:
 
   semver@7.8.6: {}
 
+  seroval-plugins@1.6.12(seroval@1.6.12):
+    dependencies:
+      seroval: 1.6.12
+
   seroval-plugins@1.9.0(seroval@1.9.3):
     dependencies:
       seroval: 1.9.3
+
+  seroval@1.6.12: {}
 
   seroval@1.9.3: {}
 
@@ -13358,6 +13451,12 @@ snapshots:
   sisteransi@1.0.5: {}
 
   sisteransi@2.0.1: {}
+
+  solid-js@1.9.21:
+    dependencies:
+      csstype: 3.2.4
+      seroval: 1.6.12
+      seroval-plugins: 1.6.12(seroval@1.6.12)
 
   solid-js@2.0.5:
     dependencies:

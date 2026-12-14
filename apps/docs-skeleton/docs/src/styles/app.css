@@ -3,6 +3,7 @@
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
 @import "@ryangreenup/diagram/css/diagram.css";
+@import "@ryangreenup/asciinema/css/asciinema.css";
 
 /* The datatable and the flame graph are styled with Tailwind classes, so their sources are scanned too. */
 @source "../../../../../packages/datatable/src";

@@ -154,6 +154,7 @@ export default defineConfig({
       "@ryangreenup/echarts > echarts/components",
       "@ryangreenup/echarts > echarts/core",
       "@ryangreenup/echarts > echarts/renderers",
+      "@ryangreenup/asciinema > asciinema-player",
       "@ryangreenup/datatable > @tanstack/table-core",
       "@ryangreenup/datatable > @tanstack/virtual-core",
       "@ryangreenup/datatable > fuse.js",
