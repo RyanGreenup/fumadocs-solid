@@ -1,13 +1,17 @@
 /*
  * Styles for `AsciinemaPlayer`: the player's own stylesheet plus a
  * "fumadocs" theme matching the fumadocs neutral card colours, with a light
- * and a `.dark` palette.
+ * and a dark palette.
+ *
+ * The dark palette applies under `data-color-scheme="dark"` (the ui-sdk
+ * colour scheme that fumadocs reads), under `data-color-scheme="system"` when
+ * the device prefers dark, and under a `.dark` class.
  *
  * The player reads the `--term-color-*` variables once, when it is created,
  * and only understands hex colours, so these are hex rather than the
  * `--color-fd-*` tokens. `AsciinemaPlayer` creates the player again when the
- * `dark` class on the root element changes. Set the variables on an ancestor
- * to restyle the theme.
+ * colour scheme changes. Set the variables on an ancestor to restyle the
+ * theme.
  */
 @import "asciinema-player/dist/bundle/asciinema-player.css";
 
@@ -38,7 +42,7 @@
   border: 1px solid var(--color-fd-border, rgb(153 153 153 / 0.2));
 }
 
-/* The start button is white, so on the light background draw it in the text colour */
+/* The start button is white by default: draw it in the text colour so it shows on both palettes */
 .asciinema-player-theme-fumadocs
   .ap-overlay-start
   .ap-play-button
@@ -55,25 +59,7 @@
   stroke: var(--term-color-foreground);
 }
 
-.dark
-  .asciinema-player-theme-fumadocs
-  .ap-overlay-start
-  .ap-play-button
-  svg
-  .ap-play-btn-fill {
-  fill: #ffffff;
-}
-
-.dark
-  .asciinema-player-theme-fumadocs
-  .ap-overlay-start
-  .ap-play-button
-  svg
-  .ap-play-btn-stroke {
-  stroke: #ffffff;
-}
-
-.dark .asciinema-player-theme-fumadocs {
+:where(.dark, [data-color-scheme="dark"]) .asciinema-player-theme-fumadocs {
   --term-color-foreground: #fafafa;
   --term-color-background: #0a0a0a;
   --term-color-0: #484f58;
@@ -92,4 +78,27 @@
   --term-color-13: #d2a8ff;
   --term-color-14: #56d4dd;
   --term-color-15: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-color-scheme="system"] .asciinema-player-theme-fumadocs {
+    --term-color-foreground: #fafafa;
+    --term-color-background: #0a0a0a;
+    --term-color-0: #484f58;
+    --term-color-1: #ff7b72;
+    --term-color-2: #3fb950;
+    --term-color-3: #d29922;
+    --term-color-4: #58a6ff;
+    --term-color-5: #bc8cff;
+    --term-color-6: #39c5cf;
+    --term-color-7: #b1bac4;
+    --term-color-8: #6e7681;
+    --term-color-9: #ffa198;
+    --term-color-10: #56d364;
+    --term-color-11: #e3b341;
+    --term-color-12: #79c0ff;
+    --term-color-13: #d2a8ff;
+    --term-color-14: #56d4dd;
+    --term-color-15: #ffffff;
+  }
 }

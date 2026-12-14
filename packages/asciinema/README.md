@@ -38,9 +38,9 @@ export function Demo() {
 ```
 
 The player is created in the browser once the element is in the document,
-created again when `src`, an option or the root `dark` class changes, and
-disposed on unmount. `onReady` receives each new `Player`, to play, pause, seek
-or listen for events.
+created again when `src`, an option or the colour scheme changes, and disposed
+on unmount. `onReady` receives each new `Player`, to play, pause, seek or listen
+for events.
 
 ## Themes
 
