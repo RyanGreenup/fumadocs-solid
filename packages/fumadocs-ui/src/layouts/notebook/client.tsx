@@ -1,5 +1,5 @@
-"use client";
-import { type ComponentProps, createContext, type FC, use } from "react";
+import { dynamic, type ComponentProps } from "@solidjs/web";
+import { type Component, createContext, merge, useContext, omit } from "solid-js";
 
 import { TreeContextProvider } from "@/contexts/tree";
 import { type LinkItemType } from "@/layouts/shared";
@@ -27,13 +27,13 @@ import {
 } from "./slots/sidebar";
 
 export interface DocsSlots extends BaseSlots {
-  container: FC<ComponentProps<"div">>;
-  header: FC<ComponentProps<"header">>;
+  container: Component<ComponentProps<"div">>;
+  header: Component<ComponentProps<"header">>;
   sidebar: {
-    provider: FC<SidebarProviderProps>;
-    root: FC<SidebarProps>;
-    trigger: FC<ComponentProps<"button">>;
-    collapseTrigger: FC<ComponentProps<"button">>;
+    provider: Component<SidebarProviderProps>;
+    root: Component<SidebarProps>;
+    trigger: Component<ComponentProps<"button">>;
+    collapseTrigger: Component<ComponentProps<"button">>;
     useSidebar: () => {
       collapsed: boolean;
       open: boolean;
@@ -61,92 +61,92 @@ const LayoutContext = createContext<{
   navItems: LinkItemType[];
   menuItems: LinkItemType[];
   slots: DocsSlots;
-} | null>(null);
+}>();
 
 export function useNotebookLayout() {
-  const context = use(LayoutContext);
-  if (!context)
-    throw new Error(
-      "Please use <DocsPage /> (`fumadocs-ui/layouts/notebook/page`) under <DocsLayout /> (`fumadocs-ui/layouts/notebook`).",
-    );
-  return context;
+  return useContext(LayoutContext);
 }
 
-export function LayoutBody(
-  props: Omit<DocsLayoutProps, "tabs"> & {
-    tabs: LayoutTab[];
-  },
-) {
-  const {
-    nav: {
-      enabled: navEnabled = true,
-      transparentMode: navTransparentMode = "none",
-    } = {},
-    sidebar: { defaultOpenLevel, prefetch, ...sidebarProps } = {},
-    slots: defaultSlots,
-    tabMode = "sidebar",
-    tabs,
-    tree,
-    containerProps,
-    aiChat,
-    children,
-  } = props;
-  const isTop =
-    useIsScrollTop({ enabled: navTransparentMode === "top" }) ?? true;
-  const isNavTransparent =
-    navTransparentMode === "top" ? isTop : navTransparentMode === "always";
-  const { baseSlots, baseProps } = useBaseSlots(props);
-  const linkItems = useLinkItems(props);
-  const slots: DocsSlots = {
-    ...baseSlots,
-    header: defaultSlots?.header ?? Header,
-    container: defaultSlots?.container ?? Container,
-    sidebar: defaultSlots?.sidebar ?? {
-      provider: SidebarProvider,
-      root: Sidebar,
-      trigger: SidebarTrigger,
-      collapseTrigger: SidebarCollapseTrigger,
-      useSidebar,
+const defaultSidebar = {
+  provider: SidebarProvider,
+  root: Sidebar,
+  trigger: SidebarTrigger,
+  collapseTrigger: SidebarCollapseTrigger,
+  useSidebar,
+};
+
+export function LayoutBody(props: Omit<DocsLayoutProps, "tabs"> & { tabs: LayoutTab[] }) {
+  const isTop = useIsScrollTop({
+    get enabled() {
+      return props.nav?.transparentMode === "top";
     },
-  };
+  });
+  const linkItems = useLinkItems(props);
+  const { baseSlots, baseProps } = useBaseSlots(props);
+  const slots: DocsSlots = merge(baseSlots, {
+    get header() {
+      return props.slots?.header ?? Header;
+    },
+    get container() {
+      return props.slots?.container ?? Container;
+    },
+    get sidebar() {
+      return props.slots?.sidebar ?? defaultSidebar;
+    },
+  });
+  const layout = merge(linkItems, {
+    props: merge(baseProps, {
+      get nav() {
+        return props.nav;
+      },
+      get tabs() {
+        return props.tabs;
+      },
+      get tabMode() {
+        return props.tabMode ?? "sidebar";
+      },
+      get sidebar() {
+        return omit(props.sidebar ?? {}, "defaultOpenLevel", "prefetch", "tabs");
+      },
+      get aiChat() {
+        return props.aiChat;
+      },
+    }),
+    get isNavTransparent() {
+      const mode = props.nav?.transparentMode;
+      return mode === "top" ? (isTop() ?? true) : mode === "always";
+    },
+    slots,
+  });
+  const Provider = dynamic(() => slots.sidebar.provider);
+  const Root = dynamic(() => slots.sidebar.root);
+  const LayoutContainer = dynamic(() => slots.container);
+  const LayoutHeader = dynamic(() => slots.header);
 
   return (
-    <TreeContextProvider tree={tree}>
-      <LayoutContext
-        value={{
-          props: {
-            tabs,
-            tabMode,
-            sidebar: sidebarProps,
-            aiChat,
-            ...baseProps,
-          },
-          isNavTransparent,
-          slots,
-          ...linkItems,
-        }}
-      >
-        <slots.sidebar.provider
-          defaultOpenLevel={defaultOpenLevel}
-          prefetch={prefetch}
-          collapsible={sidebarProps.collapsible}
+    <TreeContextProvider tree={props.tree}>
+      <LayoutContext value={layout}>
+        <Provider
+          defaultOpenLevel={props.sidebar?.defaultOpenLevel}
+          prefetch={props.sidebar?.prefetch}
+          collapsible={props.sidebar?.collapsible}
         >
-          <slots.container {...containerProps}>
+          <LayoutContainer {...props.containerProps}>
             <SkipToContent />
-            {navEnabled && <slots.header />}
-            <slots.sidebar.root {...sidebarProps} />
-            {children}
-            {aiChat?.panel && (
+            {props.nav?.enabled !== false && <LayoutHeader />}
+            <Root {...layout.props.sidebar} />
+            {props.children}
+            {props.aiChat && "panel" in props.aiChat && (
               <AIChatPanel
-                open={aiChat.open}
-                className="[grid-area:toc] justify-self-end xl:sticky xl:max-w-full xl:top-(--fd-docs-row-3) xl:h-[calc(var(--fd-docs-height)-var(--fd-docs-row-3))] xl:border-s"
+                open={props.aiChat.open}
+                class="[grid-area:toc] justify-self-end xl:sticky xl:max-w-full xl:top-(--fd-docs-row-3) xl:h-[calc(var(--fd-docs-height)-var(--fd-docs-row-3))] xl:border-s"
               >
-                {aiChat.panel}
+                {props.aiChat.panel}
               </AIChatPanel>
             )}
-            {aiChat?.trigger && <AIChatTrigger {...aiChat} />}
-          </slots.container>
-        </slots.sidebar.provider>
+            {props.aiChat?.trigger && <AIChatTrigger {...props.aiChat} />}
+          </LayoutContainer>
+        </Provider>
       </LayoutContext>
     </TreeContextProvider>
   );

@@ -1,44 +1,22 @@
-"use client";
-import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
-import { ChevronDownIcon, TextIcon } from "lucide-react";
-import {
-  type ComponentProps,
-  type CSSProperties,
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/solid/popover";
+import { ChevronDownIcon, TextIcon } from "@lucide/solid";
+import type { ComponentProps, JSX } from "@solidjs/web";
+import { createMemo, createSignal, Show } from "solid-js";
 
-import * as Base from "@/components/toc";
-import { type TOCItemInfo, useTOCSelector } from "@/components/toc";
+import { useTOCItems, useTOCSelector } from "@/components/toc";
 import * as TocBlock from "@/components/toc/block";
 import * as TocClerk from "@/components/toc/clerk";
 import * as TocDefault from "@/components/toc/default";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useTreePath } from "@/contexts/tree";
 import { cn } from "@/utils/cn";
 import { t } from "@/utils/t";
 
 import { useSpaciousLayout } from "../..";
 
-const variants = { normal: TocDefault, clerk: TocClerk, block: TocBlock };
+import { createTOCPopover, TOCList, TOCProgress } from "@/layouts/notebook/page/toc-parts";
 
-// selectors to re-render only when the value changes
-const selectTopmost = (items: TOCItemInfo[]) =>
-  items.find((item) => item.active)?.original;
-const selectProgress = (items: TOCItemInfo[]) =>
-  (items.findLastIndex((item) => item.active) + 1) / Math.max(1, items.length);
-
-export type TOCProviderProps = Base.TOCProviderProps;
-
-export function TOCProvider(props: TOCProviderProps) {
-  return <Base.TOCProvider {...props} />;
-}
+export { TOCProvider, type TOCProviderProps } from "@/components/toc";
 
 type TOCStyle =
   | { style?: "block"; list?: TocBlock.TOCItemsProps }
@@ -49,49 +27,46 @@ type TOCContent = {
   /**
    * Custom content in TOC container, before the main TOC
    */
-  header?: ReactNode;
+  header?: JSX.Element;
   /**
    * Custom content in TOC container, after the main TOC
    */
-  footer?: ReactNode;
+  footer?: JSX.Element;
 } & TOCStyle;
 
 export type TOCProps = TOCContent & { container?: ComponentProps<"div"> };
 
-export function TOC({ container, header, footer, ...props }: TOCProps) {
-  const items = Base.useTOCItems();
-  const {
-    props: { aiChat },
-  } = useSpaciousLayout();
-  if (items.length === 0 && !header && !footer) return;
-
+export function TOC(props: TOCProps) {
+  const layout = useSpaciousLayout();
   return (
-    <div
-      id="nd-toc"
-      role="navigation"
-      aria-labelledby="toc-title"
-      {...container}
-      className={cn(
-        "sticky top-(--fd-docs-row-3) flex flex-col shrink-0 w-(--fd-toc-width) h-[calc(var(--fd-docs-height)-var(--fd-docs-row-3))] ps-16 pt-8 pb-4 overflow-clip *:min-w-[calc(var(--fd-toc-width)---spacing(16))] layout:[--fd-toc-width:--spacing(76)] transition-[width,padding,opacity,visibility] duration-300 ease-in-out motion-reduce:transition-none max-md:hidden",
-        // collapse along with AI chat
-        aiChat?.open && aiChat.panel
-          ? "invisible w-0 ps-0 opacity-0"
-          : // not animated, container queries may resolve after the initial render
-            "@max-5xl:invisible @max-5xl:w-0 @max-5xl:ps-0 @max-5xl:opacity-0 @max-5xl:transition-none",
-        container?.className,
-      )}
-    >
-      {header}
-      <h3
-        id="toc-title"
-        className="inline-flex items-center gap-1.5 text-sm text-fd-muted-foreground"
+    <Show when={useTOCItems().length > 0 || props.header || props.footer}>
+      <div
+        id="nd-toc"
+        role="navigation"
+        aria-labelledby="toc-title"
+        {...props.container}
+        class={cn(
+          "sticky top-(--fd-docs-row-3) flex flex-col shrink-0 w-(--fd-toc-width) h-[calc(var(--fd-docs-height)-var(--fd-docs-row-3))] ps-16 pt-8 pb-4 overflow-clip *:min-w-[calc(var(--fd-toc-width)---spacing(16))] layout:[--fd-toc-width:--spacing(76)] transition-[width,padding,opacity,visibility] duration-300 ease-in-out motion-reduce:transition-none max-md:hidden",
+          // collapse along with AI chat
+          layout.props.aiChat?.open && "panel" in layout.props.aiChat
+            ? "invisible w-0 ps-0 opacity-0"
+            : // not animated, container queries may resolve after the initial render
+              "@max-5xl:invisible @max-5xl:w-0 @max-5xl:ps-0 @max-5xl:opacity-0 @max-5xl:transition-none",
+          props.container?.class,
+        )}
       >
-        <TextIcon className="size-4" />
-        {t("On this page")}
-      </h3>
-      <TOCList {...props} />
-      {footer}
-    </div>
+        {props.header}
+        <h3
+          id="toc-title"
+          class="inline-flex items-center gap-1.5 text-sm text-fd-muted-foreground"
+        >
+          <TextIcon class="size-4" />
+          {t("On this page")}
+        </h3>
+        <TOCList {...props} style={props.style ?? "block"} />
+        {props.footer}
+      </div>
+    </Show>
   );
 }
 
@@ -105,77 +80,46 @@ export type TOCPopoverProps = TOCDropdownProps & {
 };
 
 /** the TOC bar for mobile */
-export function TOCPopover({
-  container,
-  trigger,
-  content,
-  header,
-  footer,
-  ...props
-}: TOCPopoverProps) {
-  const page = useTreePath().at(-1);
-  const ref = useRef<HTMLElement>(null);
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const onClick = (e: MouseEvent) => {
-      if (e.target instanceof Node && !ref.current?.contains(e.target))
-        setOpen(false);
-    };
-
-    window.addEventListener("click", onClick);
-    return () => window.removeEventListener("click", onClick);
-  }, [open]);
-
+export function TOCPopover(props: TOCPopoverProps) {
+  const { open, setOpen, ref } = createTOCPopover();
   return (
     <Collapsible
-      open={open}
+      open={open()}
       onOpenChange={setOpen}
       role="navigation"
       aria-label={t("On this page")}
-      {...container}
-      className={cn(
-        "max-md:layout:[--fd-toc-popover-height:--spacing(10)]",
-        container?.className,
-      )}
+      {...props.container}
+      style={props.container?.style || undefined}
+      class={cn("max-md:layout:[--fd-toc-popover-height:--spacing(10)]", props.container?.class)}
     >
       <header
         ref={ref}
         // not the page banner
         role="none"
-        className="bg-fd-card"
+        class="bg-fd-card"
       >
         <CollapsibleTrigger
-          {...trigger}
-          className={cn(
+          {...props.trigger}
+          style={props.trigger?.style || undefined}
+          class={cn(
             "flex w-full h-10 items-center gap-2.5 px-4 text-start text-sm text-fd-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fd-ring",
-            trigger?.className,
+            props.trigger?.class,
           )}
         >
-          <TOCProgress
-            size={18}
-            className={cn("shrink-0", open && "text-fd-primary")}
-          />
+          <TOCProgress size={18} class={cn("shrink-0", open() && "text-fd-primary")} />
           <ActiveHeading
-            fallback={page?.name ?? t("On this page")}
-            className={cn(
-              "flex-1 transition-colors",
-              open && "text-fd-foreground",
-            )}
+            fallback={(useTreePath().at(-1)?.name as JSX.Element) ?? t("On this page")}
+            class={cn("flex-1 transition-colors", open() && "text-fd-foreground")}
           />
           <ChevronDownIcon
-            className={cn(
-              "size-4 shrink-0 mx-0.5 transition-transform",
-              open && "rotate-180",
-            )}
+            class={cn("size-4 shrink-0 mx-0.5 transition-transform", open() && "rotate-180")}
           />
         </CollapsibleTrigger>
-        <CollapsibleContent {...content}>
-          <div className="flex flex-col px-4 max-h-[50vh]">
-            {header}
-            <TOCList {...props} onSelect={() => setOpen(false)} />
-            {footer}
+        <CollapsibleContent {...props.content} style={props.content?.style || undefined}>
+          <div class="flex flex-col px-4 max-h-[50vh]">
+            {props.header}
+            <TOCList {...props} style={props.style ?? "block"} onSelect={() => setOpen(false)} />
+            {props.footer}
           </div>
         </CollapsibleContent>
       </header>
@@ -184,151 +128,73 @@ export function TOCPopover({
 }
 
 /** the TOC dropdown for page header */
-export function TOCDropdown({
-  trigger,
-  content,
-  header,
-  footer,
-  ...props
-}: TOCDropdownProps) {
-  const [open, setOpen] = useState(false);
-
+export function TOCDropdown(props: TOCDropdownProps) {
+  const [open, setOpen] = createSignal(false);
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open()} onOpenChange={setOpen}>
       <PopoverTrigger
-        {...trigger}
-        className={cn(
+        {...props.trigger}
+        disabled={props.trigger?.disabled === "" || props.trigger?.disabled}
+        style={props.trigger?.style || undefined}
+        class={cn(
           "flex items-center gap-2 min-w-0 h-8 px-1.5 -mx-1.5 rounded-lg text-start text-sm transition-colors",
-          open
+          open()
             ? "bg-fd-accent text-fd-accent-foreground"
             : "text-fd-muted-foreground hover:bg-fd-accent/60 hover:text-fd-accent-foreground",
-          trigger?.className,
+          props.trigger?.class,
         )}
       >
-        <TOCProgress className="shrink-0" />
-        <ActiveHeading
-          fallback={t("On this page")}
-          activeClassName="text-fd-foreground"
-        />
+        <TOCProgress class="shrink-0" />
+        <ActiveHeading fallback={t("On this page")} activeClassName="text-fd-foreground" />
         <ChevronDownIcon
-          className={cn(
-            "size-3.5 shrink-0 transition-transform",
-            open && "rotate-180",
-          )}
+          class={cn("size-3.5 shrink-0 transition-transform", open() && "rotate-180")}
         />
       </PopoverTrigger>
       <PopoverContent
         align="start"
         sideOffset={8}
-        {...content}
-        className={cn(
+        {...props.content}
+        style={props.content?.style || undefined}
+        class={cn(
           "z-50 flex flex-col w-88 max-w-(--available-width) max-h-[min(28rem,var(--available-height))] p-3 rounded-2xl border bg-fd-popover text-fd-popover-foreground shadow-xl outline-hidden origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-95 motion-reduce:transition-none",
-          content?.className,
+          props.content?.class,
         )}
       >
-        {header}
-        <TOCList {...props} className="py-1" onSelect={() => setOpen(false)} />
-        {footer}
+        {props.header}
+        <TOCList
+          {...props}
+          style={props.style ?? "block"}
+          class="py-1"
+          onSelect={() => setOpen(false)}
+        />
+        {props.footer}
       </PopoverContent>
     </Popover>
   );
 }
 
-function TOCList({
-  style = "block",
-  list,
-  className,
-  onSelect,
-}: TOCStyle & { className?: string; onSelect?: () => void }) {
-  const items = Base.useTOCItems();
-  const { TOCItems, TOCItem, TOCEmpty } = variants[style];
-
-  return (
-    <Base.TOCScrollArea className={className}>
-      <TOCItems {...list}>
-        {items.length === 0 && <TOCEmpty />}
-        {items.map((item) => (
-          <TOCItem key={item.url} item={item} onClick={onSelect} />
-        ))}
-      </TOCItems>
-    </Base.TOCScrollArea>
+function ActiveHeading(props: { fallback: JSX.Element; class?: string; activeClassName?: string }) {
+  const active = createMemo(() =>
+    useTOCSelector((items) => items.find((item) => item.active)?.original),
   );
-}
-
-/** rolls in from the direction of scrolling */
-function ActiveHeading({
-  fallback,
-  className,
-  activeClassName,
-}: {
-  fallback: ReactNode;
-  className?: string;
-  activeClassName?: string;
-}) {
-  const items = Base.useTOCItems();
-  const active = useTOCSelector(selectTopmost);
-  const [shown, setShown] = useState({ item: active, roll: 1 });
-  if (shown.item !== active) {
-    setShown({
-      item: active,
-      roll: items.indexOf(active!) >= items.indexOf(shown.item!) ? 1 : -1,
-    });
-  }
+  const shown = createMemo<{ item: ReturnType<typeof active>; roll: number }>((previous) => {
+    const item = active();
+    const items = useTOCItems();
+    const roll = !previous || items.indexOf(item!) >= items.indexOf(previous.item!) ? 1 : -1;
+    return { item, roll };
+  });
 
   return (
     <span
-      className={cn(
-        "flex min-w-0 overflow-hidden",
-        active && activeClassName,
-        className,
-      )}
+      class={cn("flex min-w-0 overflow-hidden", active() && props.activeClassName, props.class)}
     >
-      <span
-        key={active?.url}
-        className="truncate motion-safe:animate-fd-roll-in"
-        style={{ "--fd-roll": shown.roll } as CSSProperties}
-      >
-        {active ? active.title : fallback}
-      </span>
+      <Show when={shown()} keyed>
+        {(entry) => (
+          <span class="truncate motion-safe:animate-fd-roll-in" style={{ "--fd-roll": entry.roll }}>
+            {entry.item ? (entry.item.title as JSX.Element) : props.fallback}
+          </span>
+        )}
+      </Show>
     </span>
-  );
-}
-
-function TOCProgress({
-  size = 16,
-  ...props
-}: ComponentProps<"svg"> & { size?: number }) {
-  const value = useTOCSelector(selectProgress);
-  const circle = {
-    cx: size / 2,
-    cy: size / 2,
-    r: size / 2 - 1.5,
-    fill: "none",
-    strokeWidth: 1.5,
-  };
-  const circumference = 2 * Math.PI * circle.r;
-
-  return (
-    <svg
-      role="progressbar"
-      viewBox={`0 0 ${size} ${size}`}
-      width={size}
-      height={size}
-      aria-valuenow={value}
-      aria-valuemin={0}
-      aria-valuemax={1}
-      {...props}
-    >
-      <circle {...circle} className="stroke-current/25" />
-      <circle
-        {...circle}
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeDasharray={circumference}
-        strokeDashoffset={circumference * (1 - value)}
-        transform={`rotate(-90 ${circle.cx} ${circle.cy})`}
-        className="transition-[stroke-dashoffset] duration-300"
-      />
-    </svg>
   );
 }

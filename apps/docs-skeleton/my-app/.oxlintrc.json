@@ -1,17 +1,21 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "react", "import"],
+  "plugins": ["typescript", "import"],
   "categories": {},
   "env": {
     "builtin": true
   },
   "settings": {
-    "react": {
-      "version": "19.3.1"
-    },
     "tailwindcss": {
       "callees": ["clsx", "cva", "cn"]
     }
   },
-  "ignorePatterns": ["node_modules/", "dist/"]
+  "ignorePatterns": [
+    "node_modules/",
+    "dist/",
+    ".vercel/",
+    ".output/",
+    ".nitro/",
+    "src/routeTree.gen.ts"
+  ]
 }

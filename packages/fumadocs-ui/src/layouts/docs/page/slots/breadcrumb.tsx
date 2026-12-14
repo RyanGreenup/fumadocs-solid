@@ -1,66 +1,48 @@
-"use client";
+import { ChevronRight } from "@lucide/solid";
+import type { ComponentProps } from "@solidjs/web";
+import { createMemo, For, omit, Show } from "solid-js";
 
-import {
-  type BreadcrumbOptions,
-  getBreadcrumbItemsFromPath,
-} from "fumadocs-core/breadcrumb";
-import Link from "fumadocs-core/link";
-import { ChevronRight } from "lucide-react";
-import { type ComponentProps, useMemo, Fragment } from "react";
+import { type BreadcrumbOptions, getBreadcrumbItemsFromPath } from "@/breadcrumb";
+import { Link } from "@/framework";
 
 import { useTreePath, useTreeContext } from "@/contexts/tree";
 import { cn } from "@/utils/cn";
 
 export type BreadcrumbProps = BreadcrumbOptions & ComponentProps<"div">;
 
-export function Breadcrumb({
-  includeRoot,
-  includeSeparator,
-  includePage,
-  ...props
-}: BreadcrumbProps) {
-  const path = useTreePath();
-  const { root } = useTreeContext();
-  const items = useMemo(() => {
-    return getBreadcrumbItemsFromPath(root, path, {
-      includePage,
-      includeSeparator,
-      includeRoot,
-    });
-  }, [includePage, includeRoot, includeSeparator, path, root]);
-
-  if (items.length === 0) return null;
+export function Breadcrumb(props: BreadcrumbProps) {
+  const tree = useTreeContext();
+  const items = createMemo(() => getBreadcrumbItemsFromPath(tree.root, useTreePath(), props));
 
   return (
-    <div
-      {...props}
-      className={cn(
-        "flex items-center gap-1.5 text-sm text-fd-muted-foreground",
-        props.className,
-      )}
-    >
-      {items.map((item, i) => {
-        const className = cn(
-          "truncate",
-          i === items.length - 1 && "text-fd-primary font-medium",
-        );
-
-        return (
-          <Fragment key={i}>
-            {i !== 0 && <ChevronRight className="size-3.5 shrink-0" />}
-            {item.url ? (
-              <Link
-                href={item.url}
-                className={cn(className, "transition-opacity hover:opacity-80")}
-              >
-                {item.name}
-              </Link>
-            ) : (
-              <span className={className}>{item.name}</span>
-            )}
-          </Fragment>
-        );
-      })}
-    </div>
+    <Show when={items().length > 0}>
+      <div
+        {...omit(props, "includeRoot", "includePage", "includeSeparator")}
+        class={cn("flex items-center gap-1.5 text-sm text-fd-muted-foreground", props.class)}
+      >
+        <For each={items()}>
+          {(item, i) => {
+            const classes = createMemo(() =>
+              cn("truncate", i() === items().length - 1 && "text-fd-primary font-medium"),
+            );
+            return (
+              <>
+                {i() !== 0 && <ChevronRight class="size-3.5 shrink-0" />}
+                {item.url ? (
+                  <Link
+                    href={item.url}
+                    class={cn(classes(), "transition-opacity hover:opacity-80")}
+                  >
+                    {item.name}
+                  </Link>
+                ) : (
+                  <span class={classes()}>{item.name}</span>
+                )}
+              </>
+            );
+          }}
+        </For>
+      </div>
+    </Show>
   );
 }

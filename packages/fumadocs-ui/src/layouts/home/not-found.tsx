@@ -1,10 +1,7 @@
-"use client";
-
-import Link from "fumadocs-core/link";
-import { HomeIcon } from "lucide-react";
+import { House } from "@lucide/solid";
 
 import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/utils/cn";
+import { Link } from "@/framework";
 import { t } from "@/utils/t";
 
 /**
@@ -12,24 +9,16 @@ import { t } from "@/utils/t";
  */
 export function DefaultNotFound() {
   return (
-    <div className="flex flex-col px-8 justify-center flex-1 text-center items-center gap-4">
-      <h1 className="text-6xl font-bold text-fd-muted-foreground">404</h1>
-      <h2 className="text-2xl font-semibold">{t("Page Not Found")}</h2>
-      <p className="text-fd-muted-foreground max-w-md">
+    <div class="flex flex-col px-8 justify-center flex-1 text-center items-center gap-4">
+      <h1 class="text-6xl font-bold text-fd-muted-foreground">404</h1>
+      <h2 class="text-2xl font-semibold">{t("Page Not Found")}</h2>
+      <p class="text-fd-muted-foreground max-w-md">
         {t(
           "The page you are looking for might have been removed, had its name changed, or is temporarily unavailable.",
         )}
       </p>
-      <Link
-        href="/"
-        className={cn(
-          buttonVariants({
-            className: "mt-4 gap-1.5",
-            variant: "default",
-          }),
-        )}
-      >
-        <HomeIcon className="size-4" />
+      <Link href="/" class={buttonVariants({ class: "mt-4 gap-1.5", variant: "default" })}>
+        <House class="size-4" />
         {t("Back to Home")}
       </Link>
     </div>

@@ -1,71 +1,42 @@
-import type { ComponentProps } from "react";
+import type { Highlighter, HighlightHastOptions } from "fumadocs-core/highlight";
+import { defaultShikiFactory, wasmShikiFactory } from "fumadocs-core/highlight/shiki/full";
+import { createMemo } from "solid-js";
 
-import {
-  highlight,
-  type Highlighter,
-  type HighlightOptions,
-} from "fumadocs-core/highlight";
-import { toJsx } from "fumadocs-core/utils/hast-to-jsx";
+import type { Components } from "@/hast";
 
-import { cn } from "@/utils/cn";
+import type { CodeBlockProps } from "./codeblock";
+import { createDynamicCodeBlock, DynamicCodeBlock } from "./dynamic-codeblock.core";
 
-import { CodeBlock, type CodeBlockProps, Pre } from "./codeblock";
-
-export type ServerCodeBlockProps = HighlightOptions & {
+export type ServerCodeBlockProps = HighlightHastOptions & {
   code: string;
-
-  /**
-   * Extra props for the underlying `<CodeBlock />` component.
-   *
-   * Ignored if you defined your own `pre` component in `components`.
-   */
+  components?: Partial<Components>;
+  /** Props for the default `pre` renderer. */
   codeblock?: CodeBlockProps;
 };
 
-export async function ServerCodeBlock({
-  code,
-  codeblock,
-  ...options
-}: ServerCodeBlockProps) {
-  return await highlight(code, {
-    defaultColor: false,
-    ...options,
-    components: {
-      pre: createPre(codeblock),
-      ...options.components,
-    },
+export function ServerCodeBlock(props: ServerCodeBlockProps) {
+  const options = createMemo(() => {
+    const { code, lang, codeblock, engine, ...options } = props;
+    return "theme" in options || "themes" in options
+      ? options
+      : { ...options, themes: { light: "github-light", dark: "github-dark" } };
   });
-}
 
-/**
- * Create a server code block that highlights with your own highlighter.
- */
-export function createServerCodeBlock({
-  highlighter,
-}: {
-  highlighter: Highlighter;
-}) {
-  return async function ServerCodeBlock({
-    code,
-    lang,
-    codeblock,
-  }: Pick<ServerCodeBlockProps, "code" | "lang" | "codeblock">) {
-    await highlighter.loadLanguage?.(lang);
-
-    return toJsx(highlighter.codeToHast(code, { lang }), {
-      components: { pre: createPre(codeblock) },
-    });
-  };
-}
-
-function createPre(codeblock?: CodeBlockProps) {
-  return (props: ComponentProps<"pre">) => (
-    <CodeBlock
-      {...props}
-      {...codeblock}
-      className={cn("my-0", props.className, codeblock?.className)}
-    >
-      <Pre>{props.children}</Pre>
-    </CodeBlock>
+  return (
+    <DynamicCodeBlock
+      code={props.code}
+      lang={props.lang}
+      codeblock={props.codeblock}
+      highlighter={
+        props.engine === "oniguruma"
+          ? () => wasmShikiFactory.getOrInit()
+          : () => defaultShikiFactory.getOrInit()
+      }
+      options={options()}
+    />
   );
+}
+
+export function createServerCodeBlock(options: { highlighter: Highlighter }) {
+  return createDynamicCodeBlock(options);
 }

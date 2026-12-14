@@ -1,18 +1,14 @@
-"use client";
 import type * as PageTree from "fumadocs-core/page-tree";
 
 import { useTreeContext } from "@/contexts/tree";
 
-const footerCache = new WeakMap<
-  PageTree.Root | PageTree.Folder,
-  PageTree.Item[]
->();
+const footerCache = new WeakMap<PageTree.Root | PageTree.Folder, PageTree.Item[]>();
 
 /**
  * @returns a list of page tree items (linear), that you can obtain footer items
  */
 export function useFooterItems(): PageTree.Item[] {
-  const { root } = useTreeContext();
+  const root = useTreeContext().root;
   const cached = footerCache.get(root);
   if (cached) return cached;
 

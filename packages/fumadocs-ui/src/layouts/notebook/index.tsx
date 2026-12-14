@@ -1,6 +1,7 @@
 import type * as PageTree from "fumadocs-core/page-tree";
 
-import { type HTMLAttributes, useMemo } from "react";
+import type { ComponentProps } from "@solidjs/web";
+import { createMemo, omit } from "solid-js";
 
 import {
   type AIChatOptions,
@@ -21,7 +22,7 @@ export interface DocsLayoutProps extends Omit<BaseLayoutProps, "nav"> {
   tabMode?: "sidebar" | "navbar";
   sidebar?: SidebarOptions;
   nav?: NavOptions & { mode?: "top" | "auto" };
-  containerProps?: HTMLAttributes<HTMLDivElement>;
+  containerProps?: ComponentProps<"div">;
   aiChat?: AIChatOptions;
   slots?: Partial<DocsSlots>;
 }
@@ -33,38 +34,13 @@ interface SidebarOptions extends SidebarProps, SidebarProviderProps {
   tabs?: LayoutTab[] | GetLayoutTabsOptions | false;
 }
 
-export function DocsLayout({
-  tree,
-  tabMode = "sidebar",
-  sidebar: { tabs: defaultTabs, ...sidebarProps } = {},
-  children,
-  tabs = defaultTabs,
-  ...props
-}: DocsLayoutProps) {
-  const resolvedTabs = useMemo(() => {
-    if (Array.isArray(tabs)) {
-      return tabs;
-    }
-    if (typeof tabs === "object") {
-      return getLayoutTabs(tree, tabs);
-    }
-    if (tabs !== false) {
-      return getLayoutTabs(tree);
-    }
-    return [];
-  }, [tabs, tree]);
-
-  return (
-    <LayoutBody
-      tree={tree}
-      tabs={resolvedTabs}
-      tabMode={tabMode}
-      sidebar={sidebarProps}
-      {...props}
-    >
-      {children}
-    </LayoutBody>
-  );
+export function DocsLayout(props: DocsLayoutProps) {
+  const tabs = createMemo(() => {
+    const options = props.tabs ?? props.sidebar?.tabs;
+    if (Array.isArray(options)) return options;
+    return options === false ? [] : getLayoutTabs(props.tree, options);
+  });
+  return <LayoutBody {...props} tabs={tabs()} sidebar={omit(props.sidebar ?? {}, "tabs")} />;
 }
 
 export { useNotebookLayout, type DocsSlots } from "./client";

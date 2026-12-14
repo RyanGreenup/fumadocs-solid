@@ -1,21 +1,19 @@
 import type { I18nConfig } from "fumadocs-core/i18n";
 
 import * as PageTree from "fumadocs-core/page-tree";
-import { type FC, useMemo, type ComponentProps, type ReactNode } from "react";
+import type { ComponentProps, JSX } from "@solidjs/web";
+import { type Component, createMemo } from "solid-js";
 
 import { isActive, normalize } from "@/utils/urls";
 
 import type { BaseSlots } from "./client";
-import type {
-  FullSearchTriggerProps,
-  SearchTriggerProps,
-} from "./slots/search-trigger";
+import type { FullSearchTriggerProps, SearchTriggerProps } from "./slots/search-trigger";
 import type { ThemeSwitchProps } from "./slots/theme-switch";
 
 export interface NavOptions {
   enabled?: boolean;
-  children?: ReactNode;
-  title?: ReactNode | FC<ComponentProps<"a">>;
+  children?: JSX.Element;
+  title?: JSX.Element | Component<ComponentProps<"a">>;
 
   /**
    * Redirect url of title
@@ -33,7 +31,7 @@ export interface NavOptions {
   /**
    * @deprecated use `slots.header` instead.
    */
-  component?: ReactNode;
+  component?: JSX.Element;
 }
 
 export interface BaseLayoutProps {
@@ -47,7 +45,7 @@ export interface BaseLayoutProps {
    */
   nav?: NavOptions;
   slots?: Partial<BaseSlots>;
-  children?: ReactNode;
+  children?: JSX.Element;
   themeSwitch?: ThemeSwitchOptions;
   searchToggle?: SearchToggleOptions;
 
@@ -63,15 +61,15 @@ interface SearchToggleOptions {
   full?: FullSearchTriggerProps;
   /** @deprecated use `slots.searchTrigger` instead */
   components?: {
-    sm?: ReactNode;
-    lg?: ReactNode;
+    sm?: JSX.Element;
+    lg?: JSX.Element;
   };
 }
 
 interface ThemeSwitchOptions extends ThemeSwitchProps {
   enabled?: boolean;
   /** @deprecated use `slots.themeSwitch` instead */
-  component?: ReactNode;
+  component?: JSX.Element;
 }
 
 export interface AIChatOptions {
@@ -80,7 +78,7 @@ export interface AIChatOptions {
   /**
    * The chat panel, placed beside the page on wide viewports, and floating over it on smaller ones.
    */
-  panel?: ReactNode;
+  panel?: JSX.Element;
   /**
    * Render a floating Ask AI button, for layouts without one of their own (Docs and Notebook)
    *
@@ -94,9 +92,9 @@ export interface LayoutTab {
    * Redirect URL of the folder, usually the index page
    */
   url: string;
-  icon?: ReactNode;
-  title: ReactNode;
-  description?: ReactNode;
+  icon?: JSX.Element;
+  title: JSX.Element;
+  description?: JSX.Element;
   unlisted?: boolean;
   props?: ComponentProps<"a">;
 
@@ -120,11 +118,13 @@ const defaultTransform: GetLayoutTabsOptions["transform"] = (option, node) => {
 
   return {
     ...option,
-    icon: (
-      <div className="size-full [&_svg]:size-full max-md:p-1.5 max-md:rounded-md max-md:border max-md:bg-fd-secondary">
-        {node.icon}
-      </div>
-    ),
+    get icon() {
+      return (
+        <div class="size-full [&_svg]:size-full max-md:p-1.5 max-md:rounded-md max-md:border max-md:bg-fd-secondary">
+          {node.icon as JSX.Element}
+        </div>
+      );
+    },
   };
 };
 
@@ -140,16 +140,14 @@ export function getLayoutTabs(
         node.index ??
         node.children.find((node) => node.type === "page") ??
         // a folder of folders, like `(framework)/[framework]`
-        PageTree.findPath(node.children, (node) => node.type === "page")?.at(
-          -1,
-        );
+        PageTree.findPath(node.children, (node) => node.type === "page")?.at(-1);
       const url = page?.type === "page" ? page.url : undefined;
 
       if (url) {
         const option: LayoutTab = {
-          title: node.name,
-          icon: node.icon,
-          description: node.description,
+          title: node.name as JSX.Element,
+          icon: node.icon as JSX.Element,
+          description: node.description as JSX.Element,
           url,
           unlisted,
           $folder: node,
@@ -171,16 +169,11 @@ export function getLayoutTabs(
   return results;
 }
 
-export function isLayoutTabActive(
-  tab: LayoutTab,
-  path: PageTree.Node[],
-  pathname: string,
-) {
+export function isLayoutTabActive(tab: LayoutTab, path: PageTree.Node[], pathname: string) {
   if (tab.$folder) {
     const folder = tab.$folder;
     return path.some(
-      (node) =>
-        node.type === "folder" && (node.$id === folder.$id || node === folder),
+      (node) => node.type === "folder" && (node.$id === folder.$id || node === folder),
     );
   }
 
@@ -213,9 +206,9 @@ interface WithHref {
 
 export interface MainItemType extends WithHref, Filterable {
   type?: "main";
-  icon?: ReactNode;
-  text: ReactNode;
-  description?: ReactNode;
+  icon?: JSX.Element;
+  text: JSX.Element;
+  description?: JSX.Element;
 }
 
 export interface IconItemType extends WithHref, Filterable {
@@ -224,8 +217,8 @@ export interface IconItemType extends WithHref, Filterable {
    * `aria-label` of icon button
    */
   label?: string;
-  icon: ReactNode;
-  text: ReactNode;
+  icon: JSX.Element;
+  text: JSX.Element;
   /**
    * @defaultValue true
    */
@@ -234,8 +227,8 @@ export interface IconItemType extends WithHref, Filterable {
 
 export interface ButtonItemType extends WithHref, Filterable {
   type: "button";
-  icon?: ReactNode;
-  text: ReactNode;
+  icon?: JSX.Element;
+  text: JSX.Element;
   /**
    * @defaultValue false
    */
@@ -244,8 +237,8 @@ export interface ButtonItemType extends WithHref, Filterable {
 
 export interface MenuItemType extends Partial<WithHref>, Filterable {
   type: "menu";
-  icon?: ReactNode;
-  text: ReactNode;
+  icon?: JSX.Element;
+  text: JSX.Element;
 
   items: (
     | (MainItemType & {
@@ -253,7 +246,7 @@ export interface MenuItemType extends Partial<WithHref>, Filterable {
          * Options when displayed on navigation menu
          */
         menu?: ComponentProps<"a"> & {
-          banner?: ReactNode;
+          banner?: JSX.Element;
         };
       })
     | CustomItemType
@@ -271,7 +264,7 @@ export interface CustomItemType extends Filterable {
    * @defaultValue false
    */
   secondary?: boolean;
-  children: ReactNode;
+  children: JSX.Element;
 }
 
 export type LinkItemType =
@@ -296,11 +289,13 @@ export function resolveLinkItems({
       url: githubUrl,
       text: "Github",
       label: "GitHub",
-      icon: (
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
-        </svg>
-      ),
+      get icon() {
+        return (
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+          </svg>
+        );
+      },
       external: true,
     });
 
@@ -313,12 +308,11 @@ export interface GroupedLinkItems {
   menuItems: LinkItemType[];
 }
 
-export function useLinkItems({
-  githubUrl,
-  links,
-}: Pick<BaseLayoutProps, "links" | "githubUrl">): GroupedLinkItems {
-  return useMemo(() => {
-    const all = resolveLinkItems({ links, githubUrl });
+export function useLinkItems(
+  props: Pick<BaseLayoutProps, "links" | "githubUrl">,
+): GroupedLinkItems {
+  const groups = createMemo(() => {
+    const all = resolveLinkItems(props);
     const navItems: LinkItemType[] = [];
     const menuItems: LinkItemType[] = [];
 
@@ -337,7 +331,19 @@ export function useLinkItems({
     }
 
     return { navItems, menuItems, all };
-  }, [links, githubUrl]);
+  });
+
+  return {
+    get navItems() {
+      return groups().navItems;
+    },
+    get menuItems() {
+      return groups().menuItems;
+    },
+    get all() {
+      return groups().all;
+    },
+  };
 }
 
 export function isLinkItemActive(link: LinkItemType, pathname: string) {
@@ -347,9 +353,4 @@ export function isLinkItemActive(link: LinkItemType, pathname: string) {
   return isActive(link.url, pathname, link.active === "nested-url");
 }
 
-export {
-  type BaseSlots,
-  type BaseSlotsProps,
-  baseSlots,
-  LinkItem,
-} from "./client";
+export { type BaseSlots, type BaseSlotsProps, baseSlots, LinkItem } from "./client";

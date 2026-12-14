@@ -1,29 +1,12 @@
-"use client";
 import type { TOCItemType } from "fumadocs-core/toc";
 
-import { Edit } from "lucide-react";
-import {
-  type ComponentProps,
-  createContext,
-  type FC,
-  type ReactNode,
-  use,
-  useEffect,
-  useState,
-} from "react";
-
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/utils/cn";
+import { dynamic, type ComponentProps, type JSX } from "@solidjs/web";
+import { type Component, createContext, omit, useContext } from "solid-js";
 
 import { Breadcrumb, type BreadcrumbProps } from "./slots/breadcrumb";
 import { Container } from "./slots/container";
 import { Footer, type FooterProps } from "./slots/footer";
-import {
-  TOC,
-  TOCProvider,
-  type TOCProviderProps,
-  type TOCProps,
-} from "./slots/toc";
+import { TOC, TOCProvider, type TOCProviderProps, type TOCProps } from "./slots/toc";
 
 export interface DocsPageProps extends ComponentProps<"article"> {
   toc?: TOCItemType[];
@@ -47,7 +30,7 @@ type TableOfContentOptions = Pick<TOCProviderProps, "single"> &
     /**
      * @deprecated use `slots.toc` instead.
      */
-    component?: ReactNode;
+    component?: JSX.Element;
   };
 
 interface BreadcrumbOptions extends BreadcrumbProps {
@@ -55,7 +38,7 @@ interface BreadcrumbOptions extends BreadcrumbProps {
   /**
    * @deprecated use `slots.breadcrumb` instead.
    */
-  component?: ReactNode;
+  component?: JSX.Element;
 }
 
 interface FooterOptions extends FooterProps {
@@ -63,171 +46,106 @@ interface FooterOptions extends FooterProps {
   /**
    * @deprecated use `slots.footer` instead.
    */
-  component?: ReactNode;
+  component?: JSX.Element;
 }
 
 interface DocsPageSlots {
   toc: {
-    provider: FC<TOCProviderProps>;
-    main: FC<TOCProps>;
+    provider: Component<TOCProviderProps>;
+    main: Component<TOCProps>;
   };
-  container: FC<ComponentProps<"article">>;
-  footer: FC<FooterProps>;
-  breadcrumb: FC<BreadcrumbProps>;
+  container: Component<ComponentProps<"article">>;
+  footer: Component<FooterProps>;
+  breadcrumb: Component<BreadcrumbProps>;
 }
 
 const PageContext = createContext<{
   full: NonNullable<DocsPageProps["full"]>;
   slots: DocsPageSlots;
-} | null>(null);
+}>();
 
 export function useDocsPage() {
-  const context = use(PageContext);
-  if (!context)
-    throw new Error(
-      "Please use page components under <DocsPage /> (`fumadocs-ui/layouts/flux/page`).",
-    );
-  return context;
+  return useContext(PageContext);
 }
 
-export function DocsPage({
-  full = false,
-  tableOfContent: { enabled: tocEnabled = !full, single, ...tocProps } = {},
-  breadcrumb: { enabled: breadcrumbEnabled = true, ...breadcrumb } = {},
-  footer: { enabled: footerEnabled = true, ...footer } = {},
-  toc = [],
-  slots: defaultSlots = {},
-  children,
-  ...containerProps
-}: DocsPageProps) {
+const empty: never[] = [];
+
+const defaultTOC = {
+  provider: TOCProvider,
+  main: TOC,
+};
+
+export function DocsPage(props: DocsPageProps) {
   const slots: DocsPageSlots = {
-    breadcrumb: defaultSlots.breadcrumb ?? Breadcrumb,
-    footer: defaultSlots.footer ?? Footer,
-    container: defaultSlots.container ?? Container,
-    toc: defaultSlots.toc ?? {
-      provider: TOCProvider,
-      main: TOC,
+    get breadcrumb() {
+      return props.slots?.breadcrumb ?? Breadcrumb;
+    },
+    get footer() {
+      return props.slots?.footer ?? Footer;
+    },
+    get container() {
+      return props.slots?.container ?? Container;
+    },
+    get toc() {
+      return props.slots?.toc ?? defaultTOC;
     },
   };
+  const page = {
+    get full() {
+      return props.full ?? false;
+    },
+    slots,
+  };
+  const Provider = dynamic(() => slots.toc.provider);
+  const MainTOC = dynamic(() => slots.toc.main);
+  const PageContainer = dynamic(() => slots.container);
+  const PageBreadcrumb = dynamic(() => slots.breadcrumb);
+  const PageFooter = dynamic(() => slots.footer);
+  const tocEnabled = () => props.tableOfContent?.enabled ?? !page.full;
+  const container = omit(
+    props,
+    "toc",
+    "tableOfContent",
+    "full",
+    "slots",
+    "breadcrumb",
+    "footer",
+    "children",
+  );
 
   return (
-    <PageContext
-      value={{
-        full,
-        slots,
-      }}
-    >
-      <slots.toc.provider single={single} toc={tocEnabled ? toc : []}>
-        {tocEnabled && (tocProps.component ?? <slots.toc.main {...tocProps} />)}
-        <slots.container {...containerProps}>
-          {breadcrumbEnabled &&
-            (breadcrumb.component ?? <slots.breadcrumb {...breadcrumb} />)}
-          {children}
-          {footerEnabled && (footer.component ?? <slots.footer {...footer} />)}
-        </slots.container>
-      </slots.toc.provider>
+    <PageContext value={page}>
+      <Provider
+        single={props.tableOfContent?.single}
+        toc={tocEnabled() ? (props.toc ?? empty) : empty}
+      >
+        {tocEnabled() &&
+          (props.tableOfContent?.component ?? (
+            <MainTOC {...omit(props.tableOfContent ?? {}, "enabled", "single", "component")} />
+          ))}
+        <PageContainer {...container}>
+          {props.breadcrumb?.enabled !== false &&
+            (props.breadcrumb?.component ?? (
+              <PageBreadcrumb {...omit(props.breadcrumb ?? {}, "enabled", "component")} />
+            ))}
+          {props.children}
+          {props.footer?.enabled !== false &&
+            (props.footer?.component ?? (
+              <PageFooter {...omit(props.footer ?? {}, "enabled", "component")} />
+            ))}
+        </PageContainer>
+      </Provider>
     </PageContext>
   );
 }
 
-export function EditOnGitHub(props: ComponentProps<"a">) {
-  return (
-    <a
-      target="_blank"
-      rel="noreferrer noopener"
-      {...props}
-      className={cn(
-        buttonVariants({
-          variant: "secondary",
-          size: "sm",
-        }),
-        "gap-1.5 not-prose",
-        props.className,
-      )}
-    >
-      {props.children ?? (
-        <>
-          <Edit className="size-3.5" />
-          {t("Edit on GitHub")}
-        </>
-      )}
-    </a>
-  );
-}
-
-/**
- * Add typography styles
- */
-export function DocsBody({
-  children,
-  className,
-  ...props
-}: ComponentProps<"div">) {
-  return (
-    <div {...props} className={cn("prose flex-1", className)}>
-      {children}
-    </div>
-  );
-}
-
-export function DocsDescription({
-  children,
-  className,
-  ...props
-}: ComponentProps<"p">) {
-  // Don't render if no description provided
-  if (children === undefined) return null;
-
-  return (
-    <p
-      {...props}
-      className={cn("mb-8 text-lg text-fd-muted-foreground", className)}
-    >
-      {children}
-    </p>
-  );
-}
-
-export function DocsTitle({
-  children,
-  className,
-  ...props
-}: ComponentProps<"h1">) {
-  return (
-    <h1 {...props} className={cn("text-[1.75em] font-semibold", className)}>
-      {children}
-    </h1>
-  );
-}
-
-export function PageLastUpdate({
-  date: value,
-  ...props
-}: Omit<ComponentProps<"p">, "children"> & { date: Date }) {
-  const [date, setDate] = useState("");
-
-  useEffect(() => {
-    // to the timezone of client
-    setDate(value.toLocaleDateString());
-  }, [value]);
-
-  return (
-    <p
-      {...props}
-      className={cn("text-sm text-fd-muted-foreground", props.className)}
-    >
-      {t("Last updated on")} {date}
-    </p>
-  );
-}
-
+export {
+  DocsBody,
+  DocsDescription,
+  DocsTitle,
+  EditOnGitHub,
+  PageLastUpdate,
+} from "@/layouts/notebook/page/parts";
+export { type BreadcrumbProps, Breadcrumb as PageBreadcrumb } from "./slots/breadcrumb";
 export { type FooterProps, Footer as PageFooter } from "./slots/footer";
-export {
-  type BreadcrumbProps,
-  Breadcrumb as PageBreadcrumb,
-} from "./slots/breadcrumb";
-export {
-  MarkdownCopyButton,
-  ViewOptionsPopover,
-} from "@/layouts/shared/page-actions";
-import { t } from "@/utils/t";
+export { MarkdownCopyButton, ViewOptionsPopover } from "@/layouts/shared/page-actions";

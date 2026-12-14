@@ -46,8 +46,7 @@ class FakeObserver {
 
 beforeEach(() => {
   observers = [];
-  globalThis.IntersectionObserver =
-    FakeObserver as unknown as typeof IntersectionObserver;
+  globalThis.IntersectionObserver = FakeObserver as unknown as typeof IntersectionObserver;
   for (const { url } of items) {
     const heading = document.createElement("h2");
     heading.id = url.slice(1);
@@ -63,9 +62,7 @@ const link = (view: View, url: string) => view.part("item", url)!;
 
 const activeOf = (view: View) =>
   items
-    .filter(
-      (item) => link(view, item.url).getAttribute("data-active") === "true",
-    )
+    .filter((item) => link(view, item.url).getAttribute("data-active") === "true")
     .map((item) => item.url);
 
 test("items link to their heading and none is active before scrolling", () => {

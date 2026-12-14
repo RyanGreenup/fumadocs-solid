@@ -1,39 +1,25 @@
-"use client";
+import type { ComponentProps } from "@solidjs/web";
 import type { TOCItemType } from "fumadocs-core/toc";
-
-import { type ComponentProps, useMemo } from "react";
+import { createMemo, omit, Show } from "solid-js";
 
 import { cn } from "@/utils/cn";
-import { t } from "@/utils/t";
 
 import type { TOCItemInfo, TOCTrackLayout } from "./toc";
 
-import {
-  TOCItem as BaseItem,
-  type TOCItemProps,
-  TOCTrack,
-  useTOCItems,
-} from ".";
+import { TOCTrack, useTOCItems } from ".";
+import { createItem, lineOffset } from "./item";
+
+export { TOCEmpty } from "./default";
 
 export type TOCItemsProps = ComponentProps<"div">;
 
-export function TOCItems({ className, children, ...props }: TOCItemsProps) {
-  const items = useTOCItems();
-
+export function TOCItems(props: TOCItemsProps) {
   return (
-    <div className={cn("relative flex flex-col", className)} {...props}>
-      {items.length > 0 && (
-        <ThumbTrack key={items.map((item) => item.url).join()} items={items} />
-      )}
-      {children}
-    </div>
-  );
-}
-
-export function TOCEmpty() {
-  return (
-    <div className="rounded-lg border bg-fd-card p-3 text-xs text-fd-muted-foreground">
-      {t("No Headings")}
+    <div {...omit(props, "children")} class={cn("relative flex flex-col", props.class)}>
+      <Show when={useTOCItems()} keyed>
+        {(items) => items.length > 0 && <ThumbTrack items={items} />}
+      </Show>
+      {props.children}
     </div>
   );
 }
@@ -56,17 +42,13 @@ function createLayout(items: TOCItemType[]): TOCTrackLayout {
       let top = -1;
       let bottom = -1;
       for (const info of infos) {
-        const position = info.active
-          ? positions.get(info.original.url)
-          : undefined;
+        const position = info.active ? positions.get(info.original.url) : undefined;
         if (!position) continue;
         if (top === -1) top = position.top;
         bottom = position.bottom;
       }
       svg.style.clipPath =
-        top === -1
-          ? ""
-          : `polygon(0 ${top}px, 100% ${top}px, 100% ${bottom}px, 0 ${bottom}px)`;
+        top === -1 ? "" : `polygon(0 ${top}px, 100% ${top}px, 100% ${bottom}px, 0 ${bottom}px)`;
     };
 
     // called after layout and before paint, so the track never lags behind the items
@@ -87,12 +69,9 @@ function createLayout(items: TOCItemType[]): TOCTrackLayout {
         if (!anchor) continue;
 
         const styles = getComputedStyle(anchor);
-        const x = getLineOffset(item.depth) + 0.5;
+        const x = lineOffset(item.depth, "clerk") + 0.5;
         const top = anchor.offsetTop + parseFloat(styles.paddingTop);
-        const bottom =
-          anchor.offsetTop +
-          anchor.clientHeight -
-          parseFloat(styles.paddingBottom);
+        const bottom = anchor.offsetTop + anchor.clientHeight - parseFloat(styles.paddingBottom);
 
         d += last ? ` L ${last.x} ${last.bottom} ${x} ${top}` : `M${x} ${top}`;
         d += ` L${x} ${bottom}`;
@@ -129,29 +108,26 @@ function createLayout(items: TOCItemType[]): TOCTrackLayout {
   };
 }
 
-function ThumbTrack({ items }: { items: TOCItemType[] }) {
-  const layout = useMemo(() => createLayout(items), [items]);
+function ThumbTrack(props: { items: TOCItemType[] }) {
+  const layout = createMemo(() => createLayout(props.items));
 
   return (
-    <TOCTrack
-      layout={layout}
-      className="absolute top-0 inset-s-0 origin-center rtl:-scale-x-100"
-    >
+    <TOCTrack layout={layout()} class="absolute top-0 inset-s-0 origin-center rtl:-scale-x-100">
       <svg
-        aria-hidden
-        className="absolute size-full [clip-path:polygon(0_0,100%_0,100%_0,0_0)] transition-[clip-path]"
+        aria-hidden="true"
+        class="absolute size-full [clip-path:polygon(0_0,100%_0,100%_0,0_0)] transition-[clip-path]"
       >
-        <path className="stroke-fd-primary" strokeWidth="1" fill="none" />
-        {items.map(
+        <path class="stroke-fd-primary" stroke-width="1" fill="none" />
+        {props.items.map(
           (item) =>
             item._step !== undefined && (
-              <g key={item.url}>
-                <circle r="8" className="fill-fd-primary" />
+              <g>
+                <circle r="8" class="fill-fd-primary" />
                 <text
-                  textAnchor="middle"
-                  alignmentBaseline="central"
-                  dominantBaseline="middle"
-                  className="fill-fd-primary-foreground font-medium text-xs leading-none font-mono rtl:-scale-x-100"
+                  text-anchor="middle"
+                  alignment-baseline="central"
+                  dominant-baseline="middle"
+                  class="fill-fd-primary-foreground font-medium text-xs leading-none font-mono rtl:-scale-x-100"
                 >
                   {item._step}
                 </text>
@@ -163,103 +139,4 @@ function ThumbTrack({ items }: { items: TOCItemType[] }) {
   );
 }
 
-const BASE = 8;
-
-function getItemOffset(depth: number): number {
-  if (depth <= 2) return 12 + BASE;
-  if (depth === 3) return 24 + BASE;
-  return 36 + BASE;
-}
-
-function getLineOffset(depth: number): number {
-  if (depth <= 2) return BASE;
-  if (depth === 3) return 12 + BASE;
-  return 24 + BASE;
-}
-
-export function TOCItem({
-  item,
-  ...props
-}: Omit<TOCItemProps, "href"> & { item: TOCItemType }) {
-  const items = useTOCItems();
-  const { isFirst, isLast, svg } = useMemo(() => {
-    const index = items.indexOf(item);
-    const isFirst = index === 0;
-    const isLast = index === items.length - 1;
-
-    const l1 = getLineOffset(item.depth);
-    const l0 = getLineOffset(items[index - 1]?.depth ?? item.depth);
-    const l2 = getLineOffset(items[index + 1]?.depth ?? item.depth);
-
-    return {
-      isFirst,
-      isLast,
-      svg: (
-        <svg
-          aria-hidden
-          xmlns="http://www.w3.org/2000/svg"
-          className={cn(
-            "absolute -top-1.5 inset-s-0 bottom-0 h-[calc(100%+--spacing(1.5))] -z-1 rtl:-scale-x-100",
-            l1 !== l2 && "h-full bottom-1.5",
-          )}
-          style={{
-            width: Math.max(l0, l1) + 9,
-          }}
-        >
-          {l0 !== l1 && (
-            <path
-              d={`M ${l0 + 0.5} 0 L ${l0 + 0.5} 0 ${l1 + 0.5} 12`}
-              stroke="black"
-              strokeWidth="1"
-              fill="none"
-              className="stroke-fd-foreground/10"
-            />
-          )}
-          <line
-            x1={l1 + 0.5}
-            y1={l0 === l1 ? "6" : "12"}
-            x2={l1 + 0.5}
-            y2="100%"
-            strokeWidth="1"
-            className="stroke-fd-foreground/10"
-          />
-          {item._step !== undefined && (
-            <g transform={`translate(${l1 + 0.5}, ${l1 === l2 ? "3" : "6"})`}>
-              <circle cx="0" cy="50%" r="8" className="fill-fd-muted" />
-              <text
-                x="0"
-                y="50%"
-                textAnchor="middle"
-                alignmentBaseline="central"
-                dominantBaseline="middle"
-                className="fill-fd-muted-foreground font-medium text-xs leading-none font-mono rtl:-scale-x-100"
-              >
-                {item._step}
-              </text>
-            </g>
-          )}
-        </svg>
-      ),
-    };
-  }, [items, item]);
-
-  return (
-    <BaseItem
-      href={item.url}
-      {...props}
-      className={cn(
-        "prose prose-sm relative py-1.5 scroll-m-4 text-fd-muted-foreground hover:text-fd-accent-foreground transition-colors wrap-anywhere data-[active=true]:text-fd-primary",
-        isFirst && "pt-0",
-        isLast && "pb-0",
-        props.className,
-      )}
-      style={{
-        paddingInlineStart: getItemOffset(item.depth),
-        ...props.style,
-      }}
-    >
-      {svg}
-      {item.title}
-    </BaseItem>
-  );
-}
+export const TOCItem = createItem("clerk");

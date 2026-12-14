@@ -1,13 +1,7 @@
-"use client";
-import { ArrowDownIcon } from "lucide-react";
-import {
-  createContext,
-  type ReactNode,
-  use,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { ArrowDownIcon } from "@lucide/solid";
+import type { JSX } from "@solidjs/web";
+import { Button } from "@ui-sdk/solid/button";
+import { createContext, createSignal, onSettled, useContext } from "solid-js";
 
 import { cn } from "../../../lib/cn";
 import { t } from "../../../lib/t";
@@ -22,36 +16,25 @@ interface Scroll {
   frame?: number;
 }
 
-const ConversationContext = createContext<{ pin: () => void } | null>(null);
+const ConversationContext = createContext<{ pin: () => void }>();
 
 /**
  * Follows the answer until the reader scrolls up, asking again follows the new one.
  */
-export function Conversation({
-  className,
-  children,
-}: {
-  className?: string;
-  children: ReactNode;
-}) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-  const scroll = useRef<Scroll>({ follow: true, ready: false, lastTop: 0 });
-  const [atEnd, setAtEnd] = useState(true);
-  const [context] = useState(() => ({
+export function Conversation(props: { class?: string; children: JSX.Element }) {
+  let scroller!: HTMLDivElement;
+  let list!: HTMLDivElement;
+  const state: Scroll = { follow: true, ready: false, lastTop: 0 };
+  const [atEnd, setAtEnd] = createSignal(true);
+  const context = {
     pin() {
-      const scroller = scrollRef.current;
-      if (!scroller || !scroll.current.ready) return;
-      scroll.current.follow = true;
-      glide(scroller, scroll.current);
+      if (!state.ready) return;
+      state.follow = true;
+      glide(scroller, state);
     },
-  }));
+  };
 
-  useLayoutEffect(() => {
-    const scroller = scrollRef.current;
-    const list = listRef.current;
-    if (!scroller || !list) return;
-    const state = scroll.current;
+  onSettled(() => {
     state.ready = true;
     jump(scroller, state, endOf(scroller));
 
@@ -75,49 +58,47 @@ export function Conversation({
     scroller.addEventListener("scroll", onScroll, { passive: true });
 
     return () => {
+      state.ready = false;
       observer.disconnect();
       stop(state);
       scroller.removeEventListener("scroll", onScroll);
     };
-  }, []);
+  });
 
   return (
-    <div className={cn("relative min-h-0", className)}>
+    <div class={cn("relative min-h-0", props.class)}>
       <div
-        ref={scrollRef}
-        className="fd-scroll-container size-full overflow-y-auto overscroll-contain"
+        ref={scroller}
+        class="fd-scroll-container size-full overflow-y-auto overscroll-contain"
         style={{
-          maskImage:
+          "mask-image":
             "linear-gradient(to bottom, transparent, white 1rem, white calc(100% - 1rem), transparent)",
         }}
       >
-        <div
-          ref={listRef}
-          role="log"
-          className="flex min-h-full flex-col gap-8 px-3 pt-2 pb-6"
-        >
-          <ConversationContext value={context}>{children}</ConversationContext>
+        <div ref={list} role="log" class="flex min-h-full flex-col gap-8 px-3 pt-2 pb-6">
+          <ConversationContext value={context}>{props.children}</ConversationContext>
         </div>
       </div>
-      <button
+      <Button
         type="button"
         aria-label={t("Scroll to latest", { note: "aria-label" })}
-        tabIndex={atEnd ? -1 : 0}
-        data-hidden={atEnd}
-        className="absolute bottom-3 left-1/2 flex size-8 -translate-x-1/2 items-center justify-center rounded-full border bg-fd-popover text-fd-muted-foreground shadow-lg transition-[opacity,translate,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-fd-popover-foreground data-[hidden=true]:pointer-events-none data-[hidden=true]:translate-y-2 data-[hidden=true]:opacity-0 motion-reduce:transition-none"
+        tabindex={atEnd() ? -1 : 0}
+        data-hidden={atEnd() ? "true" : "false"}
+        aria-hidden={atEnd() ? "true" : undefined}
+        class="absolute bottom-3 left-1/2 flex size-8 -translate-x-1/2 items-center justify-center rounded-full border bg-fd-popover text-fd-muted-foreground shadow-lg transition-[opacity,translate,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-fd-popover-foreground data-[hidden=true]:pointer-events-none data-[hidden=true]:translate-y-2 data-[hidden=true]:opacity-0 motion-reduce:transition-none"
         onClick={context.pin}
       >
-        <ArrowDownIcon className="size-4" />
-      </button>
+        <ArrowDownIcon class="size-4" />
+      </Button>
     </div>
   );
 }
 
-export function Turn({ children }: { children: ReactNode }) {
-  const { pin } = use(ConversationContext)!;
-  useLayoutEffect(() => pin(), [pin]);
+export function Turn(props: { children: JSX.Element }) {
+  const { pin } = useContext(ConversationContext);
+  onSettled(pin);
 
-  return <div className="flex flex-col gap-4">{children}</div>;
+  return <div class="flex flex-col gap-4">{props.children}</div>;
 }
 
 function endOf(scroller: HTMLElement) {
@@ -158,11 +139,7 @@ function glide(scroller: HTMLElement, state: Scroll) {
   const step = (now: number) => {
     start ??= now;
     const progress = Math.min(1, (now - start) / duration);
-    jump(
-      scroller,
-      state,
-      from + (endOf(scroller) - from) * (1 - (1 - progress) ** 5),
-    );
+    jump(scroller, state, from + (endOf(scroller) - from) * (1 - (1 - progress) ** 5));
     state.frame = progress < 1 ? requestAnimationFrame(step) : undefined;
   };
   state.frame = requestAnimationFrame(step);

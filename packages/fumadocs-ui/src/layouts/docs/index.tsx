@@ -1,6 +1,7 @@
 import type * as PageTree from "fumadocs-core/page-tree";
 
-import { type HTMLAttributes, type ReactNode, useMemo } from "react";
+import type { ComponentProps, JSX } from "@solidjs/web";
+import { createMemo, omit } from "solid-js";
 
 import {
   getLayoutTabs,
@@ -19,7 +20,7 @@ export interface DocsLayoutProps extends BaseLayoutProps {
   sidebar?: SidebarOptions;
   tabMode?: "top" | "auto";
   tabs?: LayoutTab[] | GetLayoutTabsOptions | false;
-  containerProps?: HTMLAttributes<HTMLDivElement>;
+  containerProps?: ComponentProps<"div">;
   aiChat?: AIChatOptions;
   slots?: Partial<DocsSlots>;
 }
@@ -29,7 +30,7 @@ interface SidebarOptions extends SidebarProps, SidebarProviderProps {
   /**
    * @deprecated use `slots.sidebar` instead.
    */
-  component?: ReactNode;
+  component?: JSX.Element;
   /**
    * @deprecated use layout-level `tabMode` option instead.
    */
@@ -40,37 +41,20 @@ interface SidebarOptions extends SidebarProps, SidebarProviderProps {
   tabs?: LayoutTab[] | GetLayoutTabsOptions | false;
 }
 
-export function DocsLayout({
-  tree,
-  sidebar: { tabs: _tabs, tabMode: _tabMode, ...sidebarProps } = {},
-  tabs: layoutTabs = _tabs,
-  tabMode = _tabMode,
-  children,
-  ...props
-}: DocsLayoutProps) {
-  const tabs = useMemo(() => {
-    if (Array.isArray(layoutTabs)) {
-      return layoutTabs;
-    }
-    if (typeof layoutTabs === "object") {
-      return getLayoutTabs(tree, layoutTabs);
-    }
-    if (layoutTabs !== false) {
-      return getLayoutTabs(tree);
-    }
-    return [];
-  }, [tree, layoutTabs]);
+export function DocsLayout(props: DocsLayoutProps) {
+  const tabs = createMemo(() => {
+    const options = props.tabs ?? props.sidebar?.tabs;
+    if (Array.isArray(options)) return options;
+    return options === false ? [] : getLayoutTabs(props.tree, options);
+  });
 
   return (
     <LayoutBody
-      tree={tree}
-      tabs={tabs}
-      tabMode={tabMode}
-      sidebar={sidebarProps}
       {...props}
-    >
-      {children}
-    </LayoutBody>
+      tabs={tabs()}
+      tabMode={props.tabMode ?? props.sidebar?.tabMode}
+      sidebar={props.sidebar && omit(props.sidebar, "tabs", "tabMode")}
+    />
   );
 }
 
