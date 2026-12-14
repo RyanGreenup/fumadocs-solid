@@ -4,6 +4,7 @@ import {
   forceCollide,
   forceLink,
   forceManyBody,
+  forceX,
   forceY,
   type SimulationLinkDatum,
 } from "d3-force";
@@ -57,6 +58,7 @@ export function GraphView(props: GraphViewProps) {
           hovered && (link.source === hovered || link.target === hovered)
             ? style.getPropertyValue("--color-fd-primary")
             : `color-mix(in oklab, ${style.getPropertyValue("--color-fd-muted-foreground")} 50%, transparent)`;
+        let portrait = false;
         const graph = new ForceGraph<Node, Link>(canvas)
           .d3Force(
             "link",
@@ -66,7 +68,7 @@ export function GraphView(props: GraphViewProps) {
           )
           .d3Force("charge", forceManyBody<Node>().strength(-320))
           .d3Force("collision", forceCollide<Node>(34))
-          // The frame is wider than it is tall, so the map is pulled flat to fill it.
+          // Start with a wide layout. The resize observer turns it for narrow columns.
           .d3Force("flatten", forceY<Node>(0).strength(0.22))
           .warmupTicks(120)
           .graphData({ nodes, links })
@@ -90,7 +92,9 @@ export function GraphView(props: GraphViewProps) {
             ctx.font = `500 ${13 / scale}px ${style.fontFamily}`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            const labelY = node.y! + radius(node) + 11 / scale;
+            const offset = radius(node) + 11 / scale;
+            const labelY =
+              node.y! + (portrait && node.x! < 0 ? -offset : offset);
             ctx.lineWidth = 4 / scale;
             ctx.strokeText(node.text, node.x!, labelY);
             ctx.fillStyle = style.color;
@@ -119,7 +123,19 @@ export function GraphView(props: GraphViewProps) {
             }
           });
         const resize = new ResizeObserver(() => {
-          graph.width(canvas.clientWidth).height(canvas.clientHeight);
+          const width = canvas.clientWidth;
+          const height = canvas.clientHeight;
+          const narrow = width < height * 1.25;
+          if (portrait !== narrow) {
+            portrait = narrow;
+            const flatten = portrait ? forceX : forceY;
+            graph.d3Force("flatten", flatten<Node>(0).strength(0.22));
+            for (const node of nodes) {
+              [node.x, node.y] = [node.y, node.x];
+              [node.vx, node.vy] = [node.vy, node.vx];
+            }
+          }
+          graph.width(width).height(height);
           graph.zoomToFit(0, 44);
         });
         // The first resize can precede the simulation's initial node positions.
