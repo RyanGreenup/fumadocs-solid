@@ -1,0 +1,46 @@
+---
+title: Package commands
+description:
+  Write one install command and let readers choose their package manager.
+---
+
+Imagine that you want to compile MDX in a separate Node project. You use pnpm,
+but the author uses npm. Select the pnpm tab below. The command changes from `i`
+to `add` and keeps the same package name.
+
+## Installation
+
+```npm
+npm i @mdx-js/mdx
+```
+
+Run the command in the project that needs the compiler. The package manager adds
+`@mdx-js/mdx` to `dependencies` in `package.json`. This scaffold already
+includes the compiler.
+
+## Write the command once
+
+Use `npm` as the language of the code block. The scaffold generates the other
+tabs from that command.
+
+````mdx
+```npm
+npm i @mdx-js/mdx
+```
+````
+
+## Keep the result beside the command
+
+Use a `bash` block for a command that everyone runs. For example, ask Node to
+load the compiler and print the type of its `compile` export:
+
+```bash
+node --input-type=module -e "import { compile } from '@mdx-js/mdx'; console.log(typeof compile)"
+```
+
+Node prints `function`. If Node reports `ERR_MODULE_NOT_FOUND`, make sure that
+you ran both commands in the same project.
+
+If readers need to see when the prompt returns, add a
+[terminal recording](/docs/component-guide/terminal-recordings). Keep the
+command as text so readers can copy it without playing the recording.

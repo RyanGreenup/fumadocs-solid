@@ -1,0 +1,77 @@
+---
+title: Choose a component
+description:
+  Start with a reader’s question. Decide what to show first and what to leave
+  one click away.
+---
+
+Give readers the answer before you ask them to interact. Use a chart or a
+diagram to explain it. Let readers open the figures, the exceptions, or the MDX
+when they need them.
+
+## Follow a question
+
+<Cards>
+  <Card
+    title="Why did the bookshop lose money?"
+    href="/docs/component-guide/bookshop"
+    description="Read the headline, trace two changes in profit, then audit the numbers in a sortable table."
+  />
+  <Card
+    title="Where did the receipt go?"
+    href="/docs/component-guide/receipts"
+    description="Follow an order through checkout. Use the last event to decide which team to contact."
+  />
+</Cards>
+
+For a performance investigation,
+[compare two CPU profiles](/docs/component-guide/profiles). Find the work that
+grew while database calls shrank.
+
+## Choose a pattern
+
+| Reader question                         | Start with                                                  | Offer next                                                                     |
+| --------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Where do I start?                       | [Cards and steps](/docs/component-guide/page-patterns)      | A file tree and a way to tell that the task worked                             |
+| Which command do I run?                 | [Package tabs](/docs/component-guide/commands)              | A [terminal recording](/docs/component-guide/terminal-recordings) with pauses  |
+| Where does this request go?             | [A diagram](/docs/component-guide/receipts#trace-the-order) | A sequence of events for one order                                             |
+| What changed over time?                 | [A chart](/docs/component-guide/charts)                     | A [data table](/docs/component-guide/datatable) with exact values              |
+| Which function accounts for the change? | [A flame graph](/docs/component-guide/profiles)             | A second profile for comparison                                                |
+| What does this setting do?              | [A control readers can try](/docs/component-guide/ui-kit)   | A [table of options](/docs/component-guide/page-patterns#document-the-options) |
+
+## Try the smallest useful example
+
+A customer needs a receipt. Most customers can use the order number. Only some
+need help finding it. Keep the first instruction visible in both cases.
+
+<Tabs items={["Result", "MDX"]} label="Receipt help">
+  <Tab>
+    Enter the order number from your confirmation email.
+
+    <Accordions aria-label="Order number help">
+      <Accordion title="Where do I find the number?" id="order-number">
+        Look for the code after “Order” in the subject line, such as `BK-1042`.
+      </Accordion>
+    </Accordions>
+
+  </Tab>
+  <Tab>
+    ```mdx
+    Enter the order number from your confirmation email.
+
+    <Accordions aria-label="Order number help">
+      <Accordion title="Where do I find the number?" id="order-number">
+        Look for the code after “Order” in the subject line, such as `BK-1042`.
+      </Accordion>
+    </Accordions>
+    ```
+
+  </Tab>
+</Tabs>
+
+## Adapt a page
+
+Open `content/docs/component-guide/` and copy an example into your own `.mdx`
+page. The scaffold supplies the components in `src/components/mdx.tsx`. Keep any
+explicit imports at the top of the example. If you move a page, adjust its
+relative paths to the data and other files.

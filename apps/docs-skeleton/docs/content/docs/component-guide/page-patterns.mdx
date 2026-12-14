@@ -1,0 +1,320 @@
+---
+title: Guide readers through a task
+description:
+  Turn a folder of MDX files into a short publishing guide with a clear finish
+  line.
+---
+
+import { GraphView } from "../../../src/components/graph-view";
+
+A new author wants to see a page in the sidebar. An editor wants to know whether
+the team can publish it. Give the author steps and the editor a timeline. Let
+each reader skip the other path.
+
+<InlineTOC
+  items={[
+    { title: "Author: add a page", url: "#add-a-page", depth: 2 },
+    { title: "Editor: review a release", url: "#review-a-release", depth: 2 },
+    {
+      title: "Writer: reuse the pattern",
+      url: "#document-the-options",
+      depth: 2,
+    },
+    {
+      title: "Connect related guides",
+      url: "#connect-related-guides",
+      depth: 3,
+    },
+  ]}
+>
+  Jump to your task
+</InlineTOC>
+
+## Add a page
+
+Use `Steps` when each action depends on the last one. For this example, start in
+the app directory with the development server running.
+
+<Steps>
+  <Step>
+    ### Pick the location
+
+    Put your new `delivery.mdx` beside `index.mdx`. Open `component-guide`
+    in the tree to see which files belong to the examples instead.
+
+    <Files>
+      <Folder name="content" defaultOpen>
+        <Folder name="docs" defaultOpen>
+          <File name="index.mdx" />
+          <File name="delivery.mdx" />
+          <Folder name="component-guide">
+            <File name="index.mdx" />
+            <File name="meta.json" />
+            <File name="page-patterns.mdx" />
+          </Folder>
+        </Folder>
+      </Folder>
+    </Files>
+
+  </Step>
+  <Step>
+    ### Answer one question
+
+    Give the page a title that names the task. Put the most common answer first.
+
+    ```mdx title="content/docs/delivery.mdx"
+    ---
+    title: Track a delivery
+    description: Find the latest scan for your parcel.
+    ---
+
+    Open **Orders**. Select the order number, then choose **Track parcel**.
+
+    <Callout title="No tracking link?">
+      The carrier adds a link after the first scan.
+    </Callout>
+    ```
+
+  </Step>
+  <Step>
+    ### Follow the reader's path
+
+    Open `/docs`. Choose “Track a delivery” in the sidebar. The browser
+    opens `/docs/delivery` and shows the note about the first scan.
+
+  </Step>
+</Steps>
+
+<Accordions aria-label="Page author help">
+  <Accordion title="Why does the sidebar omit my page?" id="missing-page">
+    Look for `meta.json` in the same folder. If it lists specific pages,
+    add `delivery` to `pages` without the file extension. If the file
+    sits in a subfolder, look inside that folder in the sidebar.
+  </Accordion>
+  <Accordion title="Copy the steps and file tree" id="steps-mdx">
+    Use `defaultOpen` on folders along the path to the new file. Leave
+    unrelated branches closed.
+
+    ```mdx
+    <Steps>
+      <Step>
+        ### Find the folder
+
+        <Files>
+          <Folder name="docs" defaultOpen>
+            <File name="index.mdx" />
+            <File name="delivery.mdx" />
+          </Folder>
+        </Files>
+      </Step>
+      <Step>
+        ### Preview the page
+
+        Open `/docs/delivery`. Look for the tracking instructions.
+      </Step>
+    </Steps>
+    ```
+
+  </Accordion>
+</Accordions>
+
+## Review a release
+
+Use `Timeline` when the reader needs to know what happened and who acts next. In
+this example, the editor must try the instructions before the team publishes the
+page.
+
+<Timeline aria-label="Delivery guide release">
+  <TimelineStep title="Author added the page" status="complete" time="09:00">
+    The author opened `/docs/delivery` from the sidebar.
+  </TimelineStep>
+  <TimelineStep title="Editor tests the instructions" status="current" time="09:30">
+    Follow the tracking instructions on a phone and a desktop.
+
+    <TimelineDetails summary="What counts as a pass?">
+      Both layouts must show the same order number and the latest scan.
+      Try an order that still awaits its first scan, too.
+    </TimelineDetails>
+
+  </TimelineStep>
+  <TimelineStep title="Publisher builds the site" status="upcoming">
+    After the editor approves the page, run `pnpm build` from the app
+    directory. See [how to read the build output](/docs/component-guide/terminal-recordings).
+  </TimelineStep>
+</Timeline>
+
+Use a `Banner` for a notice that applies to the entire preview. Keep a `Callout`
+beside the step that needs it. Give a banner an `id` only when readers can
+safely dismiss it.
+
+<div>
+  <Banner changeLayout={false}>Preview site · Orders use sample data</Banner>
+</div>
+
+<Accordions aria-label="Release examples">
+  <Accordion title="Try a dismissible announcement" id="announcement">
+    <div>
+      <Banner id="delivery-guide-launch" variant="rainbow" changeLayout={false}>
+        New guide: Track a delivery
+      </Banner>
+    </div>
+
+    The browser remembers your choice for this `id` when it allows local
+    storage. Give the next announcement a new `id`. Set `changeLayout={false}`
+    for examples inside a page.
+
+  </Accordion>
+  <Accordion title="When do slides work better than steps?" id="training-slides">
+    Use a `Carousel` for a quick rehearsal. Keep the full procedure on
+    the page so readers never need to find a command on a hidden slide.
+
+    <Carousel label="Publishing rehearsal" loop>
+      <Slide caption="Start at the workspace root. Run pnpm install.">
+        ![1. Install](/carousel/step-1.svg)
+      </Slide>
+      <Slide caption="Choose the order of pages in meta.json.">
+        ![2. Configure](/carousel/step-2.svg)
+      </Slide>
+      <Slide caption="Build the app and review the result before release.">
+        ![3. Publish](/carousel/step-3.svg)
+      </Slide>
+    </Carousel>
+
+  </Accordion>
+</Accordions>
+
+## Document the options
+
+Show the result before you list the options. For example, the release above uses
+these `TimelineStep` properties. The author sets `status` in the MDX. The
+timeline does not track a build automatically.
+
+<TypeTable
+  id="timeline-step"
+  type={{
+    title: {
+      type: "string | JSX.Element",
+      required: true,
+      description:
+        "Name the person and the action. Surround file names with backticks to show inline code.",
+    },
+    time: {
+      type: "string",
+      description: "Show a time or duration beside the title.",
+    },
+    datetime: {
+      type: "string",
+      description:
+        "Give browsers a machine-readable time, such as 09:30 or PT5M.",
+    },
+    status: {
+      type: '"complete" | "current" | "upcoming"',
+      description:
+        "Distinguish past actions from the current task and the next one.",
+    },
+  }}
+/>
+
+<Accordions aria-label="Page patterns in MDX">
+  <Accordion title="Copy a timeline with an optional acceptance test" id="timeline-mdx">
+    ```mdx
+    <Timeline aria-label="Release review">
+      <TimelineStep title="Editor tests the instructions" status="current" time="09:30">
+        Follow the tracking instructions on a phone and a desktop.
+
+        <TimelineDetails summary="What counts as a pass?">
+          Both layouts must show the same order number.
+        </TimelineDetails>
+      </TimelineStep>
+      <TimelineStep title="Publisher builds the site" status="upcoming">
+        Run `pnpm build` from the app directory.
+      </TimelineStep>
+    </Timeline>
+    ```
+
+  </Accordion>
+  <Accordion title="Link straight to an answer" id="answer-link">
+    Give an `Accordion` a unique `id`. The link button beside the question
+    copies a URL that opens that answer. Try [the sidebar question](#missing-page).
+
+    ```mdx
+    <Accordions aria-label="Page author help">
+      <Accordion title="Where do I set the order?" id="page-order">
+        List the page names in `meta.json`.
+      </Accordion>
+    </Accordions>
+    ```
+
+  </Accordion>
+</Accordions>
+
+### Connect related guides
+
+Use ordinary links for a direct route. For example, pair a
+[package command](/docs/component-guide/commands) with a
+[recording](/docs/component-guide/terminal-recordings). Link both from the
+[component guide](/docs/component-guide).
+
+Use `GraphView` when the connections themselves matter. Hover over a page to
+highlight its neighbors. Select a page to open it. Unlike the other components
+here, `GraphView` needs an explicit import.
+
+<GraphView
+  graph={{
+    nodes: [
+      {
+        id: "guide",
+        text: "Guide",
+        url: "/docs/component-guide",
+        description: "Choose a pattern for the task.",
+      },
+      {
+        id: "command",
+        text: "Commands",
+        url: "/docs/component-guide/commands",
+        description: "Copy the command for your package manager.",
+      },
+      {
+        id: "recording",
+        text: "Recordings",
+        url: "/docs/component-guide/terminal-recordings",
+        description: "Recognize the end of a successful build.",
+      },
+    ],
+    links: [
+      { source: "guide", target: "command" },
+      { source: "guide", target: "recording" },
+      { source: "command", target: "recording" },
+    ],
+  }}
+/>
+
+<Accordions aria-label="Navigation examples">
+  <Accordion title="Copy the page map" id="graph-mdx">
+    ```mdx
+    import { GraphView } from "../../../src/components/graph-view";
+
+    <GraphView graph={{
+      nodes: [
+        { id: "home", text: "Start", url: "/docs", description: "Add a page." },
+        { id: "guide", text: "Guide", url: "/docs/component-guide", description: "Choose a pattern." },
+      ],
+      links: [{ source: "home", target: "guide" }],
+    }} />
+    ```
+
+  </Accordion>
+  <Accordion title="Keep navigation inside a single page" id="inline-toc-mdx">
+    Use `InlineTOC` for a small set of destinations. Match each `url` to
+    a heading on the page. Use `depth` to indent a subtask.
+
+    ```mdx
+    <InlineTOC items={[
+      { title: "Add a page", url: "#add-a-page", depth: 2 },
+      { title: "Pick the location", url: "#pick-the-location", depth: 3 },
+      { title: "Review a release", url: "#review-a-release", depth: 2 },
+    ]} />
+    ```
+
+  </Accordion>
+</Accordions>

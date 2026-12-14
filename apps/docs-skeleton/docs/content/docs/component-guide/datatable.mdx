@@ -1,0 +1,318 @@
+---
+title: Data table
+description:
+  Filter a service report from JSON and compare book sales with revenue from
+  SQLite.
+---
+
+import services from "../../data/services.json";
+import bestsellers from "../../data/bestsellers.sql";
+
+Use `DataTable` when readers need to find their own answer in the rows. Give
+them a starting question and put the relevant columns first. Readers can then
+search, filter, sort, and download the rows that answer it.
+
+## From a JSON file
+
+Which services does the Search team need to investigate? Suppose the team flags
+a service when its P95 latency reaches 800 milliseconds. A P95 of 800 ms means
+that 95% of requests finish in 800 ms or less.
+
+1. Open the funnel in the Team header.
+2. Uncheck “Select all.” Select only Search. Choose Apply.
+3. Open the funnel in P95 (ms). Replace the minimum with `800`.
+4. Once the row count changes, close the filter.
+5. Choose CSV to download the results.
+
+<div id="demo-datatable-json">
+  <DataTable
+    data={services}
+    columns={[
+      "service",
+      "team",
+      {
+        accessorKey: "p95LatencyMs",
+        header: "P95 (ms)",
+        meta: { filterVariant: "range" },
+      },
+      "region",
+    ]}
+    initialSorting={[{ id: "p95LatencyMs", desc: true }]}
+    downloadFilename="services.csv"
+  />
+</div>
+
+Three services cross the threshold: `cache-06` at 882 ms, `export-01` at 821 ms,
+and `session-11` at 819 ms. Two run in `us-east-1`, but the slowest runs in
+`eu-west-1`. A report for just one region misses part of the problem.
+
+<Accordions type="single">
+  <Accordion title="Copy the service report">
+    Import an array of objects from a page in `content/docs/component-guide/`.
+    Use field names for ordinary columns. Give the latency column a short
+    header with its unit.
+
+    ```mdx
+    import services from "../../data/services.json";
+
+    <DataTable
+      data={services}
+      columns={[
+        "service",
+        "team",
+        {
+          accessorKey: "p95LatencyMs",
+          header: "P95 (ms)",
+          meta: { filterVariant: "range" },
+        },
+        "region",
+      ]}
+      initialSorting={[{ id: "p95LatencyMs", desc: true }]}
+      downloadFilename="services.csv"
+    />
+    ```
+
+  </Accordion>
+  <Accordion title="Let the table choose columns and filters">
+    Without `columns`, the table looks for field names in the first 50 rows.
+    For each field name, it chooses a filter from the values:
+
+    - Numbers get minimum and maximum fields.
+    - Text with up to 24 distinct values gets a checklist.
+    - Other text gets a “contains” filter.
+
+    ```mdx
+    import services from "../../data/services.json";
+
+    <DataTable data={services} />
+    ```
+
+  </Accordion>
+</Accordions>
+
+## From a SQLite database
+
+Does the book that sells the most copies also earn the most revenue? The table
+starts with the highest revenue. Note the first title, then sort Sold from
+highest to lowest.
+
+<div id="demo-datatable-sqlite">
+  <DataTable
+    data={bestsellers}
+    columns={[
+      {
+        accessorKey: "title",
+        header: "Title",
+        meta: { cssWidth: "12rem", filterVariant: "text" },
+      },
+      {
+        accessorKey: "copiesSold",
+        header: "Sold",
+        meta: { filterVariant: "range" },
+      },
+      {
+        accessorKey: "revenue",
+        header: "Revenue",
+        meta: { filterVariant: "range" },
+        cell: (cell) => `$${Number(cell.getValue()).toFixed(2)}`,
+      },
+      "price",
+      "author",
+      "genre",
+    ]}
+    initialSorting={[{ id: "revenue", desc: true }]}
+    downloadFilename="bestsellers.csv"
+    height={480}
+  />
+</div>
+
+_The Salt Compass_ sold 187 copies at $20.99 each. _The Glass Station_ sold only
+115, but each copy cost $38.99. The higher price put _The Glass Station_ first
+in revenue: $4,483.85 versus $3,925.13.
+
+Use Sold to plan a restock and Revenue to compare sales income. The
+[bookshop case study](/docs/component-guide/bookshop) explores the same shop in
+more detail.
+
+<Accordions type="single">
+  <Accordion title="Run the query at build time">
+Write the query in `content/data/bestsellers.sql`. The `-- database:`
+comment gives the database path relative to the SQL file.
+
+```sql title="content/data/bestsellers.sql"
+-- database: ./bookshop.sqlite
+SELECT
+  books.title,
+  authors.name AS author,
+  authors.country,
+  books.genre,
+  books.published,
+  books.price,
+  coalesce(sum(sales.quantity), 0) AS copiesSold,
+  round(coalesce(sum(sales.quantity), 0) * books.price, 2) AS revenue
+FROM books
+JOIN authors ON authors.id = books.author_id
+LEFT JOIN sales ON sales.book_id = books.id
+GROUP BY books.id
+ORDER BY copiesSold DESC, books.title;
+```
+
+`LEFT JOIN` keeps books with no sales. `coalesce` gives those books a count of
+zero. The query groups by book ID because two books can share a title.
+
+The build reads the database in read-only mode and sends the result rows to the
+browser. The browser needs no SQLite runtime. To keep a field private, omit it
+from the query. Hiding its column does not remove the value from the page.
+
+During development, the page reloads when you change the query or the database.
+If the sample database is missing, create it from the app directory:
+
+```bash
+cd content/data
+sqlite3 bookshop.sqlite < bookshop.seed.sql
+```
+
+  </Accordion>
+  <Accordion title="Copy the book table">
+
+Import the query like a JSON file. `initialSorting` puts revenue first even
+though the query orders books by copies sold. The `cell` function formats
+dollars for readers. Sorting and CSV export use the numeric value.
+
+```mdx
+import bestsellers from "../../data/bestsellers.sql";
+
+<DataTable
+  data={bestsellers}
+  columns={[
+    {
+      accessorKey: "title",
+      header: "Title",
+      meta: { cssWidth: "12rem", filterVariant: "text" },
+    },
+    {
+      accessorKey: "copiesSold",
+      header: "Sold",
+      meta: { filterVariant: "range" },
+    },
+    {
+      accessorKey: "revenue",
+      header: "Revenue",
+      meta: { filterVariant: "range" },
+      cell: (cell) => `$${Number(cell.getValue()).toFixed(2)}`,
+    },
+    "price",
+    "author",
+    "genre",
+  ]}
+  initialSorting={[{ id: "revenue", desc: true }]}
+  downloadFilename="bestsellers.csv"
+  height={480}
+/>
+```
+
+  </Accordion>
+</Accordions>
+
+## Configure the table
+
+The table draws only the rows in view. The CSV includes all matching rows in the
+current sort order, even if readers have to scroll to see them.
+
+<Accordions type="single">
+  <Accordion title="Column settings">
+
+`columns` sets the order. Mix field names with TanStack Table column definitions
+to customize individual headers, cells, and filters. Use these fields in a
+column definition’s `meta` object:
+
+<TypeTable
+  type={{
+    filterVariant: {
+      description: "The filter in the column's popover.",
+      type: '"checklist" | "text" | "range"',
+      default: '"checklist"',
+    },
+    rangeDefaultsToFacetedMinMax: {
+      description:
+        "Fill a range filter's empty bounds with the column's smallest and largest values.",
+      type: "boolean",
+      default: "true",
+    },
+    cssWidth: {
+      description:
+        "An exact CSS width. The column grows from it and does not shrink below it.",
+      type: "string",
+    },
+    sizeToHeader: {
+      description: "Size the column to its header text.",
+      type: "boolean",
+    },
+  }}
+/>
+
+  </Accordion>
+  <Accordion title="Table options">
+
+<TypeTable
+  type={{
+    data: {
+      description: "The rows: an array of objects.",
+      type: "object[]",
+      required: true,
+    },
+    columns: {
+      description:
+        "List the columns in order. Omit this to infer fields from the first 50 rows.",
+      type: "(string | ColumnDef)[]",
+    },
+    height: {
+      description: "The height of the table, in pixels or as a CSS length.",
+      type: "number | string",
+      default: '"24rem"',
+    },
+    initialSorting: {
+      description:
+        "The sort the table starts with. Readers can still change it.",
+      type: "{ id: string; desc: boolean }[]",
+    },
+    downloadFilename: {
+      description: "The name of the CSV download.",
+      type: "string",
+      default: '"table-data.csv"',
+    },
+    searchPlaceholder: {
+      description: "The placeholder of the search field.",
+      type: "string",
+    },
+    enableGlobalFilter: {
+      description: "Show the search field.",
+      type: "boolean",
+      default: "true",
+    },
+    enableColumnFilters: {
+      description: "Show a filter in each column header.",
+      type: "boolean",
+      default: "true",
+    },
+    enableSorting: {
+      description: "Sort from the column headers.",
+      type: "boolean",
+      default: "true",
+    },
+    enableDownload: {
+      description: "Show the CSV download button.",
+      type: "boolean",
+      default: "true",
+    },
+    enableKeyboardNavigation: {
+      description:
+        "Move through the rows with the arrow keys once the table has focus.",
+      type: "boolean",
+      default: "true",
+    },
+  }}
+/>
+
+  </Accordion>
+</Accordions>

@@ -1,0 +1,205 @@
+---
+title: Donut and pie
+description:
+  Show how a few categories divide a total and how the choice of total changes
+  the story.
+---
+
+import genreRevenue from "../../../data/charts/genre-revenue.sql";
+import devices from "../../../data/charts/traffic-devices.sql";
+import channels from "../../../data/charts/traffic-channels.sql";
+import ratings from "../../../data/charts/ratings.sql";
+
+## Does the shop rely on one genre?
+
+History brought in the most revenue at \$39,906. Even so, it accounted for only
+18.7% of the total. No genre reached one fifth.
+
+<div id="demo-donut-genre">
+  <DonutChart
+    data={genreRevenue}
+    color="genre"
+    size="revenue"
+    showLegend
+    colors={["blue", "teal", "orange", "violet", "rose", "lime"]}
+    valueFormatter={(v) => `$${Math.round(v).toLocaleString()}`}
+  />
+</div>
+
+A ring makes the absence of a dominant slice clear. To rank close neighbors like
+Travel and Mystery, use [bars](/docs/component-guide/charts/bar) instead.
+
+<Accordions type="single">
+<Accordion title="Build a six-slice donut in MDX">
+
+Pass one row per genre. `color` names the slice and `size` determines its angle.
+The theme provides five colors, so this chart supplies six.
+
+```mdx
+import genreRevenue from "../../../data/charts/genre-revenue.sql";
+
+<DonutChart
+  data={genreRevenue}
+  color="genre"
+  size="revenue"
+  showLegend
+  colors={["blue", "teal", "orange", "violet", "rose", "lime"]}
+  valueFormatter={(v) => `$${Math.round(v).toLocaleString()}`}
+/>
+```
+
+</Accordion>
+</Accordions>
+
+## Did desktop traffic exceed half?
+
+Desktop accounted for 435,305 of 814,520 sessions, or 53.4%. The desktop slice
+extends just past a semicircle.
+
+<div id="demo-donut-pie">
+  <DonutChart
+    data={devices}
+    color="device"
+    size="sessions"
+    variant="pie"
+    showLabel
+    colors={["indigo", "teal", "amber"]}
+  />
+</div>
+
+<Accordions type="single">
+<Accordion title="Label three slices directly in MDX">
+
+`variant="pie"` fills the center. With just three devices, `showLabel` can name
+the slices without a separate legend.
+
+```mdx
+import devices from "../../../data/charts/traffic-devices.sql";
+
+<DonutChart
+  data={devices}
+  color="device"
+  size="sessions"
+  variant="pie"
+  showLabel
+  colors={["indigo", "teal", "amber"]}
+/>
+```
+
+</Accordion>
+</Accordions>
+
+## How do traffic and sign-up shares differ?
+
+Email supplied 4.7% of sessions but 10.3% of sign-ups. Social showed the
+opposite pattern: 20.6% of sessions and 7.1% of sign-ups.
+
+<div id="demo-donut-channels" class="grid gap-4 sm:grid-cols-2">
+  <div>
+    Sessions
+    <DonutChart data={channels} color="channel" size="sessions" showLegend />
+  </div>
+  <div>
+    Sign-ups
+    <DonutChart data={channels} color="channel" size="signups" showLegend />
+  </div>
+</div>
+
+Keep the rows in the same order so each channel keeps its color. Each ring
+represents a different total. To calculate sign-ups per session, use the
+[conversion table](/docs/component-guide/charts/data).
+
+<Accordions type="single">
+<Accordion title="Compare two totals side by side in MDX">
+
+```mdx
+import channels from "../../../data/charts/traffic-channels.sql";
+
+<div class="grid gap-4 sm:grid-cols-2">
+  <div>
+    Sessions
+    <DonutChart data={channels} color="channel" size="sessions" showLegend />
+  </div>
+  <div>
+    Sign-ups
+    <DonutChart data={channels} color="channel" size="signups" showLegend />
+  </div>
+</div>
+```
+
+</Accordion>
+</Accordions>
+
+## How many reviews gave four or five stars?
+
+Together, the two largest slices account for 1,294 of 2,000 reviews, or 64.7%.
+
+<div id="demo-donut-generic">
+  <Chart
+    type="pie"
+    data={ratings}
+    color="stars"
+    size="reviews"
+    height={256}
+    colors={["red", "orange", "yellow", "lime", "green"]}
+    showLabel
+  />
+</div>
+
+<Accordions type="single">
+<Accordion title="Select a pie with the generic Chart component">
+
+Use `type="pie"` for a disc or `type="donut"` for a ring.
+
+```mdx
+import ratings from "../../../data/charts/ratings.sql";
+
+<Chart
+  type="pie"
+  data={ratings}
+  color="stars"
+  size="reviews"
+  height={256}
+  colors={["red", "orange", "yellow", "lime", "green"]}
+  showLabel
+/>
+```
+
+</Accordion>
+</Accordions>
+
+## Options
+
+<TypeTable
+  type={{
+    color: {
+      description: "The field that names each slice.",
+      type: "string",
+      required: true,
+    },
+    size: {
+      description: "The field that sizes each slice.",
+      type: "string",
+      required: true,
+    },
+    variant: {
+      description: "A ring or a full disc.",
+      type: '"donut" | "pie"',
+      default: '"donut"',
+    },
+    showLabel: {
+      description: "Name each slice beside it.",
+      type: "boolean",
+      default: "false",
+    },
+    showLegend: {
+      description: "Show the legend.",
+      type: "boolean",
+      default: "false",
+    },
+    valueFormatter: {
+      description: "Formats values in the tooltip.",
+      type: "(value: number) => string",
+    },
+  }}
+/>

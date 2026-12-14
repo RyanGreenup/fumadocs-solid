@@ -1,0 +1,171 @@
+---
+title: Where did the receipt go?
+description:
+  Checkout saved the order, but the customer never got an email. Trace the
+  handoff before you ask anyone to retry.
+---
+
+import confirmation from "../../data/order-confirmation.svg";
+
+<Callout type="warning" title="Do not place a second order">
+  The bookshop already took payment for `BK-1042`. Another checkout can charge
+  the customer twice. Investigate the receipt separately.
+</Callout>
+
+## Find the right number
+
+The sample confirmation shows two codes. Use the order number `BK-1042` to
+follow the receipt. The payment team uses `TX-7491` to find the charge. Select
+the image to inspect the labels.
+
+<ImageZoom
+  src={confirmation}
+  width={1120}
+  height={380}
+  alt="Harbour Books shows order BK-1042 on the right and payment reference TX-7491 below the message."
+  caption="Follow the order number across services, even when each service uses its own reference."
+/>
+
+## Trace the order
+
+Checkout saves the order in a database. It then puts a receipt request in a
+queue. A separate program, the mailer, takes requests from that queue. Open the
+mailer in the diagram to find the team that owns delivery.
+
+<Diagram
+  title="Bookshop checkout"
+  summary="One checkout starts two jobs: save the order and send the receipt."
+  legend={{ blue: "Order", green: "Receipt" }}
+>
+  <Client id="customer" label="Customer" />
+  <Boundary label="Bookshop">
+    <Zone label="Orders" tone="blue">
+      <Service id="checkout" label="Checkout" team="Sales">
+        Look for the order number in the checkout log. A payment reference alone
+        does not tell you whether checkout saved the order.
+      </Service>
+      <Database id="orders" label="Order records" team="Sales">
+        An order record confirms the purchase. It says nothing about email
+        delivery.
+      </Database>
+    </Zone>
+    <Zone label="Email" tone="green">
+      <Queue id="queue" label="Receipt queue" team="Messaging">
+        A request can wait here while the mailer handles earlier orders.
+      </Queue>
+      <Worker
+        id="mailer"
+        label="Mailer"
+        team="Messaging"
+        facts={{ "Lookup key": "Order number" }}
+      >
+        The Messaging team can trace each attempt. Give them the order number
+        and the time of the last event. Ask whether the email provider accepted
+        the message.
+      </Worker>
+    </Zone>
+  </Boundary>
+  <Flow tone="blue" path="customer > checkout > orders" />
+  <Flow tone="green" path="checkout > queue > mailer" />
+</Diagram>
+
+## Read the last event
+
+The log for `BK-1042` ends with a timeout. The mailer took the request, but it
+did not get an answer from the email provider. Step through the three events to
+see where responsibility changed.
+
+<Carousel label="Events for order BK-1042" perView={2}>
+  <Slide caption="09:14:02 UTC · Sales">
+    <Badge class="self-start" variant="success">Checkout</Badge>
+
+    `order.saved` · `BK-1042`
+
+    Checkout wrote the order to the database.
+
+  </Slide>
+  <Slide caption="09:14:03 UTC · Messaging">
+    <Badge class="self-start" variant="info">Queue</Badge>
+
+    `receipt.queued` · `BK-1042`
+
+    The queue accepted the request. The mailer can now take it.
+
+  </Slide>
+  <Slide caption="09:14:34 UTC · Messaging">
+    <Badge class="self-start" variant="warning">Mailer</Badge>
+
+    `provider.timeout` · `BK-1042`
+
+    The provider did not reply in time. It can still deliver the message.
+
+  </Slide>
+</Carousel>
+
+## Choose the next action
+
+<Tabs items={["Timeout", "Queue only", "Order only"]} label="Last event">
+  <Tab>
+    For `BK-1042`, ask Messaging to look up the delivery status with the
+    provider. If the provider confirms that it rejected the message, ask
+    Messaging to resend the receipt. A timeout alone does not prove failure.
+  </Tab>
+  <Tab>
+    Compare the age of the request with other requests in the queue. If older
+    requests also wait, ask Messaging to inspect the mailer. Another request
+    only adds to the queue.
+  </Tab>
+  <Tab>
+    Give Sales the order number and the time of purchase. Ask whether checkout
+    sent a request to the queue. The mailer cannot process a request that never
+    reached it.
+  </Tab>
+</Tabs>
+
+## Reuse this pattern
+
+Keep the warning and the outcome in the main text. Use the diagram for
+relationships, the slides for one sequence, and the tabs for alternative
+endings. Each reader needs only one ending.
+
+<Accordions aria-label="Receipt guide MDX">
+  <Accordion title="Give each service a short label and a longer explanation" id="diagram-mdx">
+    Each `id` names one part of the system. `Flow` joins several parts in
+    order. `Edge` labels a single connection. Put the team's instructions
+    inside the node so the diagram stays legible.
+
+    ```mdx
+    <Diagram title="Receipt delivery">
+      <Service id="checkout" label="Checkout" />
+      <Database id="orders" label="Orders" />
+      <Queue id="queue" label="Receipt queue" />
+      <Worker id="mailer" label="Mailer" team="Messaging">
+        Ask Messaging to look up the order number.
+      </Worker>
+      <Edge from="checkout" to="orders" label="save" />
+      <Flow path="checkout > queue > mailer" />
+    </Diagram>
+    ```
+
+  </Accordion>
+  <Accordion title="Pair a close-up with a sequence" id="media-mdx">
+    Describe the important detail in `alt`. Put the time in each slide's
+    `caption` so readers can compare neighboring events. Keep `loop` off
+    for a sequence with a definite end.
+
+    ```mdx
+    import confirmation from "../../data/order-confirmation.svg";
+
+    <ImageZoom src={confirmation} alt="Order number BK-1042 appears on the right." />
+
+    <Carousel label="Receipt events">
+      <Slide caption="09:14:03 UTC">The queue accepted the request.</Slide>
+      <Slide caption="09:14:34 UTC">The mailer stopped waiting for a reply.</Slide>
+    </Carousel>
+    ```
+
+  </Accordion>
+</Accordions>
+
+For a slow function inside one service,
+[compare CPU profiles](/docs/component-guide/profiles).

@@ -1,0 +1,197 @@
+---
+title: Line chart
+description:
+  Track the gap between stores, find a daily peak, and show a small loss.
+---
+
+import storeMonthly from "../../../data/charts/store-monthly.sql";
+import trafficDaily from "../../../data/charts/traffic-daily.sql";
+import profit from "../../../data/charts/profit-monthly.sql";
+
+## Did Harbour Street catch Online?
+
+In October 2026, Harbour Street sold 136 copies and Online sold 145. The gap
+narrowed to nine copies. In November, it widened to 54.
+
+<div id="demo-line-stores">
+  <LineChart
+    data={storeMonthly}
+    x="month"
+    y={{ field: "copies", label: "Copies sold" }}
+    color="store"
+  />
+</div>
+
+Follow the two highest lines across all 23 months. Online kept the lead, even in
+February and October 2026, when the stores came closest.
+
+<Accordions type="single">
+<Accordion title="Draw one line per store in MDX">
+
+The query returns one row per month and store. `color="store"` connects the
+points for each store in date order.
+
+```mdx
+import storeMonthly from "../../../data/charts/store-monthly.sql";
+
+<LineChart
+  data={storeMonthly}
+  x="month"
+  y={{ field: "copies", label: "Copies sold" }}
+  color="store"
+/>
+```
+
+</Accordion>
+<Accordion title="Group and sort the monthly totals in SQL">
+
+Use `YYYY-MM` so a text sort puts January 2026 after December 2025. Exclude
+December 2026 because the database covers only its first day.
+
+```sql title="content/data/charts/store-monthly.sql"
+-- database: ../bookshop.sqlite
+SELECT
+  strftime('%Y-%m', sales.sold_on) AS month,
+  stores.name AS store,
+  sum(sales.quantity) AS copies
+FROM sales
+JOIN stores ON stores.id = sales.store_id
+WHERE sales.sold_on < '2026-12-01'
+GROUP BY month, stores.id
+ORDER BY month, stores.id;
+```
+
+</Accordion>
+</Accordions>
+
+## When did traffic peak?
+
+The site recorded 4,530 sessions on March 16, 2026. No day in November reached
+that peak, even though
+[November had more sessions overall](/docs/component-guide/charts/combo#monthly-traffic).
+
+<div id="demo-line-daily">
+  <LineChart
+    data={trafficDaily}
+    x="day"
+    y={["sessions"]}
+    curveType="linear"
+    startEndOnly
+    showLegend={false}
+    valueFormatter={(v) => v.toLocaleString()}
+  />
+</div>
+
+<Accordions type="single">
+<Accordion title="Show all 365 points without 365 labels">
+
+`startEndOnly` labels only the first and last days. `curveType="linear"`
+connects the daily counts with straight segments. Hover over the March peak to
+read the date.
+
+```mdx
+import trafficDaily from "../../../data/charts/traffic-daily.sql";
+
+<LineChart
+  data={trafficDaily}
+  x="day"
+  y={["sessions"]}
+  curveType="linear"
+  startEndOnly
+  showLegend={false}
+  valueFormatter={(v) => v.toLocaleString()}
+/>
+```
+
+</Accordion>
+</Accordions>
+
+## When did the margin turn negative?
+
+The bookshop kept 4.6% of its revenue in October 2026. In November, costs
+overtook revenue and the margin reached −0.4%.
+
+<div id="demo-line-step">
+  <LineChart
+    data={profit}
+    x="month"
+    y={{ field: "margin", label: "Margin" }}
+    curveType="step"
+    colors={["emerald"]}
+    minValue={-0.05}
+    maxValue={0.3}
+    showLegend={false}
+    height={240}
+    valueFormatter={(v) => `${(v * 100).toFixed(1)}%`}
+  />
+</div>
+
+Each step represents a monthly result. A scale that starts at zero hides the
+loss. The [combo chart](/docs/component-guide/charts/combo) shows the dollar
+amounts behind it.
+
+<Accordions type="single">
+<Accordion title="Set the curve, range, and precision in MDX">
+
+Use `step`, `step-start`, or `step-end` to control where the line changes level.
+The default `smooth` curve emphasizes the overall trend.
+
+```mdx
+import profit from "../../../data/charts/profit-monthly.sql";
+
+<LineChart
+  data={profit}
+  x="month"
+  y={{ field: "margin", label: "Margin" }}
+  curveType="step"
+  colors={["emerald"]}
+  minValue={-0.05}
+  maxValue={0.3}
+  showLegend={false}
+  height={240}
+  valueFormatter={(v) => `${(v * 100).toFixed(1)}%`}
+/>
+```
+
+</Accordion>
+</Accordions>
+
+## Options
+
+<TypeTable
+  type={{
+    curveType: {
+      description: "How the line joins its points.",
+      type: '"linear" | "smooth" | "step" | "step-start" | "step-end"',
+      default: '"smooth"',
+    },
+    connectNulls: {
+      description: "Draw the line across missing values.",
+      type: "boolean",
+      default: "false",
+    },
+    startEndOnly: {
+      description: "Label only the first and last category.",
+      type: "boolean",
+      default: "false",
+    },
+    autoMinValue: {
+      description: "Start the value axis at the data's minimum, not at zero.",
+      type: "boolean",
+      default: "false",
+    },
+    minValue: {
+      description: "The lowest value of the value axis.",
+      type: "number",
+    },
+    maxValue: {
+      description: "The highest value of the value axis.",
+      type: "number",
+    },
+    legendPosition: {
+      description: "Where the legend sits.",
+      type: '"left" | "center" | "right"',
+      default: '"center"',
+    },
+  }}
+/>

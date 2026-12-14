@@ -1,33 +1,47 @@
 ---
-title: Hello World
-description: Your favourite docs framework.
+title: Start your docs
+description: Give readers a task they can finish on their first visit.
 ---
 
-Hey there! Fumadocs is the docs framework that also works on Tanstack Start!
-
-## Heading
-
-Hello World!
+Replace this page at `content/docs/index.mdx` with a short answer to your
+readers' first question. Put each longer task in its own file beside it. The
+scaffold uses the file path for the URL and the page title for the sidebar.
 
 <Cards>
   <Card
-    title="Learn more about Tanstack Start"
-    href="https://tanstack.com/start"
+    title="Choose a component"
+    description="Find a pattern for a procedure, a comparison, or a troubleshooting guide."
+    href="/docs/component-guide"
   />
-  <Card title="Learn more about Fumadocs" href="https://fumadocs.dev" />
+  <Card
+    title="Read a worked example"
+    description="Find out why a bookshop lost money. Follow the figures back to the monthly accounts."
+    href="/docs/component-guide/bookshop"
+  />
 </Cards>
 
-### CodeBlock
+## Add a page
 
-```ts
-console.log("Hello World");
+Save this example as `content/docs/receipts.mdx`. Open `/docs/receipts` and look
+for “Find a receipt” in the sidebar.
+
+```mdx title="content/docs/receipts.mdx"
+---
+title: Find a receipt
+description: Get a copy of your receipt without placing another order.
+---
+
+Open **Orders**. Select the order number, then choose **Download receipt**.
+
+<Accordions>
+  <Accordion title="What if I bought the book as a guest?">
+    Open your confirmation email and follow the receipt link.
+  </Accordion>
+</Accordions>
 ```
 
-#### Table
+## Make the scaffold your own
 
-| Head                            | Description                         |
-| ------------------------------- | ----------------------------------- |
-| `hello`                         | Hello World                         |
-| very **important**              | Hey                                 |
-| _Surprisingly_                  | Fumadocs                            |
-| very long text that looks weird | hello world hello world hello world |
+Keep your pages outside `content/docs/component-guide/`. When you no longer need
+the examples, remove that folder and replace the links above. Keep any files
+from `content/data/` that your pages import.

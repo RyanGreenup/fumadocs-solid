@@ -1,0 +1,251 @@
+---
+title: Combo chart
+description:
+  Compare dollars with percentages, sessions with sign-ups, and review counts
+  with ratings.
+---
+
+import profit from "../../../data/charts/profit-monthly.sql";
+import trafficMonthly from "../../../data/charts/traffic-monthly.sql";
+import genreRatings from "../../../data/charts/genre-ratings.sql";
+
+## When did the shop start losing money?
+
+November 2026 was the first month that costs exceeded revenue. The shop spent
+\$8,672.32 and took in \$8,635.20. The difference came to just \$37.12.
+
+<div id="demo-combo-profit">
+  <ComboChart
+    data={profit}
+    x="month"
+    layers={[
+      {
+        type: "bar",
+        y: ["revenue", "costs"],
+        colors: ["blue", "slate"],
+        yAxisLabel: "Dollars",
+        valueFormatter: (v) => `$${Math.round(v).toLocaleString()}`,
+      },
+      {
+        type: "line",
+        y: "margin",
+        axis: "right",
+        colors: ["emerald"],
+        yAxisLabel: "Margin",
+        valueFormatter: (v) => `${(v * 100).toFixed(1)}%`,
+      },
+    ]}
+  />
+</div>
+
+Read both bars against the left axis. Read the line against the right axis. The
+margin fell from 4.6% in October to −0.4% in November. The line crosses zero at
+break-even, not where it crosses a bar.
+
+<Accordions type="single">
+<Accordion title="Calculate the margin without duplicating expenses">
+
+Sum sales and expenses separately before you join them by month. A direct join
+between sales and expenses repeats each cost for every sale that month. The
+inner join also omits December 2026 because the shop recorded no expenses for
+that month.
+
+```sql title="content/data/charts/profit-monthly.sql"
+-- database: ../bookshop.sqlite
+WITH revenue AS (
+  SELECT strftime('%Y-%m', sales.sold_on) AS month,
+         sum(sales.quantity * books.price) AS revenue
+  FROM sales JOIN books ON books.id = sales.book_id
+  GROUP BY month
+),
+costs AS (SELECT month, sum(amount) AS costs FROM expenses GROUP BY month)
+SELECT revenue.month,
+       round(revenue.revenue, 2) AS revenue,
+       round(costs.costs, 2) AS costs,
+       round((revenue.revenue - costs.costs) / revenue.revenue, 3) AS margin
+FROM revenue JOIN costs ON costs.month = revenue.month
+ORDER BY revenue.month;
+```
+
+</Accordion>
+<Accordion title="Give dollars and percentages separate axes in MDX">
+
+Both layers use `x="month"`. Use a separate `valueFormatter` for each layer.
+Keep one decimal place for the margin so that a small loss still shows a minus
+sign.
+
+```mdx
+import profit from "../../../data/charts/profit-monthly.sql";
+
+<ComboChart
+  data={profit}
+  x="month"
+  layers={[
+    {
+      type: "bar",
+      y: ["revenue", "costs"],
+      colors: ["blue", "slate"],
+      yAxisLabel: "Dollars",
+      valueFormatter: (v) => `$${Math.round(v).toLocaleString()}`,
+    },
+    {
+      type: "line",
+      y: "margin",
+      axis: "right",
+      colors: ["emerald"],
+      yAxisLabel: "Margin",
+      valueFormatter: (v) => `${(v * 100).toFixed(1)}%`,
+    },
+  ]}
+/>
+```
+
+</Accordion>
+</Accordions>
+
+## Monthly traffic
+
+Did the March launch produce the busiest month? March brought 73,209 sessions
+and 1,705 sign-ups. November beat it on both counts with 90,496 sessions and
+1,975 sign-ups.
+
+<div id="demo-combo-traffic">
+  <ComboChart
+    data={trafficMonthly}
+    x="month"
+    layers={[
+      { type: "bar", y: "signups", colors: ["violet"], yAxisLabel: "Sign-ups" },
+      {
+        type: "area",
+        y: "sessions",
+        axis: "right",
+        colors: ["sky"],
+        yAxisLabel: "Sessions",
+      },
+    ]}
+  />
+</div>
+
+The area shows traffic volume. The bars give sign-ups their own scale. For the
+busiest single day, switch to a
+[daily line chart](/docs/component-guide/charts/line#when-did-traffic-peak).
+
+<Accordions type="single">
+<Accordion title="Combine bars with an area in MDX">
+
+Bars always use the left axis. If any line or area layer chooses the right axis,
+all lines and areas move there together.
+
+```mdx
+import trafficMonthly from "../../../data/charts/traffic-monthly.sql";
+
+<ComboChart
+  data={trafficMonthly}
+  x="month"
+  layers={[
+    { type: "bar", y: "signups", colors: ["violet"], yAxisLabel: "Sign-ups" },
+    {
+      type: "area",
+      y: "sessions",
+      axis: "right",
+      colors: ["sky"],
+      yAxisLabel: "Sessions",
+    },
+  ]}
+/>
+```
+
+</Accordion>
+</Accordions>
+
+## Reviews and ratings
+
+Did the genre with the most reviews earn the highest rating? History led with
+367 reviews. Poetry and Travel tied for the highest average at 3.81 stars.
+
+<div id="demo-combo-ratings">
+  <ComboChart
+    data={genreRatings}
+    x="genre"
+    height={260}
+    layers={[
+      { type: "bar", y: "reviews", colors: ["indigo"] },
+      {
+        type: "line",
+        y: "rating",
+        axis: "right",
+        colors: ["amber"],
+        valueFormatter: (v) => `${v.toFixed(2)} stars`,
+      },
+    ]}
+  />
+</div>
+
+Read the points as separate genres, not a trend over time. Keep two decimal
+places: one decimal rounds both 3.78 and 3.81 to 3.8.
+
+<Accordions type="single">
+<Accordion title="Show counts and averages by genre in MDX">
+
+```mdx
+import genreRatings from "../../../data/charts/genre-ratings.sql";
+
+<ComboChart
+  data={genreRatings}
+  x="genre"
+  height={260}
+  layers={[
+    { type: "bar", y: "reviews", colors: ["indigo"] },
+    {
+      type: "line",
+      y: "rating",
+      axis: "right",
+      colors: ["amber"],
+      valueFormatter: (v) => `${v.toFixed(2)} stars`,
+    },
+  ]}
+/>
+```
+
+</Accordion>
+</Accordions>
+
+## Layer options
+
+Set the axis label, width, and visibility on the first layer of each group. The
+chart uses that layer to configure the shared axis.
+
+<TypeTable
+  type={{
+    type: {
+      description: "Choose bars, a line, or an area for this layer.",
+      type: '"bar" | "line" | "area"',
+      required: true,
+    },
+    y: {
+      description: "The measure field or fields of the layer.",
+      type: "string | string[]",
+      required: true,
+    },
+    color: {
+      description:
+        "Splits the layer's measure into a series per value of this field.",
+      type: "string",
+    },
+    axis: {
+      description:
+        "Choose the axis for line and area layers. Bars use the left axis.",
+      type: '"left" | "right"',
+      default: '"left"',
+    },
+    colors: { description: "Series colors, by position.", type: "string[]" },
+    valueFormatter: {
+      description: "Formats the layer's values on its axis and in the tooltip.",
+      type: "(value: number) => string",
+    },
+    yAxisLabel: {
+      description: "The title of the layer's axis.",
+      type: "string",
+    },
+  }}
+/>

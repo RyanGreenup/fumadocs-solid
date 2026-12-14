@@ -1,0 +1,166 @@
+---
+title: Choose a chart
+description: Match the chart to the comparison your reader needs to make.
+---
+
+import profit from "../../../data/charts/profit-monthly.sql";
+import storeWeekly from "../../../data/charts/store-weekly.sql";
+
+Which store sold the most books? Bars put the totals side by side. Did that
+store lead every month? Lines show each change in the lead. Start with the
+question before you choose a component.
+
+<Cards>
+  <Card
+    title="Bar chart"
+    href="/docs/component-guide/charts/bar"
+    description="Which genre outsold the others? Compare counts from a common baseline."
+  />
+  <Card
+    title="Line chart"
+    href="/docs/component-guide/charts/line"
+    description="When did two stores nearly tie? Follow the gap between their lines."
+  />
+  <Card
+    title="Area chart"
+    href="/docs/component-guide/charts/area"
+    description="Did Social gain sessions or a larger share of traffic? Switch between totals and percentages."
+  />
+  <Card
+    title="Combo chart"
+    href="/docs/component-guide/charts/combo"
+    description="Did higher sales improve the margin? Compare dollars and percentages by month."
+  />
+  <Card
+    title="Donut and pie"
+    href="/docs/component-guide/charts/donut"
+    description="Did desktop users account for most sessions? Show each device as a share of one total."
+  />
+  <Card
+    title="Spark charts"
+    href="/docs/component-guide/charts/spark"
+    description="Did sales fluctuate? Put the trend next to a number in a sentence or table."
+  />
+</Cards>
+
+If readers need exact values, give them a
+[table of the source rows](/docs/component-guide/charts/data).
+
+## Show the comparison that matters
+
+Did the [bookshop](/docs/component-guide/bookshop) cover its costs in November
+2026? The last two bars look almost equal. The line shows the profit margin on
+the right axis.
+
+<Chart
+  type="combo"
+  data={profit}
+  x="month"
+  layers={[
+    {
+      type: "bar",
+      y: ["revenue", "costs"],
+      valueFormatter: (v) => `$${Math.round(v).toLocaleString()}`,
+    },
+    {
+      type: "line",
+      y: "margin",
+      axis: "right",
+      yAxisLabel: "Margin",
+      valueFormatter: (v) => `${(v * 100).toFixed(1)}%`,
+    },
+  ]}
+/>
+
+Costs exceeded revenue by \$37.12. The margin reached −0.4%. Whole percentages
+hide the loss, so the [combo chart](/docs/component-guide/charts/combo) keeps
+one decimal place.
+
+For a short sales update, a sentence can carry the numbers. The online store
+sold 916 copies <SparkLineChart data={storeWeekly.filter((r) => r.store ===
+"Online")} x="week" y="copies" /> over 26 weeks from June to November 2026. The
+sparkline adds the weekly pattern without a second set of axes.
+
+## Map rows to a chart
+
+Pass an array of rows to `data`. Use inline rows, a JSON import, or a
+[SQLite query](/docs/component-guide/charts/data). Charts draw the values you
+supply. Calculate totals before you pass the rows to a chart.
+
+```mdx
+<BarChart
+  data={[
+    { store: "Online", copies: 160 },
+    { store: "Harbour Street", copies: 106 },
+  ]}
+  x="store"
+  y={{ field: "copies", label: "Copies in November 2026" }}
+  height={240}
+  showLegend={false}
+/>
+```
+
+Here `x` names the category and `y` names the measure. For horizontal bars, swap
+the two. To show several series, match the fields to your row structure:
+
+| Row structure                      | Example                     | Chart fields                         |
+| ---------------------------------- | --------------------------- | ------------------------------------ |
+| One row per month and store (tidy) | `month`, `store`, `copies`  | `x="month" y="copies" color="store"` |
+| One row per month (wide)           | `month`, `revenue`, `costs` | `x="month" y={["revenue", "costs"]}` |
+
+## Chart settings
+
+<Accordions type="single">
+<Accordion title="Label an axis and format its values">
+
+Use a field object to add a `label`. Its `valueFormatter` formats the values on
+the axis and in the tooltip.
+
+```mdx
+import profit from "../../../data/charts/profit-monthly.sql";
+
+<LineChart
+  data={profit}
+  x="month"
+  y={{ field: "revenue", label: "Revenue", valueFormatter: (v) => `$${v}` }}
+/>
+```
+
+</Accordion>
+<Accordion title="Choose a chart by type or customize ECharts">
+
+`<Chart>` accepts the same props as the component you choose with `type`. Use
+`"bar"`, `"line"`, `"area"`, `"combo"`, `"donut"`, `"pie"`, `"spark-line"`,
+`"spark-area"`, or `"spark-bar"`.
+
+The scaffold uses `@ryangreenup/echarts` with SolidJS and ECharts 6. For native
+ECharts features, use `optionTransform` to return a new chart configuration. See
+how to add [value labels](/docs/component-guide/charts/bar#value-labels).
+
+</Accordion>
+<Accordion title="Reserve space while the chart loads">
+
+The server reserves space for the chart. After the page loads, the browser loads
+ECharts and draws on a canvas. This keeps the text below the chart in place.
+
+Block charts use `20rem` of height by default. Donut charts use `16rem`. Set
+`height` to a number of pixels, such as `height={240}`, or a CSS length, such as
+`height="15rem"`.
+
+</Accordion>
+<Accordion title="Match the site theme">
+
+Charts follow the light and dark themes. To choose colors for a single chart,
+pass `colors` in series order. Use named shades such as `"blue"` or `"emerald"`,
+or supply hex, RGB, or HSL colors.
+
+| Chart part                  | Token                      |
+| --------------------------- | -------------------------- |
+| Series palette              | `--chart-1` to `--chart-5` |
+| Axis line, grid lines       | `--border`                 |
+| Axis labels and legend text | `--muted-foreground`       |
+| Tooltip background          | `--popover`                |
+| Tooltip text                | `--popover-foreground`     |
+
+</Accordion>
+</Accordions>

@@ -1,0 +1,121 @@
+---
+title: Spark charts
+description:
+  Pair a total with a small chart to show the pattern behind the number.
+---
+
+import storeWeekly from "../../../data/charts/store-weekly.sql";
+import trafficWeekly from "../../../data/charts/traffic-weekly.sql";
+
+export const store = (name) => storeWeekly.filter((r) => r.store === name);
+export const channel = (name) =>
+  trafficWeekly.filter((r) => r.channel === name);
+
+## Did online sales hold steady?
+
+From June 1 through November 29, 2026, the online store sold 916 copies
+<SparkLineChart data={store("Online")} x="week" y="copies" />. Weekly sales
+stayed between 29 and 42 copies.
+
+Harbour Street sold 733 copies <SparkLineChart data={store("Harbour Street")}
+x="week" y="copies" colors={["#8b5cf6"]} />, with a dip to 16 in week 24. Old
+Town sold 245 copies <SparkLineChart data={store("Old Town")} x="week"
+y="copies" colors={["#f59e0b"]} /> and sold just one in week 19.
+
+Spark charts omit axes, legends, and grid lines. Compare the patterns, not the
+heights. For a common scale, use a
+[line chart](/docs/component-guide/charts/line).
+
+<Accordions type="single">
+<Accordion title="Keep a sparkline inside a sentence in MDX">
+
+Use an MDX export to select one store. Keep the chart on the same source line as
+the text. If the component starts a line, MDX gives it a separate block.
+
+```mdx
+import storeWeekly from "../../../data/charts/store-weekly.sql";
+
+export const store = (name) => storeWeekly.filter((r) => r.store === name);
+
+Online sold 916 copies <SparkLineChart data={store("Online")} x="week"
+y="copies" /> in 26 weeks.
+```
+
+</Accordion>
+</Accordions>
+
+## Which channels shared the March spike?
+
+Search, Social, and Email all spiked in the week of March 16. Search reached
+11,219 sessions, Social reached 4,364, and Email reached 1,227. Each row shows
+the same 52 weekly counts in three forms.
+
+| Channel | Line                                                                                   | Area                                                                                   | Bar                                                                                   |
+| ------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Search  | <SparkLineChart data={channel("Search")} x="week" y="sessions" />                      | <SparkAreaChart data={channel("Search")} x="week" y="sessions" />                      | <SparkBarChart data={channel("Search")} x="week" y="sessions" />                      |
+| Social  | <SparkLineChart data={channel("Social")} x="week" y="sessions" colors={["#ec4899"]} /> | <SparkAreaChart data={channel("Social")} x="week" y="sessions" colors={["#ec4899"]} /> | <SparkBarChart data={channel("Social")} x="week" y="sessions" colors={["#ec4899"]} /> |
+| Email   | <SparkLineChart data={channel("Email")} x="week" y="sessions" colors={["#10b981"]} />  | <SparkAreaChart data={channel("Email")} x="week" y="sessions" colors={["#10b981"]} />  | <SparkBarChart data={channel("Email")} x="week" y="sessions" colors={["#10b981"]} />  |
+
+Use a line for direction, an area for volume, or bars for distinct weeks. To
+compare shares across channels, switch to a
+[stacked area chart](/docs/component-guide/charts/area).
+
+<Accordions type="single">
+<Accordion title="Put a spark chart in a table cell">
+
+Use `SparkLineChart`, `SparkAreaChart`, or `SparkBarChart` with the same fields.
+Spark charts accept hex, RGB, or HSL colors.
+
+```mdx
+import trafficWeekly from "../../../data/charts/traffic-weekly.sql";
+
+export const channel = (name) =>
+  trafficWeekly.filter((r) => r.channel === name);
+
+| Channel | Weekly sessions                                                                        |
+| ------- | -------------------------------------------------------------------------------------- |
+| Search  | <SparkLineChart data={channel("Search")} x="week" y="sessions" />                      |
+| Social  | <SparkLineChart data={channel("Social")} x="week" y="sessions" colors={["#ec4899"]} /> |
+| Email   | <SparkLineChart data={channel("Email")} x="week" y="sessions" colors={["#10b981"]} />  |
+```
+
+</Accordion>
+</Accordions>
+
+## Give the trend more room
+
+The same 26 weeks of online sales fit a wider space. Week nine marks the peak at
+42 copies.
+
+<div id="demo-spark-wide">
+  <SparkAreaChart
+    data={store("Online")}
+    x="week"
+    y="copies"
+    class="w-full"
+    height={64}
+  />
+</div>
+
+<Accordions type="single">
+<Accordion title="Change the width and height in MDX">
+
+Spark charts default to `7rem` by `2rem`. Set `class="w-full"` to use the
+available width and `height={64}` to reserve 64 pixels.
+
+```mdx
+import storeWeekly from "../../../data/charts/store-weekly.sql";
+
+export const store = (name) => storeWeekly.filter((r) => r.store === name);
+
+<SparkAreaChart
+  data={store("Online")}
+  x="week"
+  y="copies"
+  class="w-full"
+  height={64}
+/>
+```
+
+</Accordion>
+</Accordions>

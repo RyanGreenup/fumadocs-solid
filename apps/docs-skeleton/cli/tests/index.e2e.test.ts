@@ -98,9 +98,16 @@ describe("cli", () => {
   it.each([
     ["/docs", "index.mdx"],
     ["/docs/", "index.mdx"],
-    ["/docs/test?x=1#installation", "test.mdx"],
-    ["https://example.org/docs/test/", "test.mdx"],
-    ["/docs/%74est", "test.mdx"],
+    ["/docs/component-guide", "component-guide/index.mdx"],
+    [
+      "/docs/component-guide/commands?x=1#installation",
+      "component-guide/commands.mdx",
+    ],
+    [
+      "https://example.org/docs/component-guide/commands/",
+      "component-guide/commands.mdx",
+    ],
+    ["/docs/component-guide/%63ommands", "component-guide/commands.mdx"],
   ])("resolves %s to its absolute source path", (route, file) => {
     const { status, stdout, stderr } = run(["resolve", route]);
     expect({ status, stderr }).toEqual({ status: 0, stderr: "" });
@@ -108,22 +115,23 @@ describe("cli", () => {
   });
 
   it("renders a resolved page with working package tabs offline", async () => {
-    const { stdout, status, stderr } = run(["resolve", "/docs/test"], tmpdir());
+    const { stdout, status, stderr } = run(
+      ["resolve", "/docs/component-guide/commands"],
+      tmpdir(),
+    );
     expect(status, stderr).toBe(0);
     await offline(render(stdout.trimEnd(), tmpdir()), async (page) => {
-      expect(await page.title()).toBe("Test");
-      expect(await page.locator("h1").innerText()).toBe("Test");
+      expect(await page.title()).toBe("Package commands");
+      expect(await page.locator("h1").innerText()).toBe("Package commands");
       expect(
         await page.locator('h2 > a[href="#installation"]').innerText(),
       ).toBe("Installation");
       const command = page.locator('[role="tabpanel"]:visible pre');
-      expect(await command.innerText()).toContain(
-        "npm i fumadocs-core fumadocs-ui",
-      );
+      expect(await command.innerText()).toContain("npm i @mdx-js/mdx");
       await page.getByRole("tab", { name: "pnpm", exact: true }).click();
       await expect
         .poll(() => command.innerText())
-        .toContain("pnpm add fumadocs-core fumadocs-ui");
+        .toContain("pnpm add @mdx-js/mdx");
     });
   }, 30_000);
 
@@ -251,12 +259,12 @@ export function Counter() {
     ["resolve", "/"],
     ["resolve", "/docs/no-such-page"],
     ["resolve", "/docs/%zz"],
-    ["resolve", "/docs%2ftest"],
-    ["resolve", "/docs/%5ctest"],
-    ["resolve", "/docs/../docs/test"],
-    ["resolve", "https://example.org/docs/%2e%2e/docs/test"],
-    ["resolve", "docs/test"],
-    ["resolve", "ftp://example.org/docs/test"],
+    ["resolve", "/docs%2fcomponent-guide"],
+    ["resolve", "/docs/%5ccomponent-guide"],
+    ["resolve", "/docs/../docs/component-guide"],
+    ["resolve", "https://example.org/docs/%2e%2e/docs/component-guide"],
+    ["resolve", "docs/component-guide"],
+    ["resolve", "ftp://example.org/docs/component-guide"],
   ])("rejects invalid arguments %s %s %s without stdout", (...args) => {
     const { status, stdout, stderr } = run(args);
     expect(status).toBe(1);

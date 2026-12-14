@@ -1,0 +1,162 @@
+---
+title: Why did the bookshop lose money?
+description:
+  The shop lost $37.12 in November 2026. The squeeze on profit started a month
+  earlier, while sales still grew.
+---
+
+import monthly from "../../data/charts/profit-monthly.sql";
+
+export const accounts = monthly.map(({ month, revenue, costs }) => ({
+  month,
+  revenue,
+  costs,
+  profit: Math.round((revenue - costs) * 100) / 100,
+}));
+
+export const dollars = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
+
+export const moneyColumn = (key, header) => ({
+  accessorKey: key,
+  header,
+  meta: { filterVariant: "range" },
+  cell: (cell) => dollars.format(cell.getValue()),
+});
+
+<Badge variant="outline">Bookshop case study</Badge>
+<Badge variant="secondary">Sample data · USD</Badge>
+
+The manager wants to know whether to repeat the October campaign. In October,
+the shop spent more on marketing than it gained in extra revenue. In November,
+the shop kept that budget and sold less.
+
+## When did profit turn negative?
+
+The bars show what the shop kept after costs. From June through September, the
+shop earned more than $1,200 each month. In October, it kept just $431.47.
+
+<BarChart
+  data={accounts.slice(-6)}
+  x="month"
+  y={{ field: "profit", label: "Monthly profit" }}
+  height={270}
+  showLegend={false}
+  valueFormatter={(value) => dollars.format(value)}
+/>
+
+[Inspect the monthly accounts](#inspect-the-accounts) or follow the two changes
+below.
+
+## What changed?
+
+<Timeline numbered={false} aria-label="Two changes in profit">
+  <TimelineStep title="Costs outpaced sales" time="October 2026" datetime="2026-10">
+    Revenue rose by $320.99 from September. Costs rose by $1,162.34.
+    The shop gave up $841.35 in monthly profit despite the extra sales.
+
+    <TimelineDetails summary="Which costs rose?">
+      The shop raised its marketing budget from $350 to $1,400. It spent
+      another $112.34 on stock. Rent and staff costs stayed flat.
+
+      The [expense breakdown](/docs/component-guide/charts/bar#what-drove-the-october-increase) shows the
+      same categories across both years.
+    </TimelineDetails>
+
+  </TimelineStep>
+  <TimelineStep title="Sales fell, but the campaign continued" time="November 2026" datetime="2026-11">
+    Revenue fell by $720.90 from October. The shop saved $252.31 on stock.
+    The remaining $468.59 wiped out October's profit cushion.
+
+    <TimelineDetails summary="How does that become a $37.12 loss?">
+      Start with October's $431.47 profit. Subtract the $720.90 drop in
+      revenue and add the $252.31 saving. The result is negative $37.12.
+    </TimelineDetails>
+
+  </TimelineStep>
+</Timeline>
+
+<Callout type="idea" title="Before you renew the campaign">
+  Compare sales at similar stores with and without the promotion. The accounts
+  show what the shop spent. They cannot tell us how many sales the campaign
+  generated.
+</Callout>
+
+## Inspect the accounts
+
+Did the shop lose money in any other month? Open the filter beside Profit. Set
+the maximum to `0`. Only November 2026 remains. Clear the filter and sort by
+Month to compare the two years.
+
+<DataTable
+  data={accounts}
+  columns={[
+    "month",
+    moneyColumn("revenue", "Revenue"),
+    moneyColumn("costs", "Costs"),
+    moneyColumn("profit", "Profit"),
+  ]}
+  initialSorting={[{ id: "profit", desc: false }]}
+  enableGlobalFilter={false}
+  downloadFilename="bookshop-accounts.csv"
+  height={320}
+/>
+
+<Accordions aria-label="Bookshop calculations">
+  <Accordion title="How much revenue covers November's costs?" id="break-even">
+    The sample shop spends 35 cents on stock for each dollar of sales.
+    That leaves 65 cents for rent, staff, and marketing. Those three costs
+    total $5,650 in November.
+
+    Divide $5,650 by 0.65. The shop needs about $8,692.31 in revenue to
+    break even, or $57.11 more than it took in. Another $37.12 in sales
+    alone cannot cover the loss because the shop must also buy stock.
+
+  </Accordion>
+  <Accordion title="Which months count?" id="coverage">
+    The [sample database](/docs/component-guide/charts/data) includes sales
+    through early December 2026. The expense records stop in November.
+    The query joins monthly sales to monthly costs, so it omits December 2026.
+  </Accordion>
+</Accordions>
+
+## Reuse this pattern
+
+Use one measure for the headline and the chart. Keep the recommendation outside
+the expandable sections. Give readers a way to challenge the headline without
+leaving the page.
+
+<Accordions aria-label="Author notes for the report">
+  <Accordion title="Copy the chart and table into another guide" id="report-mdx">
+    This example assumes that the new page sits beside `bookshop.mdx`.
+    Both components read the same rows. The chart shows six months and the
+    table keeps the full history.
+
+    ```mdx
+    import monthly from "../../data/charts/profit-monthly.sql";
+
+    export const rows = monthly.map(({ month, revenue, costs }) => ({
+      month,
+      profit: Math.round((revenue - costs) * 100) / 100,
+    }));
+
+    <BarChart data={rows.slice(-6)} x="month" y="profit" />
+
+    <DataTable
+      data={rows}
+      initialSorting={[{ id: "profit", desc: false }]}
+    />
+    ```
+
+  </Accordion>
+  <Accordion title="Why keep the values numeric?">
+    A dollar sign turns a number into text. Format the value only when you
+    draw the bar or display the cell. That lets the table sort negative values
+    and filter by amount. See [data tables](/docs/component-guide/datatable).
+  </Accordion>
+</Accordions>
+
+If readers need to compare dollars with percentages, use a
+[combo chart](/docs/component-guide/charts/combo) instead.
