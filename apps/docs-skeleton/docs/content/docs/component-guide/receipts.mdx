@@ -63,43 +63,80 @@ Checkout saves the order in a database and sends a receipt request to a queue.
 The mailer takes requests from that queue. Select Mailer in the diagram to find
 the team that handles delivery.
 
-<Diagram
-  title="Bookshop checkout"
-  direction="right"
-  summary="One checkout starts two jobs: save the order and send the receipt."
-  legend={{ blue: "Order", green: "Receipt" }}
->
-  <Client id="customer" label="Customer" />
-  <Boundary label="Bookshop">
-    <Zone label="Orders" tone="blue">
-      <Service id="checkout" label="Checkout" team="Sales">
-        Look for the order number in the checkout log. A payment reference alone
-        does not tell you whether checkout saved the order.
-      </Service>
-      <Database id="orders" label="Order records" team="Sales">
-        An order record confirms the purchase. It says nothing about email
-        delivery.
-      </Database>
-    </Zone>
-    <Zone label="Email" tone="green">
-      <Queue id="queue" label="Receipt queue" team="Messaging">
-        A request can wait here while the mailer handles earlier orders.
-      </Queue>
-      <Worker
-        id="mailer"
-        label="Mailer"
-        team="Messaging"
-        facts={{ "Lookup key": "Order number" }}
+<Tabs items={["Interactive", "Mermaid"]} label="Bookshop checkout">
+  <Tab>
+    <Diagram
+      summary="One checkout starts three jobs: take the payment, save the order, and send the receipt."
+      legend={{ blue: "Order", orange: "Payment", green: "Receipt" }}
+    >
+      <Client id="customer" label="Customer" />
+      <Boundary label="Bookshop">
+        <Gateway id="storefront" label="Storefront" team="Web">
+          The storefront shows the confirmation page as soon as checkout
+          answers. It does not wait for the email.
+        </Gateway>
+        <Zone label="Orders" tone="blue">
+          <Service id="checkout" label="Checkout" team="Sales">
+            Look for the order number in the checkout log. A payment reference
+            alone does not tell you whether checkout saved the order.
+          </Service>
+          <Database id="orders" label="Order records" team="Sales">
+            An order record confirms the purchase. It says nothing about email
+            delivery.
+          </Database>
+        </Zone>
+        <Zone label="Email" tone="green">
+          <Queue id="queue" label="Receipt queue" team="Messaging">
+            A request can wait here while the mailer handles earlier orders.
+          </Queue>
+          <Worker
+            id="mailer"
+            label="Mailer"
+            team="Messaging"
+            facts={{ "Lookup key": "Order number" }}
+          >
+            The Messaging team can trace each attempt. Give them the order
+            number and the time of the last event. Ask whether the email
+            provider accepted the message.
+          </Worker>
+        </Zone>
+      </Boundary>
+      <External
+        id="payments"
+        label="Payment provider"
+        facts={{ "Lookup key": "Payment reference" }}
       >
-        The Messaging team can trace each attempt. Give them the order number
-        and the time of the last event. Ask whether the email provider accepted
-        the message.
-      </Worker>
-    </Zone>
-  </Boundary>
-  <Flow tone="blue" path="customer > checkout > orders" />
-  <Flow tone="green" path="checkout > queue > mailer" />
-</Diagram>
+        The provider knows the charge by its payment reference, not by the order
+        number.
+      </External>
+      <External id="provider" label="Email provider">
+        The provider accepts a message and delivers it later. A timeout here
+        does not prove that delivery failed.
+      </External>
+      <Flow tone="blue" path="customer > storefront > checkout > orders" />
+      <Edge from="checkout" to="payments" tone="orange" label="charge" />
+      <Flow tone="green" path="checkout > queue > mailer > provider" />
+    </Diagram>
+  </Tab>
+  <Tab>
+    <Mermaid
+      chart={`flowchart TD
+  customer([Customer]) --> storefront[Storefront]
+  subgraph bookshop [Bookshop]
+    storefront --> checkout[Checkout]
+    subgraph orders [Orders]
+      checkout --> records[(Order records)]
+    end
+    subgraph email [Email]
+      queue[[Receipt queue]] --> mailer[Mailer]
+    end
+    checkout --> queue
+  end
+  checkout -- charge --> payments[Payment provider]
+  mailer --> provider[Email provider]`}
+    />
+  </Tab>
+</Tabs>
 
 ## Read the last event
 

@@ -68,6 +68,7 @@ catalog:
   "@tanstack/virtual-core": 3.19.11
   cn: ^0.5.2
   fuse.js: ^7.5.0
+  mermaid: ^12.4.1
 catalogs:
   # Solid 2.0 and the packages that track it release in lockstep.
   solid2:
