@@ -51,12 +51,15 @@ type AsciinemaPlayerProps = Options & {
 
 /**
  * Plays an asciinema terminal recording. The player is created in the
- * browser once the element is in the document, created again when `src` or
- * an option changes, and disposed when the component unmounts.
+ * browser once the element is in the document, created again when `src`, an
+ * option or the colour scheme changes, and disposed when the component
+ * unmounts.
  */
 function AsciinemaPlayer(props: AsciinemaPlayerProps): JSX.Element {
   const [host, setHost] = createSignal<HTMLDivElement>();
   const [connected, setConnected] = createSignal(false);
+  // Changes whenever anything that can pick the light or dark palette does
+  const [scheme, setScheme] = createSignal("");
 
   // The player measures its text when it is created, which needs the element
   // in the document. Refs are set before insertion, so wait a frame.
@@ -64,8 +67,31 @@ function AsciinemaPlayer(props: AsciinemaPlayerProps): JSX.Element {
     const frame = requestAnimationFrame(() => {
       setConnected(true);
     });
+    // The player reads its colours once, so follow the colour scheme: the
+    // root `data-color-scheme` attribute, a root `dark` class, and the
+    // device preference that `data-color-scheme="system"` defers to
+    const root = document.documentElement;
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    const readScheme = (): void => {
+      setScheme(
+        [
+          root.dataset["colorScheme"] ?? "",
+          root.classList.contains("dark") ? "dark" : "",
+          media.matches ? "prefers-dark" : "",
+        ].join(" "),
+      );
+    };
+    readScheme();
+    const observer = new MutationObserver(readScheme);
+    observer.observe(root, {
+      attributeFilter: ["class", "data-color-scheme"],
+      attributes: true,
+    });
+    media.addEventListener("change", readScheme);
     return () => {
       cancelAnimationFrame(frame);
+      observer.disconnect();
+      media.removeEventListener("change", readScheme);
     };
   });
 
@@ -80,7 +106,7 @@ function AsciinemaPlayer(props: AsciinemaPlayerProps): JSX.Element {
       }
       const element = host();
       return connected() && element !== undefined
-        ? { element, options, src: props.src }
+        ? { element, scheme: scheme(), options, src: props.src }
         : undefined;
     },
     (next) => {

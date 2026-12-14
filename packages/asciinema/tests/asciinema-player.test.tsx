@@ -1,9 +1,10 @@
 import { cleanup, render } from "@solidjs/testing-library";
 import { createSignal } from "solid-js";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { Player } from "../src";
 
+import styles from "../css/asciinema.css?inline";
 import { AsciinemaPlayer, DEFAULT_THEME } from "../src";
 
 vi.setConfig({ testTimeout: 5000 });
@@ -19,7 +20,21 @@ const RECORDING = [
 const playerElement = (): HTMLElement | null =>
   document.querySelector<HTMLElement>(".ap-player");
 
+/** A CSS variable as the player element resolves it, or "" with no player. */
+const playerVariable = (name: string): string => {
+  const element = playerElement();
+  return element === null
+    ? ""
+    : getComputedStyle(element).getPropertyValue(name).trim();
+};
+
 describe("asciinema player", () => {
+  beforeAll(() => {
+    const style = document.createElement("style");
+    style.textContent = styles;
+    document.head.append(style);
+  });
+
   afterEach(() => {
     cleanup();
   });
@@ -85,6 +100,52 @@ describe("asciinema player", () => {
     await vi.waitFor(() => {
       expect(document.querySelectorAll(".ap-player")).toHaveLength(1);
     });
+  });
+
+  it("uses the dark palette under data-color-scheme dark", async () => {
+    const onReady = vi.fn<(player: Player) => void>();
+    render(() => (
+      <AsciinemaPlayer src={{ data: RECORDING }} onReady={onReady} />
+    ));
+
+    await vi.waitFor(() => {
+      expect(onReady).toHaveBeenCalledOnce();
+    });
+
+    document.documentElement.dataset["colorScheme"] = "dark";
+
+    try {
+      await vi.waitFor(() => {
+        expect(onReady).toHaveBeenCalledTimes(2);
+      });
+      // The player reads its colours from these variables when it is created
+      await vi.waitFor(() => {
+        expect(playerVariable("--term-color-background")).toBe("#0a0a0a");
+      });
+    } finally {
+      delete document.documentElement.dataset["colorScheme"];
+    }
+  });
+
+  it("creates the player again when the dark class changes", async () => {
+    const onReady = vi.fn<(player: Player) => void>();
+    render(() => (
+      <AsciinemaPlayer src={{ data: RECORDING }} onReady={onReady} />
+    ));
+
+    await vi.waitFor(() => {
+      expect(onReady).toHaveBeenCalledOnce();
+    });
+
+    document.documentElement.classList.add("dark");
+
+    try {
+      await vi.waitFor(() => {
+        expect(onReady).toHaveBeenCalledTimes(2);
+      });
+    } finally {
+      document.documentElement.classList.remove("dark");
+    }
   });
 
   it("disposes the player when it unmounts", async () => {
