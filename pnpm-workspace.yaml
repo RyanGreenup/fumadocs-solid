@@ -55,6 +55,7 @@ catalog:
   dependency-cruiser: ^18.9.1
   "@ui-sdk/core": 0.1.0-beta.25
   "@ui-sdk/solid": 0.1.0-beta.25
+  elkjs: ^0.12.2
 catalogs:
   # Solid 2.0 and the packages that track it release in lockstep.
   solid2:

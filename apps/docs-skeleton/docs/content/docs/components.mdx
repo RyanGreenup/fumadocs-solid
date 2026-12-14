@@ -150,3 +150,27 @@ import { GraphView } from "../../src/components/graph-view";
     }}
   />
 </div>
+
+## Diagram
+
+<div id="demo-diagram">
+  <Diagram title="shop-prod" summary="Orders flow from the storefront to the database." legend={{ blue: "Compute", green: "Data" }}>
+    <Client id="users" label="Customers" />
+
+<Boundary kind="VPC" label="main">
+  <Zone label="Private subnet" tone="blue">
+    <Service id="api" label="api" detail="3 replicas" team="Checkout">
+      Handles the storefront API and writes **orders**.
+    </Service>
+    <Worker id="mailer" label="mailer" detail="sends receipts" />
+  </Zone>
+  <Zone label="Data subnet" tone="green">
+    <Database id="orders" label="orders" cost="$890/mo" />
+    <Queue id="events" label="events" />
+  </Zone>
+</Boundary>
+
+    <Flow tone="blue" path="users > api > events > mailer" />
+    <Edge from="api" to="orders" label="sql" />
+  </Diagram>
+</div>

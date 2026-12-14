@@ -2,7 +2,37 @@
 @import "tailwindcss";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
+@import "@ryangreenup/diagram/css/diagram.css";
 
 html {
   scrollbar-gutter: stable;
+}
+
+/* The diagram follows the site's colour scheme, not only the device's. */
+.fd-diagram {
+  --dg-bg: var(--color-fd-card);
+  --dg-surface: var(--color-fd-background);
+  --dg-ink: var(--color-fd-foreground);
+  --dg-muted: var(--color-fd-muted-foreground);
+  --dg-line: var(--color-fd-border);
+  --dg-blue: #2a55c9;
+  --dg-green: #16856b;
+  --dg-orange: #c2620a;
+  --dg-violet: #6d4bc4;
+  --dg-red: #c0392b;
+  --dg-grey: #6b7785;
+
+  @variant dark {
+    --dg-blue: #7fa2ff;
+    --dg-green: #4cc2a4;
+    --dg-orange: #f0a050;
+    --dg-violet: #b09cf5;
+    --dg-red: #f08070;
+    --dg-grey: #94a0af;
+  }
+}
+
+/* Tailwind's preflight zeroes the margin a modal dialog centres itself with. */
+.fd-diagram dialog.dg-sheet {
+  margin: auto;
 }
