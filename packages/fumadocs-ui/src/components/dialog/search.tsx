@@ -328,11 +328,24 @@ export function SearchDialogContent({
 }: Omit<ComponentProps<typeof DialogContent>, "children"> & {
   children?: ReactNode;
 }) {
-  const { search, onSearchChange, isLoading } = useSearch();
+  const { search, onSearchChange, isLoading, onOpenChange } = useSearch();
 
   return (
     <DialogContent
       {...props}
+      // Command spends the first Escape clearing the query; search closes on the first one
+      onKeyDownCapture={(e) => {
+        props.onKeyDownCapture?.(e);
+        if (
+          e.key !== "Escape" ||
+          e.defaultPrevented ||
+          e.nativeEvent.isComposing
+        )
+          return;
+        e.preventDefault();
+        e.stopPropagation();
+        onOpenChange(false);
+      }}
       className={cn(
         "fixed m-0 p-0 left-1/2 top-4 md:top-[max(--spacing(4),calc(50%-250px))] z-50 w-[calc(100%-1rem)] max-w-screen-sm -translate-x-1/2 rounded-xl border bg-fd-popover text-fd-popover-foreground shadow-2xl overflow-hidden data-closed:animate-fd-dialog-out data-open:animate-fd-dialog-in focus-visible:outline-hidden",
         className,
