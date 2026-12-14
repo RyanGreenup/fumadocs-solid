@@ -21,6 +21,11 @@ export default defineConfig({
     // please see https://tanstack.com/start/latest/docs/framework/react/guide/hosting#nitro for guides on hosting
     nitro({
       preset: "vercel",
+      // Nitro's wasm support adds the "unwasm" export condition, which makes
+      // `shiki/wasm` resolve to the raw onig.wasm. Rolldown then fails to
+      // resolve that binary's "env" import. Without it, shiki uses its
+      // inlined JS build of the same engine.
+      wasm: false,
     }),
   ],
   resolve: {
