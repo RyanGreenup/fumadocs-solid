@@ -130,6 +130,53 @@ import cpuAfter from "../data/cpu-after.folded?raw";
   />
 </div>
 
+## Carousel
+
+Put each slide in a `<Slide>`. A slide holds any Markdown, and `caption` adds
+text under it.
+
+<div id="demo-carousel">
+  <Carousel label="Getting started">
+    <Slide caption="Install the package">
+      ![Step 1, install](/carousel/step-1.svg)
+    </Slide>
+    <Slide caption="Configure the site">
+      ![Step 2, configure](/carousel/step-2.svg)
+    </Slide>
+    <Slide caption="Publish the docs">
+      ![Step 3, publish](/carousel/step-3.svg)
+    </Slide>
+  </Carousel>
+</div>
+
+`perView` shows several slides at once on wide screens, and `loop` goes round.
+
+<div id="demo-carousel-cards">
+  <Carousel label="Features" perView={2} loop>
+    <Slide>
+      ### Fast
+
+      Pages are prerendered and hydrate on demand.
+    </Slide>
+    <Slide>
+      ### Searchable
+
+      Every heading and paragraph is in the search index.
+    </Slide>
+    <Slide>
+      ### Accessible
+
+      Keyboard, screen reader and right to left support come from ui-sdk.
+    </Slide>
+    <Slide>
+      ### Themed
+
+      Slides follow the light and dark color schemes.
+    </Slide>
+
+  </Carousel>
+</div>
+
 ## Graph View
 
 <div id="demo-graph">
