@@ -1,11 +1,12 @@
-import { Airplay, Moon, Sun } from "@lucide/solid";
 import type { ComponentProps } from "@solidjs/web";
+
+import { Airplay, Moon, Sun } from "@lucide/solid";
 import { Button } from "@ui-sdk/solid/button";
-import { cva } from "class-variance-authority";
 import { createSignal, For, omit, onSettled, Show } from "solid-js";
 
 import { setColorScheme, useTheme } from "@/provider/color-scheme";
 import { cn } from "@/utils/cn";
+import { cva } from "@/utils/cva";
 import { t } from "@/utils/t";
 
 const itemVariants = cva("size-6.5 p-1.5 text-fd-muted-foreground", {
@@ -46,21 +47,31 @@ export function ThemeSwitch(props: ThemeSwitchProps) {
         <Button
           class={container()}
           aria-label={t("Toggle Theme", { note: "aria-label" })}
-          onClick={() => setColorScheme(theme.resolvedTheme === "light" ? "dark" : "light")}
+          onClick={() =>
+            setColorScheme(theme.resolvedTheme === "light" ? "dark" : "light")
+          }
           data-theme-toggle=""
         >
           <Sun
             fill="currentColor"
-            class={itemVariants({ active: mounted() && theme.resolvedTheme === "light" })}
+            class={itemVariants({
+              active: mounted() && theme.resolvedTheme === "light",
+            })}
           />
           <Moon
             fill="currentColor"
-            class={itemVariants({ active: mounted() && theme.resolvedTheme === "dark" })}
+            class={itemVariants({
+              active: mounted() && theme.resolvedTheme === "dark",
+            })}
           />
         </Button>
       }
     >
-      <div {...omit(props, "mode", "children")} class={container()} data-theme-toggle="">
+      <div
+        {...omit(props, "mode", "children")}
+        class={container()}
+        data-theme-toggle=""
+      >
         <For each={themes}>
           {([key, Icon, label]) => (
             <Button

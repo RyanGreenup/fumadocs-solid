@@ -20,6 +20,7 @@ import {
   createContext,
   createEffect,
   createMemo,
+  createSignal,
   dynamicComponent,
   For,
   omit,
@@ -323,8 +324,11 @@ export function SearchDialogContent(
     onKeyDownCapture?: (event: KeyboardEvent) => void;
   },
 ) {
+  const [returnFocus, setReturnFocus] = createSignal<HTMLElement | "none">("none");
   return (
     <DialogContent
+      // opened by the hotkey from <body>, close without moving focus onto the page
+      finalFocus={returnFocus()}
       {...omit(props, "children", "onKeyDownCapture")}
       class={(state) =>
         cn(
@@ -334,7 +338,7 @@ export function SearchDialogContent(
       }
     >
       <DialogTitle class="sr-only">{t("Search")}</DialogTitle>
-      <SearchCommand onKeyDownCapture={props.onKeyDownCapture}>{props.children}</SearchCommand>
+      <SearchCommand onKeyDownCapture={props.onKeyDownCapture} onEnter={setReturnFocus}>{props.children}</SearchCommand>
     </DialogContent>
   );
 }
@@ -342,6 +346,7 @@ export function SearchDialogContent(
 function SearchCommand(props: {
   children?: JSX.Element;
   onKeyDownCapture?: (event: KeyboardEvent) => void;
+  onEnter: (from: HTMLElement | "none") => void;
 }) {
   let element!: HTMLDivElement;
   const search = useSearch();
@@ -353,9 +358,19 @@ function SearchCommand(props: {
     event.stopPropagation();
     search.onOpenChange(false);
   }
+  function onFocusIn(event: FocusEvent) {
+    const from = event.relatedTarget;
+    // ignore moves within the dialog, including off the dialog element itself
+    if (from instanceof Node && element.parentElement?.contains(from)) return;
+    props.onEnter(from instanceof HTMLElement ? from : "none");
+  }
   onSettled(() => {
     element.addEventListener("keydown", onKeyDown, true);
-    return () => element.removeEventListener("keydown", onKeyDown, true);
+    element.addEventListener("focusin", onFocusIn);
+    return () => {
+      element.removeEventListener("keydown", onKeyDown, true);
+      element.removeEventListener("focusin", onFocusIn);
+    };
   });
 
   return (

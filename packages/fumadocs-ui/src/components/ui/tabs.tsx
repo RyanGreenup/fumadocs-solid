@@ -1,4 +1,5 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
+
 import {
   createTabsController,
   Tabs as Root,
@@ -23,7 +24,10 @@ import { getHash } from "@/utils/urls";
 type ChangeListener = (value: string) => void;
 const listeners = new Map<string, Set<ChangeListener>>();
 
-export interface TabsProps extends Omit<ComponentProps<typeof Root>, "onValueChange" | "children"> {
+export interface TabsProps extends Omit<
+  ComponentProps<typeof Root>,
+  "onValueChange" | "children"
+> {
   children?: JSX.Element;
   /** Share the selected value with other tab lists in this group. */
   groupId?: string;
@@ -57,7 +61,9 @@ export function TabsTrigger(props: TriggerProps) {
 
 export function Tabs(props: TabsProps) {
   let root: HTMLDivElement;
-  const controller = createMemo(() => props.controller ?? createTabsController());
+  const controller = createMemo(
+    () => props.controller ?? createTabsController(),
+  );
   const triggers = new Set<TriggerProps>();
   const panels = new Map<PanelProps, HTMLElement | undefined>();
   const context = { triggers, panels };
@@ -169,7 +175,16 @@ export function Tabs(props: TabsProps) {
 
   return (
     <Root
-      {...omit(props, "groupId", "persist", "updateAnchor", "children", "onValueChange")}
+      // fumadocs' tabs move focus with the arrow keys and select on Enter or Space
+      activation="manual"
+      {...omit(
+        props,
+        "groupId",
+        "persist",
+        "updateAnchor",
+        "children",
+        "onValueChange",
+      )}
       ref={mergeRefs<HTMLDivElement>(props.ref, (el) => {
         root = el;
       })}

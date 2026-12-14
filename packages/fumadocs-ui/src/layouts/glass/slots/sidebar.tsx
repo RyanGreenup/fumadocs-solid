@@ -1,6 +1,16 @@
 import type * as PageTree from "fumadocs-core/page-tree";
 
 import {
+  ChevronDown,
+  ChevronsUpDown,
+  LanguagesIcon,
+  MessageCircleIcon,
+  SidebarIcon,
+  XIcon,
+} from "@lucide/solid";
+import { dynamic, type ComponentProps, type JSX } from "@solidjs/web";
+import { Button } from "@ui-sdk/solid/button";
+import {
   createDrawerController,
   Drawer,
   DrawerBackdrop,
@@ -15,18 +25,6 @@ import {
   ScrollAreaThumb,
   ScrollAreaViewport,
 } from "@ui-sdk/solid/scroll-area";
-import { cva } from "class-variance-authority";
-import { Link, usePathname } from "@/framework";
-import {
-  ChevronDown,
-  ChevronsUpDown,
-  LanguagesIcon,
-  MessageCircleIcon,
-  SidebarIcon,
-  XIcon,
-} from "@lucide/solid";
-import { dynamic, type ComponentProps, type JSX } from "@solidjs/web";
-import { Button } from "@ui-sdk/solid/button";
 import {
   createContext,
   createMemo,
@@ -40,10 +38,20 @@ import {
 } from "solid-js";
 
 import { buttonVariants } from "@/components/ui/button";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { useTreeContext, useTreePath } from "@/contexts/tree";
-import { type IconItemType, isLinkItemActive, type LinkItemType } from "@/layouts/shared";
+import { Link, usePathname } from "@/framework";
+import {
+  type IconItemType,
+  isLinkItemActive,
+  type LinkItemType,
+} from "@/layouts/shared";
 import { cn } from "@/utils/cn";
+import { cva } from "@/utils/cva";
 import { useHotKey } from "@/utils/hotkey";
 import { t } from "@/utils/t";
 
@@ -58,7 +66,8 @@ const itemTriggerVariants = cva(
     variants: {
       active: {
         true: "bg-fd-primary/10 text-fd-primary",
-        false: "text-fd-muted-foreground hover:bg-fd-accent hover:text-fd-accent-foreground",
+        false:
+          "text-fd-muted-foreground hover:bg-fd-accent hover:text-fd-accent-foreground",
       },
     },
   },
@@ -92,7 +101,8 @@ export function SidebarProvider(props: SidebarProviderProps) {
 
   useHotKey(
     (e) => {
-      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key !== "b") return;
+      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key !== "b")
+        return;
       e.preventDefault();
       sidebar.setCollapsed(!sidebar.collapsed);
     },
@@ -113,7 +123,9 @@ function collapseWithFocus(update: () => void) {
   update();
   flush();
   if (active && (!active.isConnected || active.matches("[inert] *")))
-    document.querySelector<HTMLElement>('[aria-controls="nd-sidebar"]:not([inert] *)')?.focus();
+    document
+      .querySelector<HTMLElement>('[aria-controls="nd-sidebar"]:not([inert] *)')
+      ?.focus();
 }
 
 export function useSidebar() {
@@ -146,7 +158,10 @@ export function SidebarDrawer(props: SidebarDrawerProps) {
             <div class="flex items-center gap-1.5 ps-2.5">
               <DrawerTitle
                 render={(attrs) => (
-                  <Title {...attrs} class="flex items-center font-semibold gap-2 flex-1" />
+                  <Title
+                    {...attrs}
+                    class="flex items-center font-semibold gap-2 flex-1"
+                  />
                 )}
               />
               {layout.props.aiChat && (
@@ -156,7 +171,9 @@ export function SidebarDrawer(props: SidebarDrawerProps) {
                     "rounded-full h-8 gap-1.5",
                   )}
                   onClick={() => {
-                    layout.props.aiChat?.onOpenChange(!layout.props.aiChat.open);
+                    layout.props.aiChat?.onOpenChange(
+                      !layout.props.aiChat.open,
+                    );
                     slots.sidebar.drawerController.close();
                   }}
                 >
@@ -175,7 +192,10 @@ export function SidebarDrawer(props: SidebarDrawerProps) {
               </DrawerClose>
             </div>
             {slots.languageSelect && (
-              <slots.languageSelect.root variant="secondary" class="px-2.5 gap-2 rounded-lg">
+              <slots.languageSelect.root
+                variant="secondary"
+                class="px-2.5 gap-2 rounded-lg"
+              >
                 <LanguagesIcon class="size-4 text-fd-muted-foreground shrink-0" />
                 <slots.languageSelect.text />
                 <ChevronsUpDown class="ms-auto size-3.5 text-fd-muted-foreground shrink-0" />
@@ -310,7 +330,9 @@ function SidebarLinkItem(props: { item: Exclude<LinkItemType, IconItemType> }) {
               icon={item.icon}
               shouldOpen
             >
-              <For each={item.items}>{(child) => <SidebarLinkItem item={child} />}</For>
+              <For each={item.items}>
+                {(child) => <SidebarLinkItem item={child} />}
+              </For>
             </SidebarGroup>
           );
         }
@@ -351,7 +373,9 @@ function renderNode(node: PageTree.Node): JSX.Element {
         title={node.name as JSX.Element}
         icon={node.icon as JSX.Element}
         collapsible={node.collapsible}
-        shouldOpen={(node.defaultOpen ?? true) || isNodeInPath(node, useTreePath())}
+        shouldOpen={
+          (node.defaultOpen ?? true) || isNodeInPath(node, useTreePath())
+        }
       >
         <For each={node.children}>{renderNode}</For>
       </SidebarGroup>
@@ -411,7 +435,8 @@ function SidebarGroup(props: {
         aria-current={props.active ? "page" : undefined}
         class={cn(
           "inline-flex items-center gap-2 [&_svg]:size-4",
-          props.collapsible === false && "px-2.5 py-1.5 font-medium mt-4 first:mt-0",
+          props.collapsible === false &&
+            "px-2.5 py-1.5 font-medium mt-4 first:mt-0",
           props.active
             ? "text-fd-primary"
             : "hover:underline hover:decoration-fd-muted-foreground hover:underline-offset-4 hover:decoration-dashed hover:text-fd-accent-foreground",
@@ -467,12 +492,17 @@ function SidebarGroup(props: {
             <Chevron />
           </CollapsibleTrigger>
         )}
-        <CollapsibleContent class="flex flex-col">{props.children}</CollapsibleContent>
+        <CollapsibleContent class="flex flex-col">
+          {props.children}
+        </CollapsibleContent>
       </Collapsible>
     </Show>
   );
 }
 
 function isNodeInPath(node: PageTree.Node, path: PageTree.Node[]) {
-  return path.some((other) => other === node || (node.$id !== undefined && other.$id === node.$id));
+  return path.some(
+    (other) =>
+      other === node || (node.$id !== undefined && other.$id === node.$id),
+  );
 }

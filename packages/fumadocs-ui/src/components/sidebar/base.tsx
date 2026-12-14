@@ -1,7 +1,17 @@
-import { ChevronDown, ExternalLink } from "@lucide/solid";
 import type { ComponentProps, JSX } from "@solidjs/web";
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible";
-import { Drawer, DrawerBackdrop, DrawerContent, DrawerTitle } from "@ui-sdk/solid/drawer";
+
+import { ChevronDown, ExternalLink } from "@lucide/solid";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@ui-sdk/solid/collapsible";
+import {
+  Drawer,
+  DrawerBackdrop,
+  DrawerContent,
+  DrawerTitle,
+} from "@ui-sdk/solid/drawer";
 import {
   ScrollArea,
   ScrollAreaContent,
@@ -76,7 +86,8 @@ export function SidebarProvider(props: SidebarProviderProps) {
 
   useHotKey(
     (e) => {
-      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key !== "b") return;
+      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key !== "b")
+        return;
       e.preventDefault();
       setCollapsed((prev) => !prev);
     },
@@ -136,7 +147,9 @@ interface SidebarContentState {
   onPointerLeave: (event: PointerEvent) => void;
 }
 
-export function SidebarContent(props: { children: (state: SidebarContentState) => JSX.Element }) {
+export function SidebarContent(props: {
+  children: (state: SidebarContentState) => JSX.Element;
+}) {
   const sidebar = useSidebar();
   const [hover, setHover] = createSignal(false);
   let element: HTMLElement;
@@ -151,7 +164,11 @@ export function SidebarContent(props: { children: (state: SidebarContentState) =
   );
 
   function shouldIgnoreHover(e: PointerEvent): boolean {
-    return !sidebar.collapsed || e.pointerType === "touch" || element.getAnimations().length > 0;
+    return (
+      !sidebar.collapsed ||
+      e.pointerType === "touch" ||
+      element.getAnimations().length > 0
+    );
   }
 
   const state: SidebarContentState = {
@@ -175,7 +192,9 @@ export function SidebarContent(props: { children: (state: SidebarContentState) =
       // Delay closing near the edge of the viewport.
       timer = window.setTimeout(
         () => setHover(false),
-        Math.min(e.clientX, document.body.clientWidth - e.clientX) > 100 ? 0 : 500,
+        Math.min(e.clientX, document.body.clientWidth - e.clientX) > 100
+          ? 0
+          : 500,
       );
     },
   };
@@ -195,7 +214,9 @@ export function SidebarDrawer(props: { children?: JSX.Element }) {
   );
 }
 
-export function SidebarDrawerOverlay(props: ComponentProps<typeof DrawerBackdrop>) {
+export function SidebarDrawerOverlay(
+  props: ComponentProps<typeof DrawerBackdrop>,
+) {
   return <DrawerBackdrop {...props} />;
 }
 
@@ -205,8 +226,14 @@ export function SidebarDrawerContent(
   },
 ) {
   return (
-    <DrawerContent id="nd-sidebar-mobile" {...omit(props, "children")}>
-      <DrawerTitle class="sr-only">{t("Sidebar", { note: "aria-label" })}</DrawerTitle>
+    <DrawerContent
+      id="nd-sidebar-mobile"
+      initialFocus='#nd-sidebar-mobile [aria-controls="nd-sidebar-mobile"]'
+      {...omit(props, "children")}
+    >
+      <DrawerTitle class="sr-only">
+        {t("Sidebar", { note: "aria-label" })}
+      </DrawerTitle>
       {props.children}
     </DrawerContent>
   );
@@ -218,7 +245,10 @@ export function SidebarViewport(props: ComponentProps<typeof ScrollArea>) {
       type="hover"
       {...omit(props, "class", "children")}
       class={(state) =>
-        cn("min-h-0 flex-1", typeof props.class === "function" ? props.class(state) : props.class)
+        cn(
+          "min-h-0 flex-1",
+          typeof props.class === "function" ? props.class(state) : props.class,
+        )
       }
     >
       {(state) => (
@@ -305,7 +335,9 @@ export function SidebarFolder(
       (props.defaultOpen ?? sidebar.defaultOpenLevel >= depth),
   );
   // Opening a new branch should not collapse the previous one.
-  const [open, setOpen] = createSignal<boolean>((prev) => defaultOpen() || !!prev);
+  const [open, setOpen] = createSignal<boolean>(
+    (prev) => defaultOpen() || !!prev,
+  );
   const context = {
     get open() {
       return open();
@@ -335,7 +367,10 @@ function FolderChevron() {
   return (
     <ChevronDown
       data-icon
-      class={cn("ms-auto transition-transform", !folder.open && "-rotate-90 rtl:rotate-90")}
+      class={cn(
+        "ms-auto transition-transform",
+        !folder.open && "-rotate-90 rtl:rotate-90",
+      )}
     />
   );
 }
@@ -361,8 +396,12 @@ export function SidebarFolderTrigger(
       fallback={
         <div
           {...(omit(rest, "render", "class", "style") as ComponentProps<"div">)}
-          class={typeof props.class === "function" ? props.class(state) : props.class}
-          style={typeof props.style === "function" ? props.style(state) : props.style}
+          class={
+            typeof props.class === "function" ? props.class(state) : props.class
+          }
+          style={
+            typeof props.style === "function" ? props.style(state) : props.style
+          }
         >
           {props.children}
         </div>
@@ -469,7 +508,9 @@ export function SidebarCollapseTrigger(props: ComponentProps<"button">) {
           // Hand focus to the visible trigger if this one became hidden.
           if (button.matches("[inert] *"))
             document
-              .querySelector<HTMLElement>('[aria-controls="nd-sidebar"]:not([inert] *)')
+              .querySelector<HTMLElement>(
+                '[aria-controls="nd-sidebar"]:not([inert] *)',
+              )
               ?.focus();
         });
       }}
@@ -478,7 +519,10 @@ export function SidebarCollapseTrigger(props: ComponentProps<"button">) {
   );
 }
 
-export function useAutoScroll(active: Accessor<boolean>, ref: Accessor<HTMLElement | null>) {
+export function useAutoScroll(
+  active: Accessor<boolean>,
+  ref: Accessor<HTMLElement | null>,
+) {
   const sidebar = useSidebar();
   createEffect(
     createMemo(() => active() && sidebar.mode),
@@ -487,7 +531,9 @@ export function useAutoScroll(active: Accessor<boolean>, ref: Accessor<HTMLEleme
       const element = ref();
       if (!element) return;
       scrollIntoView(element, {
-        boundary: document.getElementById(mode === "drawer" ? "nd-sidebar-mobile" : "nd-sidebar"),
+        boundary: document.getElementById(
+          mode === "drawer" ? "nd-sidebar-mobile" : "nd-sidebar",
+        ),
         scrollMode: "if-needed",
       });
     },

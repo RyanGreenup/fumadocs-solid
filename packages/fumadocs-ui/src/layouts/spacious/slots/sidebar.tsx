@@ -1,7 +1,12 @@
+import {
+  CheckIcon,
+  ChevronsUpDownIcon,
+  LanguagesIcon,
+  MessageCircleIcon,
+  SidebarIcon,
+} from "@lucide/solid";
 import { dynamic, type ComponentProps } from "@solidjs/web";
 import { Button } from "@ui-sdk/solid/button";
-import { createMemo, For, omit, onSettled, Show } from "solid-js";
-
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/solid/menu";
 import {
   ScrollArea,
@@ -10,28 +15,25 @@ import {
   ScrollAreaThumb,
   ScrollAreaViewport,
 } from "@ui-sdk/solid/scroll-area";
-import { cva } from "class-variance-authority";
-import { Link, usePathname } from "@/framework";
-import {
-  CheckIcon,
-  ChevronsUpDownIcon,
-  LanguagesIcon,
-  MessageCircleIcon,
-  SidebarIcon,
-} from "@lucide/solid";
+import { createMemo, For, omit, onSettled, Show } from "solid-js";
 
 import * as Base from "@/components/sidebar/base";
 import { createLinkItemRenderer } from "@/components/sidebar/link-item";
 import { createPageTreeRenderer } from "@/components/sidebar/page-tree";
 import { buttonVariants } from "@/components/ui/button";
 import { useTabsGroups, useTreePath } from "@/contexts/tree";
+import { Link, usePathname } from "@/framework";
 import { isLayoutTabActive, type LayoutTab, LinkItem } from "@/layouts/shared";
 import { cn } from "@/utils/cn";
+import { cva } from "@/utils/cva";
 import { t } from "@/utils/t";
 
 import { useSpaciousLayout } from "..";
 
-export type SidebarProviderProps = Omit<Base.SidebarProviderProps, "collapsible">;
+export type SidebarProviderProps = Omit<
+  Base.SidebarProviderProps,
+  "collapsible"
+>;
 export type SidebarProps = ComponentProps<"aside">;
 
 const itemVariants = cva(
@@ -189,7 +191,10 @@ function TabsMenus() {
         <For each={groups()}>
           {(group, i) =>
             i() >= start() && (
-              <TabsMenu options={group.options} class={i() > start() ? "border-t" : undefined} />
+              <TabsMenu
+                options={group.options}
+                class={i() > start() ? "border-t" : undefined}
+              />
             )
           }
         </For>
@@ -202,7 +207,9 @@ function TabsMenu(props: { options: LayoutTab[]; class?: string }) {
   const pathname = usePathname();
   const selected = createMemo(() => {
     const path = useTreePath();
-    return props.options.findLast((tab) => isLayoutTabActive(tab, path, pathname()));
+    return props.options.findLast((tab) =>
+      isLayoutTabActive(tab, path, pathname()),
+    );
   });
 
   return (
@@ -214,7 +221,12 @@ function TabsMenu(props: { options: LayoutTab[]; class?: string }) {
         )}
       >
         <Show when={selected()}>{(tab) => <TabIcon tab={tab()} />}</Show>
-        <span class={cn("flex-1 truncate", !selected() && "text-fd-muted-foreground")}>
+        <span
+          class={cn(
+            "flex-1 truncate",
+            !selected() && "text-fd-muted-foreground",
+          )}
+        >
           {selected()?.title ?? t("Layout Tab", { note: "layout tab trigger" })}
         </span>
         <ChevronsUpDownIcon class="size-3.5! text-fd-muted-foreground" />
@@ -229,7 +241,9 @@ function TabsMenu(props: { options: LayoutTab[]; class?: string }) {
           {(tab) => (
             <Show when={!tab.unlisted || tab === selected()}>
               <MenuItem
-                render={(attrs) => <Link {...tab.props} {...attrs} href={tab.url} />}
+                render={(attrs) => (
+                  <Link {...tab.props} {...attrs} href={tab.url} />
+                )}
                 class={cn(
                   "flex w-full min-h-9 items-start gap-3 rounded-lg px-[calc(--spacing(2.5)-1px)] py-2 text-start outline-hidden transition-colors duration-100 data-highlighted:bg-fd-accent data-highlighted:text-fd-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0",
                   tab.props?.class,
@@ -239,10 +253,14 @@ function TabsMenu(props: { options: LayoutTab[]; class?: string }) {
                 <span class="flex flex-col flex-1 min-w-0">
                   <span class="truncate font-medium">{tab.title}</span>
                   {tab.description && (
-                    <span class="truncate text-xs text-fd-muted-foreground">{tab.description}</span>
+                    <span class="truncate text-xs text-fd-muted-foreground">
+                      {tab.description}
+                    </span>
                   )}
                 </span>
-                {tab === selected() && <CheckIcon class="mt-0.5 text-fd-primary" />}
+                {tab === selected() && (
+                  <CheckIcon class="mt-0.5 text-fd-primary" />
+                )}
               </MenuItem>
             </Show>
           )}
@@ -257,18 +275,24 @@ function TabIcon(props: { tab: LayoutTab; class?: string }) {
     <span
       class={cn(
         "flex items-center justify-center shrink-0 size-4 font-medium",
-        !props.tab.icon && "rounded bg-fd-muted text-[10px] text-fd-muted-foreground",
+        !props.tab.icon &&
+          "rounded bg-fd-muted text-[10px] text-fd-muted-foreground",
         props.class,
       )}
     >
-      {props.tab.icon ?? (typeof props.tab.title === "string" ? props.tab.title.charAt(0) : null)}
+      {props.tab.icon ??
+        (typeof props.tab.title === "string"
+          ? props.tab.title.charAt(0)
+          : null)}
     </span>
   );
 }
 
 function SidebarViewport() {
   const layout = useSpaciousLayout();
-  const links = createMemo(() => layout.menuItems.filter((item) => item.type !== "icon"));
+  const links = createMemo(() =>
+    layout.menuItems.filter((item) => item.type !== "icon"),
+  );
   let area: HTMLDivElement;
   onSettled(() => follow(area));
   return (
@@ -287,7 +311,10 @@ function SidebarViewport() {
           />
           <For each={links()}>
             {(item, i) => (
-              <SidebarLinkItem item={item} class={cn(i() === links().length - 1 && "mb-6")} />
+              <SidebarLinkItem
+                item={item}
+                class={cn(i() === links().length - 1 && "mb-6")}
+              />
             )}
           </For>
           <div class="flex flex-col">
@@ -297,7 +324,10 @@ function SidebarViewport() {
       </ScrollAreaViewport>
       <ScrollAreaScrollbar
         class={(s) =>
-          cn("flex w-1.5 py-2 select-none transition-opacity", !s.hovering && "opacity-0")
+          cn(
+            "flex w-1.5 py-2 select-none transition-opacity",
+            !s.hovering && "opacity-0",
+          )
         }
       >
         <ScrollAreaThumb class="flex-1 rounded-full bg-fd-border" />
@@ -348,7 +378,8 @@ function follow(area: HTMLDivElement) {
   area.addEventListener(
     "focusin",
     (e) => {
-      if (e.target instanceof Element && e.target.matches(":focus-visible")) show(itemOf(e.target));
+      if (e.target instanceof Element && e.target.matches(":focus-visible"))
+        show(itemOf(e.target));
     },
     { signal },
   );
@@ -379,25 +410,39 @@ function SidebarSeparator(props: ComponentProps<"p">) {
 function SidebarItem(props: ComponentProps<typeof Base.SidebarItem>) {
   const depth = Base.useFolderDepth();
   return (
-    <Base.SidebarItem {...props} class={cn(itemVariants({ active: props.active }), props.class)}>
+    <Base.SidebarItem
+      {...props}
+      class={cn(itemVariants({ active: props.active }), props.class)}
+    >
       {props.active && depth > 0 && <ActiveLine />}
       {props.children}
     </Base.SidebarItem>
   );
 }
 
-function SidebarFolderTrigger(props: ComponentProps<typeof Base.SidebarFolderTrigger>) {
+function SidebarFolderTrigger(
+  props: ComponentProps<typeof Base.SidebarFolderTrigger>,
+) {
   return (
-    <Base.SidebarFolderTrigger {...props} class={cn(itemVariants(), "[&>[data-icon]]:size-3.5")} />
+    <Base.SidebarFolderTrigger
+      {...props}
+      class={cn(itemVariants(), "[&>[data-icon]]:size-3.5")}
+    />
   );
 }
 
-function SidebarFolderLink(props: ComponentProps<typeof Base.SidebarFolderLink>) {
+function SidebarFolderLink(
+  props: ComponentProps<typeof Base.SidebarFolderLink>,
+) {
   const depth = Base.useFolderDepth();
   return (
     <Base.SidebarFolderLink
       {...props}
-      class={cn(itemVariants({ active: props.active }), "[&>[data-icon]]:size-3.5", props.class)}
+      class={cn(
+        itemVariants({ active: props.active }),
+        "[&>[data-icon]]:size-3.5",
+        props.class,
+      )}
     >
       {props.active && depth > 1 && <ActiveLine />}
       {props.children}
@@ -405,9 +450,14 @@ function SidebarFolderLink(props: ComponentProps<typeof Base.SidebarFolderLink>)
   );
 }
 
-function SidebarFolderContent(props: ComponentProps<typeof Base.SidebarFolderContent>) {
+function SidebarFolderContent(
+  props: ComponentProps<typeof Base.SidebarFolderContent>,
+) {
   return (
-    <Base.SidebarFolderContent {...props} class="relative flex flex-col ms-3 ps-1">
+    <Base.SidebarFolderContent
+      {...props}
+      class="relative flex flex-col ms-3 ps-1"
+    >
       <span class="absolute start-0 inset-y-1 w-px bg-fd-border" />
       {props.children}
     </Base.SidebarFolderContent>

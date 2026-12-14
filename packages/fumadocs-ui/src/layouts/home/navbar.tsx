@@ -6,12 +6,12 @@ import {
   NavigationMenuLink,
   NavigationMenuTrigger,
 } from "@ui-sdk/solid/navigation-menu";
-import { cva } from "class-variance-authority";
 import { omit } from "solid-js";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Link, type LinkProps } from "@/framework";
 import { cn } from "@/utils/cn";
+import { cva } from "@/utils/cva";
 
 export const navItemVariants = cva("[&_svg]:size-4", {
   variants: {
@@ -29,13 +29,18 @@ export function NavbarMenu(props: ComponentProps<typeof NavigationMenuItem>) {
     <NavigationMenuItem
       {...props}
       class={(state) =>
-        cn("list-none", typeof props.class === "function" ? props.class(state) : props.class)
+        cn(
+          "list-none",
+          typeof props.class === "function" ? props.class(state) : props.class,
+        )
       }
     />
   );
 }
 
-export function NavbarMenuContent(props: ComponentProps<typeof NavigationMenuContent>) {
+export function NavbarMenuContent(
+  props: ComponentProps<typeof NavigationMenuContent>,
+) {
   return (
     <NavigationMenuContent
       {...props}
@@ -56,7 +61,9 @@ export function NavbarMenuContent(props: ComponentProps<typeof NavigationMenuCon
   );
 }
 
-export function NavbarMenuTrigger(props: ComponentProps<typeof NavigationMenuTrigger>) {
+export function NavbarMenuTrigger(
+  props: ComponentProps<typeof NavigationMenuTrigger>,
+) {
   return (
     <NavigationMenuTrigger
       {...props}
@@ -77,7 +84,12 @@ export function NavbarMenuLink(props: LinkProps) {
       {...omit(props, "href", "prefetch", "external", "style")}
       style={props.style || undefined}
       render={(part) => (
-        <Link {...part} href={props.href} external={props.external} prefetch={props.prefetch} />
+        <Link
+          {...part}
+          href={props.href}
+          external={props.external}
+          prefetch={props.prefetch}
+        />
       )}
       class={cn(
         "flex flex-col gap-2 rounded-lg border bg-fd-card p-3 transition-colors hover:bg-fd-accent/80 hover:text-fd-accent-foreground",

@@ -1,8 +1,8 @@
 import type { ComponentProps } from "@solidjs/web";
-import { cva } from "class-variance-authority";
 
 import * as Base from "@/components/sidebar/base";
 import { cn } from "@/utils/cn";
+import { cva } from "@/utils/cva";
 
 const itemVariants = cva(
   "relative flex flex-row items-center gap-2 rounded-lg p-2 text-start text-fd-muted-foreground wrap-anywhere [&_svg]:size-4 [&_svg]:shrink-0",
@@ -47,13 +47,18 @@ function SidebarItem(props: ComponentProps<typeof Base.SidebarItem>) {
   return (
     <Base.SidebarItem
       {...props}
-      class={cn(itemVariants({ variant: "link", highlight: depth >= 1 }), props.class)}
+      class={cn(
+        itemVariants({ variant: "link", highlight: depth >= 1 }),
+        props.class,
+      )}
       style={itemStyle(depth, props.style)}
     />
   );
 }
 
-function SidebarFolderTrigger(props: ComponentProps<typeof Base.SidebarFolderTrigger>) {
+function SidebarFolderTrigger(
+  props: ComponentProps<typeof Base.SidebarFolderTrigger>,
+) {
   const folder = Base.useFolder()!;
   return (
     <Base.SidebarFolderTrigger
@@ -75,18 +80,26 @@ function SidebarFolderTrigger(props: ComponentProps<typeof Base.SidebarFolderTri
   );
 }
 
-function SidebarFolderLink(props: ComponentProps<typeof Base.SidebarFolderLink>) {
+function SidebarFolderLink(
+  props: ComponentProps<typeof Base.SidebarFolderLink>,
+) {
   const depth = Base.useFolderDepth();
   return (
     <Base.SidebarFolderLink
       {...props}
-      class={cn(itemVariants({ variant: "link", highlight: depth > 1 }), "w-full", props.class)}
+      class={cn(
+        itemVariants({ variant: "link", highlight: depth > 1 }),
+        "w-full",
+        props.class,
+      )}
       style={itemStyle(depth - 1, props.style)}
     />
   );
 }
 
-export function FolderContent(props: ComponentProps<typeof Base.SidebarFolderContent>) {
+export function FolderContent(
+  props: ComponentProps<typeof Base.SidebarFolderContent>,
+) {
   const depth = Base.useFolderDepth();
   return (
     <Base.SidebarFolderContent

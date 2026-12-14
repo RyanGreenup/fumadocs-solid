@@ -1,7 +1,13 @@
-import { X, ZoomIn, ZoomOut } from "@lucide/solid";
 import type { ComponentProps, JSX } from "@solidjs/web";
+
+import { X, ZoomIn, ZoomOut } from "@lucide/solid";
 import { Button } from "@ui-sdk/solid/button";
-import { Carousel, CarouselContent, CarouselItem, CarouselViewport } from "@ui-sdk/solid/carousel";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselViewport,
+} from "@ui-sdk/solid/carousel";
 import {
   Dialog,
   DialogBackdrop,
@@ -63,7 +69,10 @@ export function ImageZoom(props: ImageZoomProps): JSX.Element {
     width: props.width,
     height: props.height,
     ...props.zoomInProps,
-    src: props.zoomInProps?.src === false ? undefined : (props.zoomInProps?.src ?? props.src),
+    src:
+      props.zoomInProps?.src === false
+        ? undefined
+        : (props.zoomInProps?.src ?? props.src),
   }));
   onSettled(() =>
     register({
@@ -84,9 +93,13 @@ export function ImageZoom(props: ImageZoomProps): JSX.Element {
       ref={(el) => {
         element = el;
       }}
-      aria-label={props.alt || props.title || t("Zoom In", { note: "aria-label" })}
+      aria-label={
+        props.alt || props.title || t("Zoom In", { note: "aria-label" })
+      }
       // A button breaks prose margin collapsing; an anchor nests inside linked images.
-      render={(attributes) => <span {...attributes} role="button" tabindex={0} />}
+      render={(attributes) => (
+        <span {...attributes} role="button" tabindex={0} />
+      )}
       class="block w-fit outline-hidden [&_img]:cursor-zoom-in [&:focus-visible_img]:ring-2 [&:focus-visible_img]:ring-fd-ring"
     >
       {props.children ?? (
@@ -104,6 +117,15 @@ const controlClass =
 
 const segmentClass =
   "relative inline-flex w-9 items-center justify-center outline-hidden transition-colors hover:bg-fd-accent/80 focus-visible:inset-ring-2 focus-visible:inset-ring-fd-ring disabled:pointer-events-none disabled:opacity-30 [&_svg]:size-4";
+
+// scale the image up or down to fit the slide, like the upstream viewer did
+function fitWidth(image: ImageProps): string | undefined {
+  const source = typeof image.src === "object" ? image.src : undefined;
+  const w = Number(image.width ?? source?.width);
+  const h = Number(image.height ?? source?.height);
+  if (!(w > 0 && h > 0)) return undefined;
+  return `min(100cqw, 100cqh * ${w} / ${h})`;
+}
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 3;
@@ -123,7 +145,10 @@ export function Lightbox(props: { children: JSX.Element }) {
   const items = createMemo(() => {
     revision();
     return Array.from(registry).sort((a, b) =>
-      a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+      a.element.compareDocumentPosition(b.element) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+        ? -1
+        : 1,
     );
   });
   const [page, setPage] = createSignal(1);
@@ -151,8 +176,14 @@ export function Lightbox(props: { children: JSX.Element }) {
       >
         {props.children}
         <DialogBackdrop class="fixed inset-0 z-50 bg-fd-background transition-opacity duration-300 data-starting-style:opacity-0 data-ending-style:opacity-0" />
-        <DialogContent class="not-prose group/lb fixed inset-0 z-50 m-0 flex size-full max-h-none max-w-none flex-col overscroll-contain border-0 bg-transparent p-0 text-fd-foreground shadow-none outline-hidden transition-opacity duration-300 data-starting-style:opacity-0 data-ending-style:opacity-0">
-          <DialogTitle class="sr-only">{t("Image Viewer", { note: "aria-label" })}</DialogTitle>
+        <DialogContent
+          // focus the viewer itself, as fumadocs did, not the zoom buttons
+          initialFocus="content"
+          class="not-prose group/lb fixed inset-0 z-50 m-0 flex size-full max-h-none max-w-none flex-col overscroll-contain border-0 bg-transparent p-0 text-fd-foreground shadow-none outline-hidden transition-opacity duration-300 data-starting-style:opacity-0 data-ending-style:opacity-0"
+        >
+          <DialogTitle class="sr-only">
+            {t("Image Viewer", { note: "aria-label" })}
+          </DialogTitle>
           <div class="absolute end-3 top-[calc(0.75rem+env(safe-area-inset-top,0px))] z-2 flex gap-2">
             <div
               class={cn(
@@ -184,7 +215,10 @@ export function Lightbox(props: { children: JSX.Element }) {
                 <ZoomIn />
               </Button>
             </div>
-            <DialogClose aria-label={t("Close", { note: "aria-label" })} class={controlClass}>
+            <DialogClose
+              aria-label={t("Close", { note: "aria-label" })}
+              class={controlClass}
+            >
               <X />
             </DialogClose>
           </div>
@@ -209,16 +243,25 @@ export function Lightbox(props: { children: JSX.Element }) {
                       )}
                     >
                       <div
-                        class="grid size-full place-items-center overflow-auto"
-                        style={{ "--fd-zoom": index() === page() - 1 ? zoom() : MIN_ZOOM }}
+                        class="grid size-full place-items-center overflow-auto [container-type:size]"
+                        style={{
+                          "--fd-zoom":
+                            index() === page() - 1 ? zoom() : MIN_ZOOM,
+                        }}
                       >
                         <Image
                           sizes="100vw"
                           loading="eager"
                           draggable="false"
                           {...item.image}
+                          style={{
+                            width: fitWidth(item.image),
+                            ...(typeof item.image.style === "object"
+                              ? item.image.style
+                              : {}),
+                          }}
                           class={cn(
-                            "max-h-full w-auto origin-center scale-(--fd-zoom) select-none object-contain transition-[scale] duration-200 md:rounded-lg",
+                            "h-auto max-h-full max-w-full origin-center scale-(--fd-zoom) select-none object-contain transition-[scale] duration-200 md:rounded-lg",
                             item.image.class,
                           )}
                         />
@@ -234,7 +277,8 @@ export function Lightbox(props: { children: JSX.Element }) {
             class={cn(
               "pointer-events-none absolute inset-x-0 bottom-0 z-1 flex flex-col items-center gap-3 px-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] transition-opacity",
               zoom() > MIN_ZOOM && "invisible opacity-0",
-              solo() && "min-h-[calc(4rem+env(safe-area-inset-bottom,0px))] justify-center",
+              solo() &&
+                "min-h-[calc(4rem+env(safe-area-inset-bottom,0px))] justify-center",
             )}
           >
             <div class="flex max-w-full flex-col items-center text-center">
