@@ -14,16 +14,22 @@ import genreRatings from "../../../data/charts/genre-ratings.sql";
 November 2026 was the first month that costs exceeded revenue. The shop spent
 \$8,672.32 and took in \$8,635.20. The difference came to just \$37.12.
 
-<div id="demo-combo-profit">
+<figure
+  id="demo-combo-profit"
+  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
+>
+  <figcaption class="px-2 pt-1 text-sm font-medium">
+    Monthly revenue, costs, and profit margin
+  </figcaption>
   <ComboChart
     data={profit}
     x="month"
+    legendPosition="center"
     layers={[
       {
         type: "bar",
         y: ["revenue", "costs"],
         colors: ["blue", "slate"],
-        yAxisLabel: "Dollars",
         valueFormatter: (v) => `$${Math.round(v).toLocaleString()}`,
       },
       {
@@ -31,26 +37,25 @@ November 2026 was the first month that costs exceeded revenue. The shop spent
         y: "margin",
         axis: "right",
         colors: ["emerald"],
-        yAxisLabel: "Margin",
         valueFormatter: (v) => `${(v * 100).toFixed(1)}%`,
       },
     ]}
   />
-</div>
+</figure>
 
 Read both bars against the left axis. Read the line against the right axis. The
 margin fell from 4.6% in October to −0.4% in November. The line crosses zero at
 break-even, not where it crosses a bar.
 
-<Accordions type="single">
-<Accordion title="Calculate the margin without duplicating expenses">
+<Accordions type="single" aria-label="Monthly profit">
+<Accordion title="Calculate the margin in SQL">
 
 Sum sales and expenses separately before you join them by month. A direct join
 between sales and expenses repeats each cost for every sale that month. The
 inner join also omits December 2026 because the shop recorded no expenses for
 that month.
 
-```sql title="content/data/charts/profit-monthly.sql"
+```sql title="profit-monthly.sql"
 -- database: ../bookshop.sqlite
 WITH revenue AS (
   SELECT strftime('%Y-%m', sales.sold_on) AS month,
@@ -68,7 +73,7 @@ ORDER BY revenue.month;
 ```
 
 </Accordion>
-<Accordion title="Give dollars and percentages separate axes in MDX">
+<Accordion title="Copy the dual-axis chart">
 
 Both layers use `x="month"`. Use a separate `valueFormatter` for each layer.
 Keep one decimal place for the margin so that a small loss still shows a minus
@@ -80,12 +85,12 @@ import profit from "../../../data/charts/profit-monthly.sql";
 <ComboChart
   data={profit}
   x="month"
+  legendPosition="center"
   layers={[
     {
       type: "bar",
       y: ["revenue", "costs"],
       colors: ["blue", "slate"],
-      yAxisLabel: "Dollars",
       valueFormatter: (v) => `$${Math.round(v).toLocaleString()}`,
     },
     {
@@ -93,7 +98,6 @@ import profit from "../../../data/charts/profit-monthly.sql";
       y: "margin",
       axis: "right",
       colors: ["emerald"],
-      yAxisLabel: "Margin",
       valueFormatter: (v) => `${(v * 100).toFixed(1)}%`,
     },
   ]}
@@ -109,29 +113,41 @@ Did the March launch produce the busiest month? March brought 73,209 sessions
 and 1,705 sign-ups. November beat it on both counts with 90,496 sessions and
 1,975 sign-ups.
 
-<div id="demo-combo-traffic">
+<figure
+  id="demo-combo-traffic"
+  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
+>
+  <figcaption class="px-2 pt-1 text-sm font-medium">
+    Monthly sign-ups (left) and sessions (right)
+  </figcaption>
   <ComboChart
     data={trafficMonthly}
     x="month"
+    legendPosition="center"
     layers={[
-      { type: "bar", y: "signups", colors: ["violet"], yAxisLabel: "Sign-ups" },
+      {
+        type: "bar",
+        y: "signups",
+        colors: ["violet"],
+        valueFormatter: (v) => v.toLocaleString(),
+      },
       {
         type: "area",
         y: "sessions",
         axis: "right",
         colors: ["sky"],
-        yAxisLabel: "Sessions",
+        valueFormatter: (v) => v.toLocaleString(),
       },
     ]}
   />
-</div>
+</figure>
 
 The area shows traffic volume. The bars give sign-ups their own scale. For the
 busiest single day, switch to a
 [daily line chart](/docs/component-guide/charts/line#when-did-traffic-peak).
 
 <Accordions type="single">
-<Accordion title="Combine bars with an area in MDX">
+<Accordion title="Copy the bars and area">
 
 Bars always use the left axis. If any line or area layer chooses the right axis,
 all lines and areas move there together.
@@ -142,14 +158,20 @@ import trafficMonthly from "../../../data/charts/traffic-monthly.sql";
 <ComboChart
   data={trafficMonthly}
   x="month"
+  legendPosition="center"
   layers={[
-    { type: "bar", y: "signups", colors: ["violet"], yAxisLabel: "Sign-ups" },
+    {
+      type: "bar",
+      y: "signups",
+      colors: ["violet"],
+      valueFormatter: (v) => v.toLocaleString(),
+    },
     {
       type: "area",
       y: "sessions",
       axis: "right",
       colors: ["sky"],
-      yAxisLabel: "Sessions",
+      valueFormatter: (v) => v.toLocaleString(),
     },
   ]}
 />
@@ -163,11 +185,29 @@ import trafficMonthly from "../../../data/charts/traffic-monthly.sql";
 Did the genre with the most reviews earn the highest rating? History led with
 367 reviews. Poetry and Travel tied for the highest average at 3.81 stars.
 
-<div id="demo-combo-ratings">
+<figure
+  id="demo-combo-ratings"
+  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
+>
+  <figcaption class="px-2 pt-1 text-sm font-medium">
+    Reviews (left) and average stars (right)
+  </figcaption>
   <ComboChart
     data={genreRatings}
     x="genre"
-    height={260}
+    legendPosition="center"
+    optionTransform={(option) => ({
+      ...option,
+      media: [
+        {
+          query: { maxWidth: 480 },
+          option: {
+            grid: { bottom: 88 },
+            xAxis: { axisLabel: { interval: 0, rotate: 45 } },
+          },
+        },
+      ],
+    })}
     layers={[
       { type: "bar", y: "reviews", colors: ["indigo"] },
       {
@@ -175,17 +215,17 @@ Did the genre with the most reviews earn the highest rating? History led with
         y: "rating",
         axis: "right",
         colors: ["amber"],
-        valueFormatter: (v) => `${v.toFixed(2)} stars`,
+        valueFormatter: (v) => v.toFixed(2),
       },
     ]}
   />
-</div>
+</figure>
 
 Read the points as separate genres, not a trend over time. Keep two decimal
 places: one decimal rounds both 3.78 and 3.81 to 3.8.
 
 <Accordions type="single">
-<Accordion title="Show counts and averages by genre in MDX">
+<Accordion title="Copy the genre comparison">
 
 ```mdx
 import genreRatings from "../../../data/charts/genre-ratings.sql";
@@ -193,7 +233,19 @@ import genreRatings from "../../../data/charts/genre-ratings.sql";
 <ComboChart
   data={genreRatings}
   x="genre"
-  height={260}
+  legendPosition="center"
+  optionTransform={(option) => ({
+    ...option,
+    media: [
+      {
+        query: { maxWidth: 480 },
+        option: {
+          grid: { bottom: 88 },
+          xAxis: { axisLabel: { interval: 0, rotate: 45 } },
+        },
+      },
+    ],
+  })}
   layers={[
     { type: "bar", y: "reviews", colors: ["indigo"] },
     {
@@ -201,7 +253,7 @@ import genreRatings from "../../../data/charts/genre-ratings.sql";
       y: "rating",
       axis: "right",
       colors: ["amber"],
-      valueFormatter: (v) => `${v.toFixed(2)} stars`,
+      valueFormatter: (v) => v.toFixed(2),
     },
   ]}
 />

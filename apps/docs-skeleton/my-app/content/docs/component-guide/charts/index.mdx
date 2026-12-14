@@ -6,40 +6,39 @@ description: Match the chart to the comparison your reader needs to make.
 import profit from "../../../data/charts/profit-monthly.sql";
 import storeWeekly from "../../../data/charts/store-weekly.sql";
 
-Which store sold the most books? Bars put the totals side by side. Did that
-store lead every month? Lines show each change in the lead. Start with the
-question before you choose a component.
+To see which store sold the most books, compare the bars. To see whether that
+store led every month, follow the lines.
 
 <Cards>
   <Card
     title="Bar chart"
     href="/docs/component-guide/charts/bar"
-    description="Which genre outsold the others? Compare counts from a common baseline."
+    description="Rank genres by the number of copies sold."
   />
   <Card
     title="Line chart"
     href="/docs/component-guide/charts/line"
-    description="When did two stores nearly tie? Follow the gap between their lines."
+    description="Find the months when two stores nearly tied."
   />
   <Card
     title="Area chart"
     href="/docs/component-guide/charts/area"
-    description="Did Social gain sessions or a larger share of traffic? Switch between totals and percentages."
+    description="Compare a channel’s traffic with its share of all visits."
   />
   <Card
     title="Combo chart"
     href="/docs/component-guide/charts/combo"
-    description="Did higher sales improve the margin? Compare dollars and percentages by month."
+    description="Compare revenue in dollars with profit margin as a percentage."
   />
   <Card
     title="Donut and pie"
     href="/docs/component-guide/charts/donut"
-    description="Did desktop users account for most sessions? Show each device as a share of one total."
+    description="See whether desktop users accounted for most sessions."
   />
   <Card
     title="Spark charts"
     href="/docs/component-guide/charts/spark"
-    description="Did sales fluctuate? Put the trend next to a number in a sentence or table."
+    description="Show weekly sales beside a total in a sentence or table."
   />
 </Cards>
 
@@ -49,43 +48,63 @@ If readers need exact values, give them a
 ## Show the comparison that matters
 
 Did the [bookshop](/docs/component-guide/bookshop) cover its costs in November
-2026? The last two bars look almost equal. The line shows the profit margin on
-the right axis.
+2026? The last two bars look almost equal. Read the margin on the right axis.
 
-<Chart
-  type="combo"
-  data={profit}
-  x="month"
-  layers={[
-    {
-      type: "bar",
-      y: ["revenue", "costs"],
-      valueFormatter: (v) => `$${Math.round(v).toLocaleString()}`,
-    },
-    {
-      type: "line",
-      y: "margin",
-      axis: "right",
-      yAxisLabel: "Margin",
-      valueFormatter: (v) => `${(v * 100).toFixed(1)}%`,
-    },
-  ]}
-/>
+<figure class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0">
+  <figcaption class="px-2 pt-1 text-sm font-medium">
+    Monthly revenue, costs, and profit margin
+  </figcaption>
+  <Chart
+    type="combo"
+    data={profit}
+    x="month"
+    legendPosition="center"
+    layers={[
+      {
+        type: "bar",
+        y: ["revenue", "costs"],
+        colors: ["blue", "slate"],
+        valueFormatter: (v) => `$${Math.round(v).toLocaleString()}`,
+      },
+      {
+        type: "line",
+        y: "margin",
+        axis: "right",
+        colors: ["emerald"],
+        valueFormatter: (v) => `${(v * 100).toFixed(1)}%`,
+      },
+    ]}
+  />
+</figure>
 
 Costs exceeded revenue by \$37.12. The margin reached −0.4%. Whole percentages
 hide the loss, so the [combo chart](/docs/component-guide/charts/combo) keeps
 one decimal place.
 
-For a short sales update, a sentence can carry the numbers. The online store
-sold 916 copies <SparkLineChart data={storeWeekly.filter((r) => r.store ===
-"Online")} x="week" y="copies" /> over 26 weeks from June to November 2026. The
-sparkline adds the weekly pattern without a second set of axes.
+For a short sales update, put a [sparkline](/docs/component-guide/charts/spark)
+beside the total. It shows the weekly pattern without a second set of axes.
+
+<div class="not-prose my-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-fd-card p-4 sm:p-5">
+  <div>
+    <div class="font-medium tabular-nums">Online sold 916 copies</div>
+    <div class="text-sm text-fd-muted-foreground">
+      26 weeks, June–November 2026
+    </div>
+  </div>
+  <SparkLineChart
+    data={storeWeekly.filter((r) => r.store === "Online")}
+    x="week"
+    y="copies"
+    class="min-w-24 flex-1 sm:max-w-60"
+    height={44}
+  />
+</div>
 
 ## Map rows to a chart
 
 Pass an array of rows to `data`. Use inline rows, a JSON import, or a
-[SQLite query](/docs/component-guide/charts/data). Charts draw the values you
-supply. Calculate totals before you pass the rows to a chart.
+[SQLite query](/docs/component-guide/charts/data). Calculate totals first. Here
+`x` names the store and `y` gives the number of copies it sold.
 
 ```mdx
 <BarChart
@@ -100,18 +119,26 @@ supply. Calculate totals before you pass the rows to a chart.
 />
 ```
 
-Here `x` names the category and `y` names the measure. For horizontal bars, swap
-the two. To show several series, match the fields to your row structure:
+For
+[horizontal bars](/docs/component-guide/charts/bar#which-store-earned-the-most),
+put the store on `y` and the revenue fields on `x`. For several series, match
+the chart fields to the way you organize the rows.
 
-| Row structure                      | Example                     | Chart fields                         |
-| ---------------------------------- | --------------------------- | ------------------------------------ |
-| One row per month and store (tidy) | `month`, `store`, `copies`  | `x="month" y="copies" color="store"` |
-| One row per month (wide)           | `month`, `revenue`, `costs` | `x="month" y={["revenue", "costs"]}` |
+<dl class="not-prose my-6 divide-y rounded-xl border bg-fd-card px-4 text-sm sm:px-5 [&>div]:grid [&>div]:gap-2 [&>div]:py-4 sm:[&>div]:grid-cols-2 [&_dt]:font-medium [&_dd]:font-mono [&_dd]:leading-6">
+  <div>
+    <dt>One row per month and store (tidy)</dt>
+    <dd>x="month" y="copies" color="store"</dd>
+  </div>
+  <div>
+    <dt>One row per month (wide)</dt>
+    <dd>x="month" y=&#123;["revenue", "costs"]&#125;</dd>
+  </div>
+</dl>
 
 ## Chart settings
 
-<Accordions type="single">
-<Accordion title="Label an axis and format its values">
+<Accordions type="single" aria-label="Chart settings">
+<Accordion title="Label and format an axis">
 
 Use a field object to add a `label`. Its `valueFormatter` formats the values on
 the axis and in the tooltip.
@@ -127,7 +154,7 @@ import profit from "../../../data/charts/profit-monthly.sql";
 ```
 
 </Accordion>
-<Accordion title="Choose a chart by type or customize ECharts">
+<Accordion title="Choose a type or adapt ECharts">
 
 `<Chart>` accepts the same props as the component you choose with `type`. Use
 `"bar"`, `"line"`, `"area"`, `"combo"`, `"donut"`, `"pie"`, `"spark-line"`,
@@ -138,7 +165,7 @@ ECharts features, use `optionTransform` to return a new chart configuration. See
 how to add [value labels](/docs/component-guide/charts/bar#value-labels).
 
 </Accordion>
-<Accordion title="Reserve space while the chart loads">
+<Accordion title="Reserve space for a chart">
 
 The server reserves space for the chart. After the page loads, the browser loads
 ECharts and draws on a canvas. This keeps the text below the chart in place.
@@ -151,8 +178,8 @@ Block charts use `20rem` of height by default. Donut charts use `16rem`. Set
 <Accordion title="Match the site theme">
 
 Charts follow the light and dark themes. To choose colors for a single chart,
-pass `colors` in series order. Use named shades such as `"blue"` or `"emerald"`,
-or supply hex, RGB, or HSL colors.
+pass hex, RGB, or HSL colors in series order. Combo and donut charts also accept
+named shades such as `"blue"` or `"emerald"`.
 
 | Chart part                  | Token                      |
 | --------------------------- | -------------------------- |

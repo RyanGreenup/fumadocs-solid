@@ -59,6 +59,7 @@ export function GraphView(props: GraphViewProps) {
           )
           .d3Force("charge", forceManyBody<Node>().strength(10))
           .d3Force("collision", forceCollide<Node>(60))
+          .warmupTicks(60)
           .graphData({ nodes, links })
           .nodeLabel((node) => {
             const tooltip = document.createElement("div");
@@ -67,18 +68,20 @@ export function GraphView(props: GraphViewProps) {
             tooltip.textContent = node.description ?? "No description";
             return tooltip;
           })
-          .nodeCanvasObject((node, ctx) => {
+          .nodeCanvasObject((node, ctx, scale) => {
             ctx.beginPath();
             ctx.arc(node.x!, node.y!, 5, 0, 2 * Math.PI);
             ctx.fillStyle = style.getPropertyValue(
-              active.has(node) ? "--color-fd-primary" : "--node-color",
+              active.has(node)
+                ? "--color-fd-primary"
+                : "--color-fd-muted-foreground",
             );
             ctx.fill();
-            ctx.font = "14px sans-serif";
+            ctx.font = `${14 / scale}px sans-serif`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillStyle = style.color;
-            ctx.fillText(node.text, node.x!, node.y! + 19);
+            ctx.fillText(node.text, node.x!, node.y! + 5 + 14 / scale);
           })
           .linkWidth(2)
           .linkColor(linkColor(null))
@@ -95,9 +98,10 @@ export function GraphView(props: GraphViewProps) {
                 active.add(link.source);
             }
           });
-        const resize = new ResizeObserver(() =>
-          graph.width(container.clientWidth).height(container.clientHeight),
-        );
+        const resize = new ResizeObserver(() => {
+          graph.width(container.clientWidth).height(container.clientHeight);
+          graph.zoomToFit(0, 52);
+        });
         resize.observe(container);
         destroy = () => {
           resize.disconnect();
@@ -116,7 +120,7 @@ export function GraphView(props: GraphViewProps) {
     <div
       ref={container}
       // force-graph wraps the label in a dark box (unlayered CSS, hence !) and a <body> with the page background
-      class="relative border h-[600px] rounded-xl overflow-hidden bg-fd-background [--node-color:var(--color-purple-300)] [&_.float-tooltip-kap]:bg-transparent! [&_.float-tooltip-kap]:p-0! [&_.float-tooltip-kap_body]:bg-transparent"
+      class="relative border h-80 rounded-xl overflow-hidden bg-fd-background [&_.float-tooltip-kap]:bg-transparent! [&_.float-tooltip-kap]:p-0! [&_.float-tooltip-kap_body]:bg-transparent"
     />
   );
 }

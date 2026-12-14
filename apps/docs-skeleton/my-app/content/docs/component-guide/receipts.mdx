@@ -14,23 +14,41 @@ import confirmation from "../../data/order-confirmation.svg";
 
 ## Find the right number
 
-The sample confirmation shows two codes. Use the order number `BK-1042` to
-follow the receipt. The payment team uses `TX-7491` to find the charge. Select
-the image to inspect the labels.
+Use the order number to trace the receipt. Select the confirmation to see where
+the bookshop prints each code.
 
-<ImageZoom
-  src={confirmation}
-  width={1120}
-  height={380}
-  alt="Harbour Books shows order BK-1042 on the right and payment reference TX-7491 below the message."
-  caption="Follow the order number across services, even when each service uses its own reference."
-/>
+<figure class="not-prose my-6 space-y-4">
+  <ImageZoom
+    src={confirmation}
+    width={1120}
+    height={380}
+    class="rounded-lg"
+    alt="Harbour Books shows order BK-1042 on the right and payment reference TX-7491 below the message."
+    caption="Follow the order number across services, even when each service uses its own reference."
+  />
+  <figcaption>
+    <dl class="grid gap-3 text-sm sm:grid-cols-2 sm:gap-6 [&_dt]:font-medium [&_dd]:mt-1 [&_dd]:text-fd-muted-foreground">
+      <div>
+        <dt>
+          Order number · <code>BK-1042</code>
+        </dt>
+        <dd>Messaging uses it to find the receipt.</dd>
+      </div>
+      <div>
+        <dt>
+          Payment reference · <code>TX-7491</code>
+        </dt>
+        <dd>The payment team uses it to find the charge.</dd>
+      </div>
+    </dl>
+  </figcaption>
+</figure>
 
 ## Trace the order
 
-Checkout saves the order in a database. It then puts a receipt request in a
-queue. A separate program, the mailer, takes requests from that queue. Open the
-mailer in the diagram to find the team that owns delivery.
+Checkout saves the order in a database and sends a receipt request to a queue.
+The mailer takes requests from that queue. Select Mailer in the diagram to find
+the team that handles delivery.
 
 <Diagram
   title="Bookshop checkout"
@@ -71,44 +89,49 @@ mailer in the diagram to find the team that owns delivery.
 
 ## Read the last event
 
-The log for `BK-1042` ends with a timeout. The mailer took the request, but it
-did not get an answer from the email provider. Step through the three events to
-see where responsibility changed.
+Step through the three events for `BK-1042`. Notice when Messaging takes over
+from Sales.
 
-<Carousel label="Events for order BK-1042" perView={2}>
+<Carousel class="not-prose" label="Events for order BK-1042" perView={2}>
   <Slide caption="09:14:02 UTC · Sales">
-    <Badge class="self-start" variant="success">Checkout</Badge>
-
-    `order.saved` · `BK-1042`
-
-    Checkout wrote the order to the database.
-
+    <div class="flex flex-1 flex-col items-start gap-3">
+      <Badge variant="success">Checkout</Badge>
+      <code>order.saved · BK-1042</code>
+      <div>Checkout wrote the order to the database.</div>
+    </div>
   </Slide>
   <Slide caption="09:14:03 UTC · Messaging">
-    <Badge class="self-start" variant="info">Queue</Badge>
-
-    `receipt.queued` · `BK-1042`
-
-    The queue accepted the request. The mailer can now take it.
-
+    <div class="flex flex-1 flex-col items-start gap-3">
+      <Badge variant="info">Queue</Badge>
+      <code>receipt.queued · BK-1042</code>
+      <div>The queue accepted the request. The mailer can now take it.</div>
+    </div>
   </Slide>
   <Slide caption="09:14:34 UTC · Messaging">
-    <Badge class="self-start" variant="warning">Mailer</Badge>
-
-    `provider.timeout` · `BK-1042`
-
-    The provider did not reply in time. It can still deliver the message.
-
+    <div class="flex flex-1 flex-col items-start gap-3">
+      <Badge variant="warning">Mailer</Badge>
+      <code>provider.timeout · BK-1042</code>
+      <div>
+        The provider did not reply in time. It can still deliver the message.
+      </div>
+    </div>
   </Slide>
 </Carousel>
 
 ## Choose the next action
 
-<Tabs items={["Timeout", "Queue only", "Order only"]} label="Last event">
+The log for `BK-1042` ends with a timeout. The mailer got no reply from the
+email provider. That alone does not prove that delivery failed.
+
+<Tabs
+  items={["Timeout", "Queue only", "Order only"]}
+  label="Last event"
+  class="my-6 max-sm:[&_[role=tablist]>span]:sr-only"
+>
   <Tab>
-    For `BK-1042`, ask Messaging to look up the delivery status with the
-    provider. If the provider confirms that it rejected the message, ask
-    Messaging to resend the receipt. A timeout alone does not prove failure.
+    Ask Messaging to look up the delivery status with the provider. If the
+    provider confirms that it rejected the message, ask Messaging to resend the
+    receipt.
   </Tab>
   <Tab>
     Compare the age of the request with other requests in the queue. If older
@@ -128,8 +151,8 @@ Keep the warning and the outcome in the main text. Use the diagram for
 relationships, the slides for one sequence, and the tabs for alternative
 endings. Each reader needs only one ending.
 
-<Accordions aria-label="Receipt guide MDX">
-  <Accordion title="Give each service a short label and a longer explanation" id="diagram-mdx">
+<Accordions class="my-6" aria-label="Receipt guide MDX">
+  <Accordion title="Copy the delivery diagram" id="diagram-mdx">
     Each `id` names one part of the system. `Flow` joins several parts in
     order. `Edge` labels a single connection. Put the team's instructions
     inside the node so the diagram stays legible.
@@ -148,7 +171,7 @@ endings. Each reader needs only one ending.
     ```
 
   </Accordion>
-  <Accordion title="Pair a close-up with a sequence" id="media-mdx">
+  <Accordion title="Copy the image and slides" id="media-mdx">
     Describe the important detail in `alt`. Put the time in each slide's
     `caption` so readers can compare neighboring events. Keep `loop` off
     for a sequence with a definite end.
@@ -156,11 +179,18 @@ endings. Each reader needs only one ending.
     ```mdx
     import confirmation from "../../data/order-confirmation.svg";
 
-    <ImageZoom src={confirmation} alt="Order number BK-1042 appears on the right." />
+    <ImageZoom
+      src={confirmation}
+      alt="Order number BK-1042 appears on the right."
+    />
 
     <Carousel label="Receipt events">
-      <Slide caption="09:14:03 UTC">The queue accepted the request.</Slide>
-      <Slide caption="09:14:34 UTC">The mailer stopped waiting for a reply.</Slide>
+      <Slide caption="09:14:03 UTC">
+        The queue accepted the request.
+      </Slide>
+      <Slide caption="09:14:34 UTC">
+        The mailer stopped waiting for a reply.
+      </Slide>
     </Carousel>
     ```
 

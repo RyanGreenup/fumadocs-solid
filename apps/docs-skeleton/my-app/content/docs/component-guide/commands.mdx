@@ -4,9 +4,9 @@ description:
   Write one install command and let readers choose their package manager.
 ---
 
-Imagine that you want to compile MDX in a separate Node project. You use pnpm,
-but the author uses npm. Select the pnpm tab below. The command changes from `i`
-to `add` and keeps the same package name.
+You need the MDX compiler in a separate Node project. This scaffold already
+includes it. Choose **pnpm** below to see how the command changes from `i` to
+`add` while the package name stays the same.
 
 ## Installation
 
@@ -14,16 +14,15 @@ to `add` and keeps the same package name.
 npm i @mdx-js/mdx
 ```
 
-Run the command in the project that needs the compiler. The package manager adds
-`@mdx-js/mdx` to `dependencies` in `package.json`. This scaffold already
-includes the compiler.
+Run the command in the project that needs the compiler. Look for `@mdx-js/mdx`
+under `dependencies` in `package.json`.
 
 ## Write the command once
 
 Use `npm` as the language of the code block. The scaffold generates the other
 tabs from that command.
 
-````mdx
+````mdx title="MDX source"
 ```npm
 npm i @mdx-js/mdx
 ```
@@ -34,12 +33,24 @@ npm i @mdx-js/mdx
 Use a `bash` block for a command that everyone runs. For example, ask Node to
 load the compiler and print the type of its `compile` export:
 
-```bash
-node --input-type=module -e "import { compile } from '@mdx-js/mdx'; console.log(typeof compile)"
+```bash title="Run in the same project"
+node --input-type=module <<'JS'
+import { compile } from '@mdx-js/mdx'
+console.log(typeof compile)
+JS
 ```
 
-Node prints `function`. If Node reports `ERR_MODULE_NOT_FOUND`, make sure that
-you ran both commands in the same project.
+<Callout title="Expected result">
+  Node prints `function`. This confirms that Node can load the compiler.
+</Callout>
+
+<Accordions aria-label="Installation help">
+  <Accordion title="Why can Node not find the compiler?">
+    If Node reports `ERR_MODULE_NOT_FOUND`, make sure that you ran both commands
+    in the same project. Look for `@mdx-js/mdx` in that project’s
+    `package.json`.
+  </Accordion>
+</Accordions>
 
 If readers need to see when the prompt returns, add a
 [terminal recording](/docs/component-guide/terminal-recordings). Keep the

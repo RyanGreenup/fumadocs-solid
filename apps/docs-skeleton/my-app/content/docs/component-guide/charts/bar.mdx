@@ -14,23 +14,42 @@ import ratings from "../../../data/charts/ratings.sql";
 History led in 2025 with 893 copies. From January through November 2026, Mystery
 led with 807. Compare bars of the same color to rank genres within each period.
 
-<div id="demo-bar-grouped">
+<figure
+  id="demo-bar-grouped"
+  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
+>
+  <figcaption class="px-2 pt-1 text-sm font-medium">
+    Copies sold in 2025 and January–November 2026
+  </figcaption>
   <BarChart
     data={genreByYear}
     x="genre"
-    y={{ field: "copies", label: "Copies sold" }}
+    y="copies"
     color="year"
+    legendPosition="center"
+    optionTransform={(option) => ({
+      ...option,
+      media: [
+        {
+          query: { maxWidth: 440 },
+          option: {
+            grid: { bottom: 88 },
+            xAxis: { axisLabel: { interval: 0, rotate: 45 } },
+          },
+        },
+      ],
+    })}
   />
-</div>
+</figure>
 
 The periods cover different numbers of months. To measure year-over-year growth,
 compare January through November in both years.
 
-<Accordions type="single">
-<Accordion title="Group the bars by genre in MDX">
+<Accordions type="single" aria-label="Genre sales">
+<Accordion title="Copy the grouped bars">
 
-`x="genre"` groups the bars. `color="year"` draws a separate series for each
-year.
+`x="genre"` groups the bars. `color="year"` assigns a color to each year. On
+narrow screens, `media` tilts the labels to fit all six genres.
 
 ```mdx
 import genreByYear from "../../../data/charts/genre-by-year.sql";
@@ -38,18 +57,31 @@ import genreByYear from "../../../data/charts/genre-by-year.sql";
 <BarChart
   data={genreByYear}
   x="genre"
-  y={{ field: "copies", label: "Copies sold" }}
+  y="copies"
   color="year"
+  legendPosition="center"
+  optionTransform={(option) => ({
+    ...option,
+    media: [
+      {
+        query: { maxWidth: 440 },
+        option: {
+          grid: { bottom: 88 },
+          xAxis: { axisLabel: { interval: 0, rotate: 45 } },
+        },
+      },
+    ],
+  })}
 />
 ```
 
 </Accordion>
-<Accordion title="Count copies rather than sales in SQL">
+<Accordion title="Count copies in SQL">
 
 One sale can include several copies. Sum `quantity` for each year and genre. The
 date filter excludes the incomplete month of December 2026.
 
-```sql title="content/data/charts/genre-by-year.sql"
+```sql title="genre-by-year.sql"
 -- database: ../bookshop.sqlite
 SELECT
   strftime('%Y', sales.sold_on) AS year,
@@ -73,22 +105,33 @@ For equal periods, add `AND strftime('%m', sales.sold_on) <> '12'` before
 The shop spent \$7,762 in September 2026 and \$8,925 in October. Marketing alone
 rose from \$350 to \$1,400.
 
-<div id="demo-bar-stacked">
+<figure
+  id="demo-bar-stacked"
+  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
+>
+  <figcaption class="px-2 pt-1 text-sm font-medium">
+    Monthly expenses by category
+  </figcaption>
   <BarChart
     data={expenses}
     x="month"
     y="amount"
     color="category"
     stack
+    legendPosition="center"
+    optionTransform={(option) => ({
+      ...option,
+      media: [{ query: { maxWidth: 360 }, option: { grid: { bottom: 72 } } }],
+    })}
     valueFormatter={(v) => `$${Math.round(v).toLocaleString()}`}
   />
-</div>
+</figure>
 
 Each bar shows the monthly total. Compare the thickness of the marketing
 segments, not the height of their top edges.
 
 <Accordions type="single">
-<Accordion title="Stack expense categories in MDX">
+<Accordion title="Copy the stacked bars">
 
 Use `stack` only for values that add up to a meaningful total.
 
@@ -101,6 +144,11 @@ import expenses from "../../../data/charts/expenses-monthly.sql";
   y="amount"
   color="category"
   stack
+  legendPosition="center"
+  optionTransform={(option) => ({
+    ...option,
+    media: [{ query: { maxWidth: 360 }, option: { grid: { bottom: 72 } } }],
+  })}
   valueFormatter={(v) => `$${Math.round(v).toLocaleString()}`}
 />
 ```
@@ -113,22 +161,35 @@ import expenses from "../../../data/charts/expenses-monthly.sql";
 Online led both periods. From January through November 2026, it brought in about
 \$40,000. Harbour Street came next at \$32,000.
 
-<div id="demo-bar-horizontal">
+<figure
+  id="demo-bar-horizontal"
+  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
+>
+  <figcaption class="px-2 pt-1 text-sm font-medium">
+    Store revenue in thousands of dollars
+  </figcaption>
   <BarChart
     data={storeRevenue}
-    x={[
-      { field: "revenue2025", label: "2025" },
-      { field: "revenue2026", label: "Jan–Nov 2026" },
-    ]}
+    x={["revenue2025", "revenue2026"]}
     y="store"
-    colors={["slate", "blue"]}
+    colors={["#64748b", "#2563eb"]}
+    legendPosition="center"
+    optionTransform={(option) => ({
+      ...option,
+      legend: {
+        ...option.legend,
+        formatter: (field) =>
+          field === "revenue2025" ? "2025" : "Jan–Nov 2026",
+      },
+      xAxis: { ...option.xAxis, splitNumber: 3 },
+    })}
     yAxisWidth={110}
     valueFormatter={(v) => `$${Math.round(v / 1000)}k`}
   />
-</div>
+</figure>
 
 <Accordions type="single">
-<Accordion title="Make room for long store names in MDX">
+<Accordion title="Copy the horizontal bars">
 
 Put the category on `y` to turn the bars sideways. `yAxisWidth` reserves space
 for the names. Each store occupies one row, so `x` takes both revenue fields.
@@ -138,12 +199,18 @@ import storeRevenue from "../../../data/charts/store-revenue.sql";
 
 <BarChart
   data={storeRevenue}
-  x={[
-    { field: "revenue2025", label: "2025" },
-    { field: "revenue2026", label: "Jan–Nov 2026" },
-  ]}
+  x={["revenue2025", "revenue2026"]}
   y="store"
-  colors={["slate", "blue"]}
+  colors={["#64748b", "#2563eb"]}
+  legendPosition="center"
+  optionTransform={(option) => ({
+    ...option,
+    legend: {
+      ...option.legend,
+      formatter: (field) => (field === "revenue2025" ? "2025" : "Jan–Nov 2026"),
+    },
+    xAxis: { ...option.xAxis, splitNumber: 3 },
+  })}
   yAxisWidth={110}
   valueFormatter={(v) => `$${Math.round(v / 1000)}k`}
 />
@@ -157,26 +224,36 @@ import storeRevenue from "../../../data/charts/store-revenue.sql";
 How many more reviewers gave five stars than four? The labels show 707 and 587
 reviews, a difference of 120.
 
-<div id="demo-bar-labels">
+<figure
+  id="demo-bar-labels"
+  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
+>
+  <figcaption class="px-2 pt-1 text-sm font-medium">
+    Reviews by star rating
+  </figcaption>
   <BarChart
     data={ratings}
     x="stars"
     y="reviews"
-    colors={["amber"]}
     showLegend={false}
     height={260}
     optionTransform={(option) => ({
       ...option,
+      grid: { ...option.grid, top: 28 },
       series: option.series.map((s) => ({
         ...s,
-        label: { show: true, position: "top" },
+        label: {
+          show: true,
+          position: "top",
+          color: option.yAxis.axisLabel.color,
+        },
       })),
     })}
   />
-</div>
+</figure>
 
 <Accordions type="single">
-<Accordion title="Print the counts above the bars in MDX">
+<Accordion title="Copy the value labels">
 
 `optionTransform` changes the ECharts configuration before the browser draws the
 chart. Keep the existing series options and add a label to each series.
@@ -188,14 +265,18 @@ import ratings from "../../../data/charts/ratings.sql";
   data={ratings}
   x="stars"
   y="reviews"
-  colors={["amber"]}
   showLegend={false}
   height={260}
   optionTransform={(option) => ({
     ...option,
+    grid: { ...option.grid, top: 28 },
     series: option.series.map((s) => ({
       ...s,
-      label: { show: true, position: "top" },
+      label: {
+        show: true,
+        position: "top",
+        color: option.yAxis.axisLabel.color,
+      },
     })),
   })}
 />
@@ -218,7 +299,8 @@ import ratings from "../../../data/charts/ratings.sql";
       type: "string | number",
     },
     wrapLabels: {
-      description: "Wrap category labels longer than this many characters.",
+      description:
+        "Set the width of category labels in pixels so that text can wrap.",
       type: "number",
     },
     xAxisLabel: { description: "The title of the x axis.", type: "string" },

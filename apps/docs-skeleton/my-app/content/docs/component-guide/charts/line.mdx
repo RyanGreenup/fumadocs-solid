@@ -13,20 +13,31 @@ import profit from "../../../data/charts/profit-monthly.sql";
 In October 2026, Harbour Street sold 136 copies and Online sold 145. The gap
 narrowed to nine copies. In November, it widened to 54.
 
-<div id="demo-line-stores">
+<figure
+  id="demo-line-stores"
+  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
+>
+  <figcaption class="px-2 pt-1 text-sm font-medium">
+    Monthly copies sold by store
+  </figcaption>
   <LineChart
     data={storeMonthly}
     x="month"
-    y={{ field: "copies", label: "Copies sold" }}
+    y="copies"
     color="store"
+    legendPosition="center"
+    optionTransform={(option) => ({
+      ...option,
+      media: [{ query: { maxWidth: 440 }, option: { grid: { bottom: 72 } } }],
+    })}
   />
-</div>
+</figure>
 
 Follow the two highest lines across all 23 months. Online kept the lead, even in
 February and October 2026, when the stores came closest.
 
-<Accordions type="single">
-<Accordion title="Draw one line per store in MDX">
+<Accordions type="single" aria-label="Monthly sales">
+<Accordion title="Copy the store comparison">
 
 The query returns one row per month and store. `color="store"` connects the
 points for each store in date order.
@@ -37,18 +48,23 @@ import storeMonthly from "../../../data/charts/store-monthly.sql";
 <LineChart
   data={storeMonthly}
   x="month"
-  y={{ field: "copies", label: "Copies sold" }}
+  y="copies"
   color="store"
+  legendPosition="center"
+  optionTransform={(option) => ({
+    ...option,
+    media: [{ query: { maxWidth: 440 }, option: { grid: { bottom: 72 } } }],
+  })}
 />
 ```
 
 </Accordion>
-<Accordion title="Group and sort the monthly totals in SQL">
+<Accordion title="Group monthly sales in SQL">
 
 Use `YYYY-MM` so a text sort puts January 2026 after December 2025. Exclude
 December 2026 because the database covers only its first day.
 
-```sql title="content/data/charts/store-monthly.sql"
+```sql title="store-monthly.sql"
 -- database: ../bookshop.sqlite
 SELECT
   strftime('%Y-%m', sales.sold_on) AS month,
@@ -70,20 +86,26 @@ The site recorded 4,530 sessions on March 16, 2026. No day in November reached
 that peak, even though
 [November had more sessions overall](/docs/component-guide/charts/combo#monthly-traffic).
 
-<div id="demo-line-daily">
+<figure
+  id="demo-line-daily"
+  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
+>
+  <figcaption class="px-2 pt-1 text-sm font-medium">
+    Daily sessions, December 2025–November 2026
+  </figcaption>
   <LineChart
     data={trafficDaily}
     x="day"
-    y={["sessions"]}
+    y="sessions"
     curveType="linear"
     startEndOnly
     showLegend={false}
     valueFormatter={(v) => v.toLocaleString()}
   />
-</div>
+</figure>
 
 <Accordions type="single">
-<Accordion title="Show all 365 points without 365 labels">
+<Accordion title="Copy the daily line chart">
 
 `startEndOnly` labels only the first and last days. `curveType="linear"`
 connects the daily counts with straight segments. Hover over the March peak to
@@ -95,7 +117,7 @@ import trafficDaily from "../../../data/charts/traffic-daily.sql";
 <LineChart
   data={trafficDaily}
   x="day"
-  y={["sessions"]}
+  y="sessions"
   curveType="linear"
   startEndOnly
   showLegend={false}
@@ -111,27 +133,33 @@ import trafficDaily from "../../../data/charts/traffic-daily.sql";
 The bookshop kept 4.6% of its revenue in October 2026. In November, costs
 overtook revenue and the margin reached −0.4%.
 
-<div id="demo-line-step">
+<figure
+  id="demo-line-step"
+  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
+>
+  <figcaption class="px-2 pt-1 text-sm font-medium">
+    Monthly profit margin
+  </figcaption>
   <LineChart
     data={profit}
     x="month"
-    y={{ field: "margin", label: "Margin" }}
+    y="margin"
     curveType="step"
-    colors={["emerald"]}
+    colors={["#059669"]}
     minValue={-0.05}
     maxValue={0.3}
     showLegend={false}
     height={240}
     valueFormatter={(v) => `${(v * 100).toFixed(1)}%`}
   />
-</div>
+</figure>
 
 Each step represents a monthly result. A scale that starts at zero hides the
 loss. The [combo chart](/docs/component-guide/charts/combo) shows the dollar
 amounts behind it.
 
 <Accordions type="single">
-<Accordion title="Set the curve, range, and precision in MDX">
+<Accordion title="Copy the step chart">
 
 Use `step`, `step-start`, or `step-end` to control where the line changes level.
 The default `smooth` curve emphasizes the overall trend.
@@ -142,9 +170,9 @@ import profit from "../../../data/charts/profit-monthly.sql";
 <LineChart
   data={profit}
   x="month"
-  y={{ field: "margin", label: "Margin" }}
+  y="margin"
   curveType="step"
-  colors={["emerald"]}
+  colors={["#059669"]}
   minValue={-0.05}
   maxValue={0.3}
   showLegend={false}

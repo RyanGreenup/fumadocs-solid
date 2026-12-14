@@ -26,8 +26,18 @@ export const moneyColumn = (key, header) => ({
   cell: (cell) => dollars.format(cell.getValue()),
 });
 
-<Badge variant="outline">Bookshop case study</Badge>
-<Badge variant="secondary">Sample data · USD</Badge>
+<div class="not-prose my-6 flex flex-wrap items-center justify-between gap-3">
+  <div class="flex flex-wrap gap-2">
+    <Badge variant="outline">Bookshop case study</Badge>
+    <Badge variant="secondary">Sample data · USD</Badge>
+  </div>
+  <a
+    class="text-sm font-medium text-fd-primary underline underline-offset-4"
+    href="#inspect-the-accounts"
+  >
+    Inspect the monthly accounts
+  </a>
+</div>
 
 The manager wants to know whether to repeat the October campaign. In October,
 the shop spent more on marketing than it gained in extra revenue. In November,
@@ -35,8 +45,8 @@ the shop kept that budget and sold less.
 
 ## When did profit turn negative?
 
-The bars show what the shop kept after costs. From June through September, the
-shop earned more than $1,200 each month. In October, it kept just $431.47.
+From June through September, the shop kept more than $1,200 each month after
+costs. Profit fell to $431.47 in October. In November, the shop lost $37.12.
 
 <BarChart
   data={accounts.slice(-6)}
@@ -47,15 +57,12 @@ shop earned more than $1,200 each month. In October, it kept just $431.47.
   valueFormatter={(value) => dollars.format(value)}
 />
 
-[Inspect the monthly accounts](#inspect-the-accounts) or follow the two changes
-below.
-
 ## What changed?
 
 <Timeline numbered={false} aria-label="Two changes in profit">
   <TimelineStep title="Costs outpaced sales" time="October 2026" datetime="2026-10">
     Revenue rose by $320.99 from September. Costs rose by $1,162.34.
-    The shop gave up $841.35 in monthly profit despite the extra sales.
+    The shop earned $841.35 less despite the extra sales.
 
     <TimelineDetails summary="Which costs rose?">
       The shop raised its marketing budget from $350 to $1,400. It spent
@@ -66,13 +73,18 @@ below.
     </TimelineDetails>
 
   </TimelineStep>
-  <TimelineStep title="Sales fell, but the campaign continued" time="November 2026" datetime="2026-11">
-    Revenue fell by $720.90 from October. The shop saved $252.31 on stock.
-    The remaining $468.59 wiped out October's profit cushion.
+  <TimelineStep title="Sales fell" time="November 2026" datetime="2026-11">
+    The shop kept the campaign budget, but sales fell by $720.90.
+    The shop saved $252.31 on stock, so profit fell by $468.59.
 
-    <TimelineDetails summary="How does that become a $37.12 loss?">
-      Start with October's $431.47 profit. Subtract the $720.90 drop in
-      revenue and add the $252.31 saving. The result is negative $37.12.
+    <TimelineDetails summary="How did the shop lose $37.12?">
+      <dl class="not-prose grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 tabular-nums [&_dd]:text-end">
+        <dt>October profit</dt><dd>$431.47</dd>
+        <dt>Drop in sales</dt><dd>−$720.90</dd>
+        <dt>Stock savings</dt><dd>+$252.31</dd>
+        <dt class="border-t pt-2 font-semibold">November profit</dt>
+        <dd class="border-t pt-2 font-semibold">−$37.12</dd>
+      </dl>
     </TimelineDetails>
 
   </TimelineStep>
@@ -87,16 +99,15 @@ below.
 ## Inspect the accounts
 
 Did the shop lose money in any other month? Open the filter beside Profit. Set
-the maximum to `0`. Only November 2026 remains. Clear the filter and sort by
-Month to compare the two years.
+the maximum to `0`.
 
 <DataTable
   data={accounts}
   columns={[
     "month",
+    moneyColumn("profit", "Profit"),
     moneyColumn("revenue", "Revenue"),
     moneyColumn("costs", "Costs"),
-    moneyColumn("profit", "Profit"),
   ]}
   initialSorting={[{ id: "profit", desc: false }]}
   enableGlobalFilter={false}
@@ -104,8 +115,11 @@ Month to compare the two years.
   height={320}
 />
 
-<Accordions aria-label="Bookshop calculations">
-  <Accordion title="How much revenue covers November's costs?" id="break-even">
+Only November 2026 remains. To compare both years, clear the filter and sort by
+Month.
+
+<Accordions class="my-6" aria-label="Bookshop calculations">
+  <Accordion title="How much covers costs?" id="break-even">
     The sample shop spends 35 cents on stock for each dollar of sales.
     That leaves 65 cents for rent, staff, and marketing. Those three costs
     total $5,650 in November.
@@ -128,8 +142,8 @@ Use one measure for the headline and the chart. Keep the recommendation outside
 the expandable sections. Give readers a way to challenge the headline without
 leaving the page.
 
-<Accordions aria-label="Author notes for the report">
-  <Accordion title="Copy the chart and table into another guide" id="report-mdx">
+<Accordions class="my-6" aria-label="Author notes for the report">
+  <Accordion title="Copy the chart and table" id="report-mdx">
     This example assumes that the new page sits beside `bookshop.mdx`.
     Both components read the same rows. The chart shows six months and the
     table keeps the full history.

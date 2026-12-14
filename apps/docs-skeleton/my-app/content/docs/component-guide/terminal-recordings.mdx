@@ -13,17 +13,23 @@ command produced each line.
 
 ## Find the build result
 
-Play the recording. To skip the installation, choose the `Build` tick on the
-progress bar. With the player in focus, use `[` and `]` to move between the
-`Install`, `List`, and `Build` markers.
+Play the recording. To skip the installation, choose the **Build** marker on the
+progress bar.
 
 <AsciinemaPlayer src="/casts/demo.cast" poster="npt:4.5" />
 
-This recording shows an earlier snapshot of the project. The `List` step shows
-the old directory layout. For the build result, look for these lines after
-`pnpm build`:
+<div class="not-prose -mt-3 mb-6 flex flex-wrap items-center justify-between gap-2 text-sm text-fd-muted-foreground">
+  <span>Install · List · Build</span>
+  <span>
+    Jump between markers: <kbd class="rounded border px-1.5">[</kbd>{" "}
+    <kbd class="rounded border px-1.5">]</kbd>
+  </span>
+</div>
 
-```text
+The recording shows an earlier version of the project, so the **List** step
+shows the old folders. After `pnpm build`, look for these lines:
+
+```text title="Build output"
 ✓ prerendered 24 pages
 ✓ built in 6.42s
 ```
@@ -32,7 +38,7 @@ The first line tells you how many pages the build produced. The second reports
 completion. Your page count and build time can differ.
 
 <Accordions type="single">
-  <Accordion title="Copy the player and choose the opening frame">
+  <Accordion title="Choose the opening frame">
     ```mdx
     <AsciinemaPlayer src="/casts/demo.cast" poster="npt:4.5" />
     ```
@@ -63,8 +69,7 @@ completion. Your page count and build time can differ.
 
 ## Pause after each result
 
-This version starts just before `pnpm build`. Press Play to reach the page
-count. Press Play again to see the completion time.
+This player starts just before `pnpm build`. Press Play once for each result.
 
 <AsciinemaPlayer
   src={{ data: demoCast }}
@@ -77,12 +82,16 @@ count. Press Play again to see the completion time.
   pauseOnMarkers
 />
 
-Place each marker just after the text that readers need. To let them copy a
-command, pause after the last keystroke. To highlight a result, pause after the
-command prints it.
+| Pause  | What to look for                                         |
+| ------ | -------------------------------------------------------- |
+| 10.8 s | Count the pages. The build produced 24.                  |
+| 11.8 s | Read the build time. The build finished in 6.42 seconds. |
+
+To let readers copy a command, pause after the last keystroke. To highlight a
+result, pause after the command prints it.
 
 <Accordions type="single">
-  <Accordion title="Copy the recording with custom markers">
+  <Accordion title="Copy the player with custom markers">
     This example imports the recording as text from a page in
     `content/docs/component-guide/`. The page includes the recording, so
     the player needs no separate request for the file.

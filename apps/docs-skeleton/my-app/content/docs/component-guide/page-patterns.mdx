@@ -7,9 +7,8 @@ description:
 
 import { GraphView } from "../../../src/components/graph-view";
 
-A new author wants to see a page in the sidebar. An editor wants to know whether
-the team can publish it. Give the author steps and the editor a timeline. Let
-each reader skip the other path.
+Authors need steps to add a page. Editors need a timeline to decide when to
+publish it. Give each reader a shortcut to the right section.
 
 <InlineTOC
   items={[
@@ -65,13 +64,17 @@ the app directory with the development server running.
     ```mdx title="content/docs/delivery.mdx"
     ---
     title: Track a delivery
-    description: Find the latest scan for your parcel.
+    description: >
+      Find the latest scan
+      for your parcel.
     ---
 
-    Open **Orders**. Select the order number, then choose **Track parcel**.
+    Open **Orders**. Select the order
+    number, then choose **Track parcel**.
 
     <Callout title="No tracking link?">
-      The carrier adds a link after the first scan.
+      The carrier adds a link
+      after the first scan.
     </Callout>
     ```
 
@@ -147,13 +150,13 @@ Use a `Banner` for a notice that applies to the entire preview. Keep a `Callout`
 beside the step that needs it. Give a banner an `id` only when readers can
 safely dismiss it.
 
-<div>
+<div class="my-6 overflow-hidden rounded-lg border">
   <Banner changeLayout={false}>Preview site · Orders use sample data</Banner>
 </div>
 
 <Accordions aria-label="Release examples">
   <Accordion title="Try a dismissible announcement" id="announcement">
-    <div>
+    <div class="mb-4 overflow-hidden rounded-lg border">
       <Banner id="delivery-guide-launch" variant="rainbow" changeLayout={false}>
         New guide: Track a delivery
       </Banner>
@@ -250,14 +253,10 @@ timeline does not track a build automatically.
 
 ### Connect related guides
 
-Use ordinary links for a direct route. For example, pair a
-[package command](/docs/component-guide/commands) with a
-[recording](/docs/component-guide/terminal-recordings). Link both from the
-[component guide](/docs/component-guide).
+Use links for a direct route. Use `GraphView` to show how several pages connect.
+Hover over a page to highlight its neighbors. Select a page to open it.
 
-Use `GraphView` when the connections themselves matter. Hover over a page to
-highlight its neighbors. Select a page to open it. Unlike the other components
-here, `GraphView` needs an explicit import.
+<div class="my-6">
 
 <GraphView
   graph={{
@@ -288,9 +287,17 @@ here, `GraphView` needs an explicit import.
     ],
   }}
 />
+  <div class="mt-3 text-center text-sm">
+    [Guide](/docs/component-guide) ·
+    [Commands](/docs/component-guide/commands) ·
+    [Recordings](/docs/component-guide/terminal-recordings)
+  </div>
+</div>
 
 <Accordions aria-label="Navigation examples">
   <Accordion title="Copy the page map" id="graph-mdx">
+    Unlike the other components here, `GraphView` needs an explicit import.
+
     ```mdx
     import { GraphView } from "../../../src/components/graph-view";
 
