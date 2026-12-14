@@ -1,16 +1,67 @@
 import "@tanstack/solid-start/server-only";
-import { generate, type GenerateProps } from "fumadocs-ui/og/layout";
+import { container, image, text } from "takumi-js/helpers";
 import { defaultFallbacks, Renderer } from "takumi-js/node";
+
+import backdrop from "@/assets/social.png?inline";
 
 const renderer = new Renderer();
 const loadFallbacks = defaultFallbacks();
 
-export async function renderOGImage(props: GenerateProps) {
-  const image = await renderer.prepare(generate(props), {
+export async function renderOGImage(props: {
+  site: string;
+  title: string;
+  description?: string;
+}) {
+  const card = container({
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      width: "100%",
+      height: "100%",
+      padding: 64,
+      color: "#101d36",
+    },
+    children: [
+      image({
+        src: backdrop,
+        style: {
+          position: "absolute",
+          inset: 0,
+          width: 1200,
+          height: 630,
+          zIndex: -1,
+        },
+      }),
+      text(props.site, {
+        marginLeft: 68,
+        fontSize: 36,
+        fontWeight: 700,
+        lineHeight: 1,
+      }),
+      text(props.title, {
+        width: 610,
+        marginTop: 68,
+        fontSize: props.title.length > 32 ? 58 : 70,
+        lineHeight: 1.1,
+        fontWeight: 800,
+        letterSpacing: -2,
+        lineClamp: 3,
+      }),
+      text(props.description ?? "", {
+        width: 580,
+        marginTop: 24,
+        fontSize: 30,
+        lineHeight: 1.4,
+        color: "#4b5b73",
+        lineClamp: 4,
+      }),
+    ],
+  });
+  const prepared = await renderer.prepare(card, {
     width: 1200,
     height: 630,
     loadFallbacks,
   });
-  const bytes = await renderer.render(image, { format: "webp" });
+  const bytes = await renderer.render(prepared, { format: "webp" });
   return new Response(bytes, { headers: { "Content-Type": "image/webp" } });
 }
