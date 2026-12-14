@@ -8,9 +8,9 @@ import { t } from "../../../lib/t";
 
 interface Scroll {
   follow: boolean;
-  /** turns mounted after it are newly asked */
+  /** Turns mounted after the initial scroll are newly asked. */
   ready: boolean;
-  /** where the conversation last scrolled itself, to tell its scrolls from the reader's */
+  /** Last programmatic scroll position, used to distinguish reader scrolls. */
   set?: number;
   lastTop: number;
   frame?: number;
@@ -19,7 +19,9 @@ interface Scroll {
 const ConversationContext = createContext<{ pin: () => void }>();
 
 /**
- * Follows the answer until the reader scrolls up, asking again follows the new one.
+ * Follow the answer until the reader scrolls up.
+ *
+ * A new turn resumes following.
  */
 export function Conversation(props: { class?: string; children: JSX.Element }) {
   let scroller!: HTMLDivElement;
@@ -105,7 +107,7 @@ function endOf(scroller: HTMLElement) {
   return scroller.scrollHeight - scroller.clientHeight;
 }
 
-/** gliding counts as being at the end */
+/** Treat a glide as being at the end. */
 function isAtEnd(scroller: HTMLElement, state: Scroll) {
   return state.frame !== undefined || endOf(scroller) - scroller.scrollTop < 8;
 }
@@ -122,7 +124,7 @@ function stop(state: Scroll) {
 
 let reducedMotion: MediaQueryList | undefined;
 
-/** eases to the end, which may move while gliding */
+/** Ease to the end, even if it moves during the glide. */
 function glide(scroller: HTMLElement, state: Scroll) {
   stop(state);
   const from = scroller.scrollTop;
@@ -134,7 +136,7 @@ function glide(scroller: HTMLElement, state: Scroll) {
   }
 
   const duration = Math.min(640, Math.max(320, distance / 2));
-  // a frame's timestamp can predate this call, the clock starts on the first frame
+  // A frame timestamp can predate this call, so start the clock on the first frame.
   let start: number | undefined;
   const step = (now: number) => {
     start ??= now;

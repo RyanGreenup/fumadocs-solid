@@ -15,7 +15,7 @@ import remend from "remend";
 import { createMemo, For } from "solid-js";
 import { unified } from "unified";
 
-// the themes are imported here, so CLI installs add `@pierre/highlights`, an optional peer of `fumadocs-core`
+// Import the themes here so CLI installs add `@pierre/highlights`, an optional peer of `fumadocs-core`.
 const DynamicCodeBlock = createDynamicCodeBlock({
   highlighter: createHighlights({
     themes: { light: githubLight, dark: githubDark },
@@ -35,11 +35,13 @@ const components: Partial<Components> = {
   pre: Pre,
   img: "img",
 };
-// code is highlighted once its block settles
+// Highlight code once its block settles.
 const liveComponents: Partial<Components> = { ...components, pre: LivePre };
 
 /**
- * An answer in Markdown. While `live`, only its last block re-renders, with unclosed syntax completed.
+ * Render a Markdown answer.
+ *
+ * While `live`, only the last block uses live rendering and repairs incomplete syntax.
  */
 export function Markdown(props: { text: string; live: boolean }) {
   const blocks = createMemo(() => splitBlocks(props.text));
@@ -70,7 +72,11 @@ function Block(props: { text: string; live: boolean }) {
 
 const listItem = /^(?:[-*+]|\d{1,9}[.)])\s/;
 
-/** top-level blocks split at blank lines, a block continues through code fences, indented lines and list items */
+/**
+ * Split top-level blocks at blank lines.
+ *
+ * Continue blocks through code fences, indented lines, and list items.
+ */
 export function splitBlocks(text: string): string[] {
   const blocks: string[] = [];
   let block = "";

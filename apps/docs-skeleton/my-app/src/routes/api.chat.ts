@@ -49,7 +49,7 @@ const openrouter = createOpenRouter({
   apiKey: process.env.OPENROUTER_API_KEY,
 });
 
-/** System prompt, you can update it to provide more specific information */
+/** Define the system prompt. Update it to provide more specific information. */
 const systemPrompt = [
   "You are an AI assistant for a documentation site.",
   "Use the `search` tool to retrieve relevant docs context before answering when needed.",

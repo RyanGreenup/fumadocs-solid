@@ -158,5 +158,3 @@ minimumReleaseAgeExclude:
 peerDependencyRules:
   allowedVersions:
     eslint: "10"
-patchedDependencies:
-  fumadocs-core@16.20.4: patches/fumadocs-core@16.20.4.patch
