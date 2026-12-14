@@ -19,6 +19,14 @@ import {
   ScrollAreaThumb,
   ScrollAreaViewport,
 } from "@ui-sdk/solid/scroll-area";
+import {
+  type TreeController,
+  TreeGroup,
+  TreeItem,
+  type TreeItemData,
+  TreeItemIndicator,
+  TreeItemLabel,
+} from "@ui-sdk/solid/tree";
 import scrollIntoView from "scroll-into-view-if-needed";
 import {
   type Accessor,
@@ -30,6 +38,7 @@ import {
   onFlush,
   type Setter,
   Show,
+  untrack,
   useContext,
 } from "solid-js";
 
@@ -48,6 +57,20 @@ interface SidebarContext {
   defaultOpenLevel: number;
   prefetch?: boolean;
   mode: "drawer" | "full";
+  /** The value under the remote tree cursor (Alt+h/j/k/l), or null. */
+  cursor: string | null;
+  setCursor: Setter<string | null>;
+  /** The page tree mounted as a ui-sdk Tree, desktop or drawer. */
+  tree: SidebarTreeHandle | null;
+  registerTree: (handle: SidebarTreeHandle) => () => void;
+}
+
+export interface SidebarTreeHandle {
+  controller: TreeController;
+  items: () => TreeItemData[];
+  expanded: () => string[];
+  setExpanded: (expanded: string[]) => void;
+  current: () => string | null;
 }
 
 export interface SidebarProviderProps {
@@ -61,17 +84,24 @@ export interface SidebarProviderProps {
 }
 
 const SidebarContext = createContext<SidebarContext | null>(null);
+/** Set by the page tree renderer: its parts render as ui-sdk Tree parts. */
+export const SidebarTreeContext = createContext<SidebarTreeHandle | null>(null);
 const FolderContext = createContext<{
   open: boolean;
   setOpen: Setter<boolean>;
   depth: number;
   collapsible: boolean;
+  /** The folder's value in the sidebar tree, when rendered as one. */
+  value?: string;
 } | null>(null);
 
 export function SidebarProvider(props: SidebarProviderProps) {
   const closeOnRedirect = { current: true };
   const [open, setOpen] = createSignal(false);
   const [collapsed, setCollapsed] = createSignal(false);
+  const [cursor, setCursor] = createSignal<string | null>(null);
+  // Read only from key handlers, so a plain list is enough.
+  const trees: SidebarTreeHandle[] = [];
   const pathname = usePathname();
   const mobile = useMediaQuery("(width < 768px)");
 
@@ -80,6 +110,7 @@ export function SidebarProvider(props: SidebarProviderProps) {
     () => {
       if (closeOnRedirect.current) setOpen(false);
       closeOnRedirect.current = true;
+      setCursor(null);
     },
     { defer: true },
   );
@@ -117,6 +148,20 @@ export function SidebarProvider(props: SidebarProviderProps) {
     },
     get mode() {
       return mobile() ? "drawer" : "full";
+    },
+    get cursor() {
+      return cursor();
+    },
+    setCursor,
+    get tree() {
+      return trees[trees.length - 1] ?? null;
+    },
+    registerTree(handle) {
+      trees.push(handle);
+      return () => {
+        const index = trees.indexOf(handle);
+        if (index !== -1) trees.splice(index, 1);
+      };
     },
   };
   return <SidebarContext value={context}>{props.children}</SidebarContext>;
@@ -179,7 +224,8 @@ export function SidebarContent(props: {
       return sidebar.collapsed;
     },
     get hovered() {
-      return hover();
+      // The remote tree cursor peeks a collapsed sidebar open.
+      return hover() || sidebar.cursor !== null;
     },
     onPointerEnter(e) {
       if (shouldIgnoreHover(e)) return;
@@ -275,8 +321,11 @@ export function SidebarViewport(props: ComponentProps<typeof ScrollArea>) {
 
 export function SidebarSeparator(props: ComponentProps<"p">) {
   const depth = useFolderDepth();
+  const tree = useContext(SidebarTreeContext);
   return (
     <p
+      // Only items and groups belong in a tree, so the section name is visual only.
+      aria-hidden={tree ? "true" : undefined}
       {...props}
       class={cn(
         "inline-flex items-center gap-2 mb-1.5 px-2 mt-6 empty:mb-0",
@@ -287,31 +336,81 @@ export function SidebarSeparator(props: ComponentProps<"p">) {
   );
 }
 
+const treeRowClass =
+  "outline-none [&:focus-visible>[data-slot=tree-label]]:ring-2 [&:focus-visible>[data-slot=tree-label]]:ring-fd-ring";
+const cursorClass =
+  "data-cursor:ring-2 data-cursor:ring-fd-primary data-cursor:ring-offset-1 data-cursor:ring-offset-fd-background";
+
+function useCursor(value: () => string | undefined) {
+  const sidebar = useSidebar();
+  return () => {
+    const v = value();
+    return v !== undefined && sidebar.cursor === v ? "" : undefined;
+  };
+}
+
 export function SidebarItem(
   props: LinkProps & {
     active?: boolean;
     icon?: JSX.Element;
+    /** The item's value in the sidebar tree. */
+    value?: string;
+    /** Plain-text name, for typeahead in the sidebar tree. */
+    label?: string;
   },
 ) {
   let element: HTMLAnchorElement;
   const sidebar = useSidebar();
+  const tree = useContext(SidebarTreeContext);
+  const value = untrack(() => props.value);
+  const cursor = useCursor(() => value);
   useAutoScroll(
-    () => !!props.active,
+    () => !!props.active || (!!tree && cursor() !== undefined),
     () => element,
   );
+  const rest = omit(
+    props,
+    "active",
+    "icon",
+    "children",
+    "ref",
+    "value",
+    "label",
+  );
+  const ref = (node: HTMLAnchorElement) => {
+    element = node;
+  };
+
+  if (tree && value !== undefined) {
+    return (
+      <TreeItem value={value} label={props.label} class={treeRowClass}>
+        <TreeItemLabel
+          render={(label) => (
+            <Link
+              {...label}
+              {...rest}
+              data-active={String(!!props.active)}
+              data-cursor={cursor()}
+              prefetch={sidebar.prefetch}
+              class={cn(label.class, props.class, cursorClass)}
+              ref={[ref, props.ref, label.ref]}
+            />
+          )}
+        >
+          {props.icon ?? (props.external ? <ExternalLink /> : null)}
+          {props.children}
+        </TreeItemLabel>
+      </TreeItem>
+    );
+  }
 
   return (
     <Link
       data-active={String(!!props.active)}
       aria-current={props.active ? "page" : undefined}
       prefetch={sidebar.prefetch}
-      {...omit(props, "active", "icon", "children", "ref")}
-      ref={[
-        (node) => {
-          element = node;
-        },
-        props.ref,
-      ]}
+      {...rest}
+      ref={[ref, props.ref]}
     >
       {props.icon ?? (props.external ? <ExternalLink /> : null)}
       {props.children}
@@ -324,10 +423,62 @@ export function SidebarFolder(
     active?: boolean;
     defaultOpen?: boolean;
     collapsible?: boolean;
+    /** The folder's value in the sidebar tree. */
+    value?: string;
+    /** Plain-text name, for typeahead in the sidebar tree. */
+    label?: string;
   },
 ) {
   const sidebar = useSidebar();
+  const tree = useContext(SidebarTreeContext);
   const depth = useFolderDepth() + 1;
+  const rest = omit(
+    props,
+    "active",
+    "defaultOpen",
+    "collapsible",
+    "children",
+    "value",
+    "label",
+  );
+
+  const value = untrack(() => props.value);
+  if (tree && value !== undefined) {
+    const context = {
+      get open() {
+        return tree.expanded().includes(value);
+      },
+      setOpen: ((next: boolean | ((prev: boolean) => boolean)) => {
+        const prev = tree.expanded().includes(value);
+        const open = typeof next === "function" ? next(prev) : next;
+        if (open === prev) return open;
+        tree.setExpanded(
+          open
+            ? [...tree.expanded(), value]
+            : tree.expanded().filter((v) => v !== value),
+        );
+        return open;
+      }) as Setter<boolean>,
+      depth,
+      get collapsible() {
+        return props.collapsible !== false;
+      },
+      value,
+    };
+    return (
+      <TreeItem
+        value={value}
+        label={props.label}
+        branch
+        {...(rest as object)}
+        class={cn(treeRowClass, props.class)}
+        style={props.style || undefined}
+      >
+        <FolderContext value={context}>{props.children}</FolderContext>
+      </TreeItem>
+    );
+  }
+
   const defaultOpen = createMemo(
     () =>
       props.collapsible === false ||
@@ -354,7 +505,7 @@ export function SidebarFolder(
       open={open()}
       onOpenChange={setOpen}
       disabled={!context.collapsible}
-      {...omit(props, "active", "defaultOpen", "collapsible", "children")}
+      {...rest}
       style={props.style || undefined}
     >
       <FolderContext value={context}>{props.children}</FolderContext>
@@ -364,7 +515,8 @@ export function SidebarFolder(
 
 function FolderChevron() {
   const folder = useFolder()!;
-  return (
+  const tree = useContext(SidebarTreeContext);
+  const icon = (
     <ChevronDown
       data-icon
       class={cn(
@@ -372,6 +524,10 @@ function FolderChevron() {
         !folder.open && "-rotate-90 rtl:rotate-90",
       )}
     />
+  );
+  if (!tree) return icon;
+  return (
+    <TreeItemIndicator class="ms-auto inline-flex">{icon}</TreeItemIndicator>
   );
 }
 
@@ -381,6 +537,8 @@ export function SidebarFolderTrigger(
   },
 ) {
   const folder = useFolder()!;
+  const tree = useContext(SidebarTreeContext);
+  const cursor = useCursor(() => folder.value);
   const rest = omit(props, "children");
   const state = {
     get open() {
@@ -390,18 +548,37 @@ export function SidebarFolderTrigger(
       return !folder.collapsible;
     },
   };
+  const className = () =>
+    typeof props.class === "function" ? props.class(state) : props.class;
+  const style = () =>
+    typeof props.style === "function" ? props.style(state) : props.style;
+
+  if (tree && folder.value !== undefined) {
+    return (
+      <TreeItemLabel
+        data-cursor={cursor()}
+        class={cn(className(), cursorClass)}
+        style={style()}
+        onClick={() => {
+          if (folder.collapsible) folder.setOpen((prev) => !prev);
+        }}
+      >
+        {props.children}
+        <Show when={folder.collapsible}>
+          <FolderChevron />
+        </Show>
+      </TreeItemLabel>
+    );
+  }
+
   return (
     <Show
       when={folder.collapsible}
       fallback={
         <div
           {...(omit(rest, "render", "class", "style") as ComponentProps<"div">)}
-          class={
-            typeof props.class === "function" ? props.class(state) : props.class
-          }
-          style={
-            typeof props.style === "function" ? props.style(state) : props.style
-          }
+          class={className()}
+          style={style()}
         >
           {props.children}
         </div>
@@ -419,32 +596,58 @@ export function SidebarFolderLink(props: LinkProps & { active?: boolean }) {
   let element: HTMLAnchorElement;
   const folder = useFolder()!;
   const sidebar = useSidebar();
+  const tree = useContext(SidebarTreeContext);
+  const cursor = useCursor(() => folder.value);
   useAutoScroll(
-    () => !!props.active,
+    () => !!props.active || (!!tree && cursor() !== undefined),
     () => element,
   );
+  const rest = omit(props, "active", "children", "ref");
+  const ref = (node: HTMLAnchorElement) => {
+    element = node;
+  };
+  const onClick = (e: MouseEvent) => {
+    if (!folder.collapsible) return;
+    if (e.target instanceof Element && e.target.closest("[data-icon]")) {
+      if (!tree) folder.setOpen((prev) => !prev);
+      e.preventDefault();
+    } else {
+      folder.setOpen(props.active ? !folder.open : true);
+    }
+  };
+
+  if (tree && folder.value !== undefined) {
+    return (
+      <TreeItemLabel
+        render={(label) => (
+          <Link
+            {...label}
+            {...rest}
+            data-active={String(!!props.active)}
+            data-cursor={cursor()}
+            prefetch={sidebar.prefetch}
+            class={cn(label.class, props.class, cursorClass)}
+            ref={[ref, props.ref, label.ref]}
+            onClick={onClick}
+          />
+        )}
+      >
+        {props.children}
+        <Show when={folder.collapsible}>
+          <FolderChevron />
+        </Show>
+      </TreeItemLabel>
+    );
+  }
 
   return (
     <Link
       data-active={String(!!props.active)}
       aria-current={props.active ? "page" : undefined}
-      onClick={(e) => {
-        if (!folder.collapsible) return;
-        if (e.target instanceof Element && e.target.closest("[data-icon]")) {
-          folder.setOpen((prev) => !prev);
-          e.preventDefault();
-        } else {
-          folder.setOpen(props.active ? !folder.open : true);
-        }
-      }}
+      onClick={onClick}
       prefetch={sidebar.prefetch}
-      {...omit(props, "active", "children", "ref")}
-      ref={[
-        (node) => {
-          element = node;
-        },
-        props.ref,
-      ]}
+      {...rest}
+      ref={[ref, props.ref]}
     >
       {props.children}
       <Show when={folder.collapsible}>
@@ -459,6 +662,24 @@ export function SidebarFolderContent(
     children?: JSX.Element;
   },
 ) {
+  const tree = useContext(SidebarTreeContext);
+  if (tree) {
+    return (
+      <TreeGroup
+        {...(omit(props, "class", "children") as object)}
+        class={(state) =>
+          cn(
+            "overflow-hidden h-(--tree-group-height) transition-[height,opacity] data-starting-style:opacity-0 data-starting-style:h-0 data-ending-style:h-0 data-ending-style:opacity-0",
+            typeof props.class === "function"
+              ? props.class(state as never)
+              : props.class,
+          )
+        }
+      >
+        {props.children}
+      </TreeGroup>
+    );
+  }
   return (
     <CollapsiblePanel
       {...props}
