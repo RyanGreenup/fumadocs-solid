@@ -8,23 +8,33 @@ description:
 import services from "../../data/services.json";
 import bestsellers from "../../data/bestsellers.sql";
 
-Use `DataTable` when readers need to find their own answer in the rows. Give
-them a starting question and put the relevant columns first. Readers can then
-search, filter, sort, and download the rows that answer it.
+Give readers a question they can answer with `DataTable`. Put the columns they
+need first. On a phone, swipe across the table to see the other columns.
 
 ## From a JSON file
 
-Which services does the Search team need to investigate? Suppose the team flags
-a service when its P95 latency reaches 800 milliseconds. A P95 of 800 ms means
-that 95% of requests finish in 800 ms or less.
+Which services need attention? The Search team flags a service when its P95
+latency reaches 800 milliseconds. A P95 of 800 ms means that 95% of requests
+finish in 800 ms or less.
 
-1. Open the funnel in the Team header.
-2. Uncheck “Select all.” Select only Search. Choose Apply.
-3. Open the funnel in P95 (ms). Replace the minimum with `800`.
-4. Once the row count changes, close the filter.
-5. Choose CSV to download the results.
+<div class="not-prose my-5 flex flex-wrap items-center gap-2 text-sm">
+  <span class="me-1 font-medium">Try these filters</span>
+  <div class="flex flex-wrap gap-2">
+    <Badge variant="outline">Team: Search</Badge>
+    <Badge variant="outline">P95: at least 800 ms</Badge>
+  </div>
+</div>
 
-<div id="demo-datatable-json">
+<Accordions aria-label="Service report help">
+  <Accordion title="How do I apply both filters?">
+    1. Open the funnel in the **Team** header. 2. Clear **Select all**. Select
+    only **Search**. Choose **Apply**. 3. Open the funnel in **P95 (ms)**.
+    Replace the minimum with `800`. 4. Once the row count changes, close the
+    filter. 5. Choose **CSV** to download the results.
+  </Accordion>
+</Accordions>
+
+<div id="demo-datatable-json" class="my-6">
   <DataTable
     data={services}
     columns={[
@@ -43,8 +53,10 @@ that 95% of requests finish in 800 ms or less.
 </div>
 
 Three services cross the threshold: `cache-06` at 882 ms, `export-01` at 821 ms,
-and `session-11` at 819 ms. Two run in `us-east-1`, but the slowest runs in
-`eu-west-1`. A report for just one region misses part of the problem.
+and `session-11` at 819 ms.
+
+Two run in `us-east-1`, but the slowest runs in `eu-west-1`. A report for just
+one region misses part of the problem.
 
 <Accordions type="single">
   <Accordion title="Copy the service report">
@@ -93,10 +105,10 @@ and `session-11` at 819 ms. Two run in `us-east-1`, but the slowest runs in
 ## From a SQLite database
 
 Does the book that sells the most copies also earn the most revenue? The table
-starts with the highest revenue. Note the first title, then sort Sold from
-highest to lowest.
+starts with the highest **Revenue**. Note the first title, then sort **Sold**
+from highest to lowest.
 
-<div id="demo-datatable-sqlite">
+<div id="demo-datatable-sqlite" class="my-6">
   <DataTable
     data={bestsellers}
     columns={[
@@ -116,30 +128,36 @@ highest to lowest.
         meta: { filterVariant: "range" },
         cell: (cell) => `$${Number(cell.getValue()).toFixed(2)}`,
       },
-      "price",
+      {
+        accessorKey: "price",
+        header: "Price",
+        cell: (cell) => `$${Number(cell.getValue()).toFixed(2)}`,
+      },
       "author",
       "genre",
     ]}
     initialSorting={[{ id: "revenue", desc: true }]}
     downloadFilename="bestsellers.csv"
-    height={480}
+    height={384}
   />
 </div>
 
-_The Salt Compass_ sold 187 copies at $20.99 each. _The Glass Station_ sold only
-115, but each copy cost $38.99. The higher price put _The Glass Station_ first
-in revenue: $4,483.85 versus $3,925.13.
+| Book              | Copies × price |   Revenue |
+| ----------------- | -------------: | --------: |
+| The Salt Compass  |   187 × $20.99 | $3,925.13 |
+| The Glass Station |   115 × $38.99 | $4,483.85 |
 
-Use Sold to plan a restock and Revenue to compare sales income. The
-[bookshop case study](/docs/component-guide/bookshop) explores the same shop in
-more detail.
+_The Salt Compass_ sold more copies, but the higher price put _The Glass
+Station_ first in revenue. Use **Sold** to plan a restock and **Revenue** to
+compare sales income. The [bookshop case study](/docs/component-guide/bookshop)
+explores the same shop in more detail.
 
 <Accordions type="single">
   <Accordion title="Run the query at build time">
 Write the query in `content/data/bestsellers.sql`. The `-- database:`
 comment gives the database path relative to the SQL file.
 
-```sql title="content/data/bestsellers.sql"
+```sql title="bestsellers.sql"
 -- database: ./bookshop.sqlite
 SELECT
   books.title,
@@ -201,13 +219,17 @@ import bestsellers from "../../data/bestsellers.sql";
       meta: { filterVariant: "range" },
       cell: (cell) => `$${Number(cell.getValue()).toFixed(2)}`,
     },
-    "price",
+    {
+      accessorKey: "price",
+      header: "Price",
+      cell: (cell) => `$${Number(cell.getValue()).toFixed(2)}`,
+    },
     "author",
     "genre",
   ]}
   initialSorting={[{ id: "revenue", desc: true }]}
   downloadFilename="bestsellers.csv"
-  height={480}
+  height={384}
 />
 ```
 

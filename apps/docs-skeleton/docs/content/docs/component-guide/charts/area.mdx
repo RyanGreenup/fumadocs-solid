@@ -6,26 +6,48 @@ description: Separate a surge in traffic from a change in channel share.
 import trafficWeekly from "../../../data/charts/traffic-weekly.sql";
 import trafficDaily from "../../../data/charts/traffic-daily.sql";
 
+export const weekTotals = trafficWeekly.reduce((totals, { week, sessions }) => {
+  totals[week] = (totals[week] ?? 0) + sessions;
+  return totals;
+}, {});
+
+export const shares = trafficWeekly.map(({ week, channel, sessions }) => ({
+  week,
+  channel,
+  share: sessions / weekTotals[week],
+}));
+
 ## Did Social gain ground during the launch?
 
 In the week of March 16, 2026, Social brought in 4,364 sessions, up from 2,858
 the week before. Did Social also account for more of the traffic?
 
-<div id="demo-area-stacked">
+<figure
+  id="demo-area-stacked"
+  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
+>
+  <figcaption class="px-2 pt-1 text-sm font-medium">
+    Weekly sessions by channel
+  </figcaption>
   <AreaChart
     data={trafficWeekly}
     x="week"
-    y={{ field: "sessions", label: "Sessions" }}
+    y="sessions"
     color="channel"
     stack="normal"
+    valueFormatter={(v) => v.toLocaleString()}
+    optionTransform={(option) => ({
+      ...option,
+      media: [{ query: { maxWidth: 440 }, option: { grid: { bottom: 72 } } }],
+    })}
   />
-</div>
+</figure>
 
 Read the top edge for the total. The whole site jumped from 15,178 to 23,639
 sessions. Each band adds one channel to that total.
 
-<Accordions type="single">
-<Accordion title="Stack weekly session counts in MDX">
+<Accordions type="single" aria-label="Weekly session counts">
+<Accordion title="Copy the stacked areas">
 
 Use `color` to draw a band per channel. `stack="normal"` adds the counts for
 each week.
@@ -36,19 +58,24 @@ import trafficWeekly from "../../../data/charts/traffic-weekly.sql";
 <AreaChart
   data={trafficWeekly}
   x="week"
-  y={{ field: "sessions", label: "Sessions" }}
+  y="sessions"
   color="channel"
   stack="normal"
+  valueFormatter={(v) => v.toLocaleString()}
+  optionTransform={(option) => ({
+    ...option,
+    media: [{ query: { maxWidth: 440 }, option: { grid: { bottom: 72 } } }],
+  })}
 />
 ```
 
 </Accordion>
-<Accordion title="Keep only complete weeks in SQL">
+<Accordion title="Select full weeks in SQL">
 
 The query groups each day under the Monday of its week. It excludes November 30
 because the sample ends on that Monday.
 
-```sql title="content/data/charts/traffic-weekly.sql"
+```sql title="traffic-weekly.sql"
 -- database: ../traffic.sqlite
 SELECT
   date(day, '-6 days', 'weekday 1') AS week,
@@ -70,34 +97,63 @@ ORDER BY week,
 Social gained sessions but lost share. Its share slipped from 18.8% to 18.5%
 during launch week. Over the full 52 weeks, it grew from 15.7% to 23.8%.
 
-<div id="demo-area-percent">
+<figure
+  id="demo-area-percent"
+  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
+>
+  <figcaption class="px-2 pt-1 text-sm font-medium">
+    Share of weekly sessions by channel
+  </figcaption>
   <AreaChart
-    data={trafficWeekly}
+    data={shares}
     x="week"
-    y="sessions"
+    y="share"
     color="channel"
     stack="percent"
+    maxValue={1}
+    valueFormatter={(v) => `${(v * 100).toFixed(1)}%`}
+    optionTransform={(option) => ({
+      ...option,
+      media: [{ query: { maxWidth: 440 }, option: { grid: { bottom: 72 } } }],
+    })}
   />
-</div>
+</figure>
 
 Each week now fills the same height. Compare the thickness of the Social band at
 the two ends. This view hides the spike in total traffic.
 
 <Accordions type="single">
-<Accordion title="Switch to percentages without a second query">
+<Accordion title="Copy the percentage chart">
 
-Pass the same counts to `stack="percent"`. The chart calculates each channel’s
-share of the week.
+Reuse the weekly counts. Divide each channel’s sessions by the total for that
+week. Format the fractions as percentages on the axis and in the tooltip.
 
 ```mdx
 import trafficWeekly from "../../../data/charts/traffic-weekly.sql";
 
+export const weekTotals = trafficWeekly.reduce((totals, { week, sessions }) => {
+  totals[week] = (totals[week] ?? 0) + sessions;
+  return totals;
+}, {});
+
+export const shares = trafficWeekly.map(({ week, channel, sessions }) => ({
+  week,
+  channel,
+  share: sessions / weekTotals[week],
+}));
+
 <AreaChart
-  data={trafficWeekly}
+  data={shares}
   x="week"
-  y="sessions"
+  y="share"
   color="channel"
   stack="percent"
+  maxValue={1}
+  valueFormatter={(v) => `${(v * 100).toFixed(1)}%`}
+  optionTransform={(option) => ({
+    ...option,
+    media: [{ query: { maxWidth: 440 }, option: { grid: { bottom: 72 } } }],
+  })}
 />
 ```
 
@@ -109,24 +165,31 @@ import trafficWeekly from "../../../data/charts/traffic-weekly.sql";
 On March 16, the site recorded 4,530 sessions and 114 sign-ups. A session can
 include a sign-up. Adding the two counts gives no useful total.
 
-<div id="demo-area-fill">
+<figure
+  id="demo-area-fill"
+  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
+>
+  <figcaption class="px-2 pt-1 text-sm font-medium">
+    Daily sessions and sign-ups
+  </figcaption>
   <AreaChart
     data={trafficDaily}
     x="day"
     y={["sessions", "signups"]}
     fill="solid"
     curveType="linear"
-    colors={["sky", "orange"]}
+    colors={["#0284c7", "#ea580c"]}
+    valueFormatter={(v) => v.toLocaleString()}
     startEndOnly
   />
-</div>
+</figure>
 
 Without `stack`, both areas start at zero. The sign-up count barely clears the
 baseline. To see its changes in detail, use a
 [combo chart with two scales](/docs/component-guide/charts/combo#monthly-traffic).
 
 <Accordions type="single">
-<Accordion title="Draw two independent areas in MDX">
+<Accordion title="Copy the independent areas">
 
 Pass both fields to `y`. Use `fill="solid"` for a uniform color or `fill="none"`
 to show only the outlines.
@@ -140,7 +203,8 @@ import trafficDaily from "../../../data/charts/traffic-daily.sql";
   y={["sessions", "signups"]}
   fill="solid"
   curveType="linear"
-  colors={["sky", "orange"]}
+  colors={["#0284c7", "#ea580c"]}
+  valueFormatter={(v) => v.toLocaleString()}
   startEndOnly
 />
 ```

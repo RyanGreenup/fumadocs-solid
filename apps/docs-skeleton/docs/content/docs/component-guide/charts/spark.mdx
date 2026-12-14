@@ -13,32 +13,67 @@ export const channel = (name) =>
 
 ## Did online sales hold steady?
 
-From June 1 through November 29, 2026, the online store sold 916 copies
-<SparkLineChart data={store("Online")} x="week" y="copies" />. Weekly sales
-stayed between 29 and 42 copies.
+From June 1 through November 29, 2026, the online store sold 29 to 42 copies
+each week. Compare those 26 weeks with the same weeks at two other stores.
 
-Harbour Street sold 733 copies <SparkLineChart data={store("Harbour Street")}
-x="week" y="copies" colors={["#8b5cf6"]} />, with a dip to 16 in week 24. Old
-Town sold 245 copies <SparkLineChart data={store("Old Town")} x="week"
-y="copies" colors={["#f59e0b"]} /> and sold just one in week 19.
+<div class="not-prose my-6 divide-y rounded-xl border bg-fd-card px-3 tabular-nums sm:px-5 [&>div]:grid [&>div]:grid-cols-[minmax(0,1fr)_36%] [&>div]:items-center [&>div]:gap-3 [&>div]:py-4 [&_.fd-chart]:w-full">
+  <div>
+    <div>
+      <div class="font-medium">Online</div>
+      <div class="text-sm leading-6">916 copies</div>
+    </div>
+    <SparkLineChart data={store("Online")} x="week" y="copies" />
+  </div>
+  <div>
+    <div>
+      <div class="font-medium">Harbour Street</div>
+      <div class="text-sm leading-6">733 copies</div>
+    </div>
+    <SparkLineChart
+      data={store("Harbour Street")}
+      x="week"
+      y="copies"
+      colors={["#8b5cf6"]}
+    />
+  </div>
+  <div>
+    <div>
+      <div class="font-medium">Old Town</div>
+      <div class="text-sm leading-6">245 copies</div>
+    </div>
+    <SparkLineChart
+      data={store("Old Town")}
+      x="week"
+      y="copies"
+      colors={["#d97706"]}
+    />
+  </div>
+</div>
+
+Harbour Street sold 16 copies in week 24. Old Town sold just one in week 19.
 
 Spark charts omit axes, legends, and grid lines. Compare the patterns, not the
 heights. For a common scale, use a
 [line chart](/docs/component-guide/charts/line).
 
 <Accordions type="single">
-<Accordion title="Keep a sparkline inside a sentence in MDX">
+<Accordion title="Put a sparkline in a sentence">
 
-Use an MDX export to select one store. Keep the chart on the same source line as
-the text. If the component starts a line, MDX gives it a separate block.
+Use an MDX export to select one store. Keep the chart and its total together so
+that they move to the next line as a pair.
+
+Online sold <span class="inline-flex items-center gap-2 align-middle">916 copies
+<SparkLineChart data={store("Online")} x="week" y="copies" /></span> in 26
+weeks.
 
 ```mdx
 import storeWeekly from "../../../data/charts/store-weekly.sql";
 
 export const store = (name) => storeWeekly.filter((r) => r.store === name);
 
-Online sold 916 copies <SparkLineChart data={store("Online")} x="week"
-y="copies" /> in 26 weeks.
+Online sold <span class="inline-flex items-center gap-2 align-middle">916 copies
+<SparkLineChart data={store("Online")} x="week" y="copies" /></span> in 26
+weeks.
 ```
 
 </Accordion>
@@ -46,9 +81,10 @@ y="copies" /> in 26 weeks.
 
 ## Which channels shared the March spike?
 
-Search, Social, and Email all spiked in the week of March 16. Search reached
-11,219 sessions, Social reached 4,364, and Email reached 1,227. Each row shows
-the same 52 weekly counts in three forms.
+In the week of March 16, Search reached 11,219 sessions, Social reached 4,364,
+and Email reached 1,227. Each row shows the same 52 weeks in three forms.
+
+<div class="[&_table]:w-full [&_table]:table-fixed [&_th:first-child]:w-18 [&_td]:px-1.5 [&_th]:px-1.5 sm:[&_th:first-child]:w-24 sm:[&_td]:px-3 sm:[&_th]:px-3 [&_.fd-chart]:w-full">
 
 | Channel | Line                                                                                   | Area                                                                                   | Bar                                                                                   |
 | ------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -56,12 +92,14 @@ the same 52 weekly counts in three forms.
 | Social  | <SparkLineChart data={channel("Social")} x="week" y="sessions" colors={["#ec4899"]} /> | <SparkAreaChart data={channel("Social")} x="week" y="sessions" colors={["#ec4899"]} /> | <SparkBarChart data={channel("Social")} x="week" y="sessions" colors={["#ec4899"]} /> |
 | Email   | <SparkLineChart data={channel("Email")} x="week" y="sessions" colors={["#10b981"]} />  | <SparkAreaChart data={channel("Email")} x="week" y="sessions" colors={["#10b981"]} />  | <SparkBarChart data={channel("Email")} x="week" y="sessions" colors={["#10b981"]} />  |
 
+</div>
+
 Use a line for direction, an area for volume, or bars for distinct weeks. To
 compare shares across channels, switch to a
 [stacked area chart](/docs/component-guide/charts/area).
 
 <Accordions type="single">
-<Accordion title="Put a spark chart in a table cell">
+<Accordion title="Copy a spark chart table">
 
 Use `SparkLineChart`, `SparkAreaChart`, or `SparkBarChart` with the same fields.
 Spark charts accept hex, RGB, or HSL colors.
@@ -84,24 +122,27 @@ export const channel = (name) =>
 
 ## Give the trend more room
 
-The same 26 weeks of online sales fit a wider space. Week nine marks the peak at
-42 copies.
+Online sales peaked at 42 copies in week nine. Compare that peak with the
+smaller changes in the rest of the 26 weeks.
 
-<div id="demo-spark-wide">
+<div
+  id="demo-spark-wide"
+  class="not-prose my-6 rounded-xl border bg-fd-card p-3 sm:p-5"
+>
   <SparkAreaChart
     data={store("Online")}
     x="week"
     y="copies"
-    class="w-full"
+    class="block w-full"
     height={64}
   />
 </div>
 
 <Accordions type="single">
-<Accordion title="Change the width and height in MDX">
+<Accordion title="Size a full-width spark chart">
 
-Spark charts default to `7rem` by `2rem`. Set `class="w-full"` to use the
-available width and `height={64}` to reserve 64 pixels.
+Spark charts default to `7rem` by `2rem`. Use `class="block w-full"` to give the
+chart its own line. Set `height={64}` to reserve 64 pixels.
 
 ```mdx
 import storeWeekly from "../../../data/charts/store-weekly.sql";
@@ -112,7 +153,7 @@ export const store = (name) => storeWeekly.filter((r) => r.store === name);
   data={store("Online")}
   x="week"
   y="copies"
-  class="w-full"
+  class="block w-full"
   height={64}
 />
 ```

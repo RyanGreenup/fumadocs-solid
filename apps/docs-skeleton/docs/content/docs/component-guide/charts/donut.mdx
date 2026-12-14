@@ -15,7 +15,13 @@ import ratings from "../../../data/charts/ratings.sql";
 History brought in the most revenue at \$39,906. Even so, it accounted for only
 18.7% of the total. No genre reached one fifth.
 
-<div id="demo-donut-genre">
+<figure
+  id="demo-donut-genre"
+  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
+>
+  <figcaption class="px-2 pt-1 text-sm font-medium">
+    Share of revenue by genre
+  </figcaption>
   <DonutChart
     data={genreRevenue}
     color="genre"
@@ -24,13 +30,13 @@ History brought in the most revenue at \$39,906. Even so, it accounted for only
     colors={["blue", "teal", "orange", "violet", "rose", "lime"]}
     valueFormatter={(v) => `$${Math.round(v).toLocaleString()}`}
   />
-</div>
+</figure>
 
 A ring makes the absence of a dominant slice clear. To rank close neighbors like
 Travel and Mystery, use [bars](/docs/component-guide/charts/bar) instead.
 
 <Accordions type="single">
-<Accordion title="Build a six-slice donut in MDX">
+<Accordion title="Copy the six-slice donut">
 
 Pass one row per genre. `color` names the slice and `size` determines its angle.
 The theme provides five colors, so this chart supplies six.
@@ -56,7 +62,13 @@ import genreRevenue from "../../../data/charts/genre-revenue.sql";
 Desktop accounted for 435,305 of 814,520 sessions, or 53.4%. The desktop slice
 extends just past a semicircle.
 
-<div id="demo-donut-pie">
+<figure
+  id="demo-donut-pie"
+  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
+>
+  <figcaption class="px-2 pt-1 text-sm font-medium">
+    Share of sessions by device
+  </figcaption>
   <DonutChart
     data={devices}
     color="device"
@@ -64,11 +76,24 @@ extends just past a semicircle.
     variant="pie"
     showLabel
     colors={["indigo", "teal", "amber"]}
+    optionTransform={(option) => ({
+      ...option,
+      series: option.series.map((series) => ({
+        ...series,
+        radius: "60%",
+        label: {
+          ...series.label,
+          formatter: "{b}\n{d}%",
+          lineHeight: 17,
+          color: option.legend.textStyle.color,
+        },
+      })),
+    })}
   />
-</div>
+</figure>
 
 <Accordions type="single">
-<Accordion title="Label three slices directly in MDX">
+<Accordion title="Copy the labeled pie">
 
 `variant="pie"` fills the center. With just three devices, `showLabel` can name
 the slices without a separate legend.
@@ -83,6 +108,19 @@ import devices from "../../../data/charts/traffic-devices.sql";
   variant="pie"
   showLabel
   colors={["indigo", "teal", "amber"]}
+  optionTransform={(option) => ({
+    ...option,
+    series: option.series.map((series) => ({
+      ...series,
+      radius: "60%",
+      label: {
+        ...series.label,
+        formatter: "{b}\n{d}%",
+        lineHeight: 17,
+        color: option.legend.textStyle.color,
+      },
+    })),
+  })}
 />
 ```
 
@@ -94,15 +132,30 @@ import devices from "../../../data/charts/traffic-devices.sql";
 Email supplied 4.7% of sessions but 10.3% of sign-ups. Social showed the
 opposite pattern: 20.6% of sessions and 7.1% of sign-ups.
 
-<div id="demo-donut-channels" class="grid gap-4 sm:grid-cols-2">
-  <div>
-    Sessions
-    <DonutChart data={channels} color="channel" size="sessions" showLegend />
-  </div>
-  <div>
-    Sign-ups
-    <DonutChart data={channels} color="channel" size="signups" showLegend />
-  </div>
+<div
+  id="demo-donut-channels"
+  class="not-prose my-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-4"
+>
+  <figure class="min-w-0 rounded-xl border bg-fd-card p-3">
+    <figcaption class="text-center text-sm font-medium">Sessions</figcaption>
+    <DonutChart
+      data={channels}
+      color="channel"
+      size="sessions"
+      showLegend
+      class="my-0"
+    />
+  </figure>
+  <figure class="min-w-0 rounded-xl border bg-fd-card p-3">
+    <figcaption class="text-center text-sm font-medium">Sign-ups</figcaption>
+    <DonutChart
+      data={channels}
+      color="channel"
+      size="signups"
+      showLegend
+      class="my-0"
+    />
+  </figure>
 </div>
 
 Keep the rows in the same order so each channel keeps its color. Each ring
@@ -110,20 +163,35 @@ represents a different total. To calculate sign-ups per session, use the
 [conversion table](/docs/component-guide/charts/data).
 
 <Accordions type="single">
-<Accordion title="Compare two totals side by side in MDX">
+<Accordion title="Copy the paired donuts">
+
+The grid fits both charts on one row when each has at least `17rem` of space. On
+narrower screens, it stacks the charts.
 
 ```mdx
 import channels from "../../../data/charts/traffic-channels.sql";
 
-<div class="grid gap-4 sm:grid-cols-2">
-  <div>
-    Sessions
-    <DonutChart data={channels} color="channel" size="sessions" showLegend />
-  </div>
-  <div>
-    Sign-ups
-    <DonutChart data={channels} color="channel" size="signups" showLegend />
-  </div>
+<div class="not-prose my-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-4">
+  <figure class="min-w-0 rounded-xl border bg-fd-card p-3">
+    <figcaption class="text-center text-sm font-medium">Sessions</figcaption>
+    <DonutChart
+      data={channels}
+      color="channel"
+      size="sessions"
+      showLegend
+      class="my-0"
+    />
+  </figure>
+  <figure class="min-w-0 rounded-xl border bg-fd-card p-3">
+    <figcaption class="text-center text-sm font-medium">Sign-ups</figcaption>
+    <DonutChart
+      data={channels}
+      color="channel"
+      size="signups"
+      showLegend
+      class="my-0"
+    />
+  </figure>
 </div>
 ```
 
@@ -134,7 +202,13 @@ import channels from "../../../data/charts/traffic-channels.sql";
 
 Together, the two largest slices account for 1,294 of 2,000 reviews, or 64.7%.
 
-<div id="demo-donut-generic">
+<figure
+  id="demo-donut-generic"
+  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
+>
+  <figcaption class="px-2 pt-1 text-sm font-medium">
+    Share of reviews by star rating
+  </figcaption>
   <Chart
     type="pie"
     data={ratings}
@@ -143,11 +217,24 @@ Together, the two largest slices account for 1,294 of 2,000 reviews, or 64.7%.
     height={256}
     colors={["red", "orange", "yellow", "lime", "green"]}
     showLabel
+    optionTransform={(option) => ({
+      ...option,
+      series: option.series.map((series) => ({
+        ...series,
+        radius: "60%",
+        label: {
+          ...series.label,
+          formatter: "{b} ★\n{d}%",
+          lineHeight: 17,
+          color: option.legend.textStyle.color,
+        },
+      })),
+    })}
   />
-</div>
+</figure>
 
 <Accordions type="single">
-<Accordion title="Select a pie with the generic Chart component">
+<Accordion title="Copy the pie with Chart">
 
 Use `type="pie"` for a disc or `type="donut"` for a ring.
 
@@ -162,6 +249,19 @@ import ratings from "../../../data/charts/ratings.sql";
   height={256}
   colors={["red", "orange", "yellow", "lime", "green"]}
   showLabel
+  optionTransform={(option) => ({
+    ...option,
+    series: option.series.map((series) => ({
+      ...series,
+      radius: "60%",
+      label: {
+        ...series.label,
+        formatter: "{b} ★\n{d}%",
+        lineHeight: 17,
+        color: option.legend.textStyle.color,
+      },
+    })),
+  })}
 />
 ```
 

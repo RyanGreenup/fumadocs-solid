@@ -10,24 +10,24 @@ import pages from "../../../data/charts/top-pages.sql";
 
 ## Which channel turns the most visits into sign-ups?
 
-Search produced the most sign-ups: 7,975. Email produced only 1,914, but it led
-on conversion, the percentage of sessions that resulted in a sign-up. Sort by
-Conversion to compare Email at 5.0% with Search at 2.1%.
+Search produced the most sign-ups: 7,975. Email produced only 1,914, but a
+larger share of visits led to a sign-up. Sort by Conversion to compare Email at
+5.0% with Search at 2.1%.
 
 <DataTable
   data={channels}
   columns={[
     "channel",
-    "sessions",
-    "signups",
     {
       accessorKey: "conversion",
       header: "Conversion",
       cell: (cell) => `${(Number(cell.getValue()) * 100).toFixed(1)}%`,
     },
+    "signups",
+    "sessions",
   ]}
   enableColumnFilters={false}
-  height={260}
+  height={320}
 />
 
 The
@@ -35,14 +35,14 @@ The
 use the same rows to show shares of total traffic and sign-ups. The table
 answers a different question: how often did each channel convert?
 
-<Accordions type="single">
-<Accordion title="Calculate a rate across days and devices">
+<Accordions type="single" aria-label="Channel conversion">
+<Accordion title="Calculate conversion in SQL">
 
 The `traffic` table stores one row per day, channel, and device. Divide total
 sign-ups by total sessions. An average of daily rates gives a quiet day as much
 weight as launch day.
 
-```sql title="content/data/charts/traffic-channels.sql"
+```sql title="traffic-channels.sql"
 -- database: ../traffic.sqlite
 SELECT
   channel,
@@ -58,7 +58,7 @@ ORDER BY sessions DESC;
 table so readers can still sort by the numeric value.
 
 </Accordion>
-<Accordion title="Use one SQL import for a table and a chart">
+<Accordion title="Copy the table and chart">
 
 ```mdx
 import channels from "../../../data/charts/traffic-channels.sql";
@@ -67,16 +67,16 @@ import channels from "../../../data/charts/traffic-channels.sql";
   data={channels}
   columns={[
     "channel",
-    "sessions",
-    "signups",
     {
       accessorKey: "conversion",
       header: "Conversion",
       cell: (cell) => `${(Number(cell.getValue()) * 100).toFixed(1)}%`,
     },
+    "signups",
+    "sessions",
   ]}
   enableColumnFilters={false}
-  height={260}
+  height={320}
 />
 
 <DonutChart data={channels} color="channel" size="signups" showLegend />
@@ -87,24 +87,35 @@ import channels from "../../../data/charts/traffic-channels.sql";
 
 ## Which pages attract the most views?
 
-The home page led with 412,300 views. The docs index came next at 268,900. The
-sample site already stores a total for each page, so the query only needs to
-sort the rows.
+The home page led with 412,300 views. The docs index came next at 268,900. Read
+down the left side to compare all ten paths.
 
-<BarChart
-  data={pages}
-  x="path"
-  y={{ field: "views", label: "Views" }}
-  colors={["teal"]}
-  showLegend={false}
-  wrapLabels={12}
-/>
+<figure class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0">
+  <figcaption class="px-2 pt-1 text-sm font-medium">
+    Page views by path
+  </figcaption>
+  <BarChart
+    data={pages}
+    x="path"
+    y="views"
+    showLegend={false}
+    height={380}
+    yAxisWidth={136}
+    valueFormatter={(v) => v.toLocaleString()}
+    optionTransform={({ xAxis, yAxis, ...option }) => ({
+      ...option,
+      xAxis: { ...yAxis, splitNumber: 2 },
+      yAxis: { ...xAxis, inverse: true },
+    })}
+  />
+</figure>
 
 <Accordions type="single">
-<Accordion title="Keep long paths legible in MDX">
+<Accordion title="Copy the page ranking">
 
-Use `wrapLabels` to break long paths across lines. These paths describe the
-sample site, not the routes in this guide.
+The query sorts pages by their total views. Swap the axes to give each path its
+own line. Use `inverse: true` to put the most popular page at the top. These
+paths belong to the sample site, not this guide.
 
 ```mdx
 import pages from "../../../data/charts/top-pages.sql";
@@ -112,10 +123,16 @@ import pages from "../../../data/charts/top-pages.sql";
 <BarChart
   data={pages}
   x="path"
-  y={{ field: "views", label: "Views" }}
-  colors={["teal"]}
+  y="views"
   showLegend={false}
-  wrapLabels={12}
+  height={380}
+  yAxisWidth={136}
+  valueFormatter={(v) => v.toLocaleString()}
+  optionTransform={({ xAxis, yAxis, ...option }) => ({
+    ...option,
+    xAxis: { ...yAxis, splitNumber: 2 },
+    yAxis: { ...xAxis, inverse: true },
+  })}
 />
 ```
 
@@ -137,8 +154,8 @@ into an array of objects. The browser receives those rows, not the database. In
 development, changes to either file reload the page. See
 [how to import a SQLite query](/docs/component-guide/datatable#from-a-sqlite-database).
 
-<Accordions type="single">
-<Accordion title="bookshop.sqlite: sales, costs, and reviews">
+<Accordions type="single" aria-label="Sample databases">
+<Accordion title="Tables in bookshop.sqlite">
 
 The [bookshop](/docs/component-guide/bookshop) records sales from January 1,
 2025, through December 1, 2026. For complete months, stop at November 2026.
@@ -153,7 +170,7 @@ The [bookshop](/docs/component-guide/bookshop) records sales from January 1,
 | `expenses` |    92 | Monthly rent, staff, stock, and marketing costs      |
 
 </Accordion>
-<Accordion title="traffic.sqlite: sessions, sign-ups, and page views">
+<Accordion title="Tables in traffic.sqlite">
 
 The sample site covers December 1, 2025, through November 30, 2026. The
 [weekly area charts](/docs/component-guide/charts/area) omit the final Monday to

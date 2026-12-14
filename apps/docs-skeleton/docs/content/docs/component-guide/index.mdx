@@ -11,33 +11,36 @@ when they need them.
 
 ## Follow a question
 
-<Cards>
-  <Card
-    title="Why did the bookshop lose money?"
-    href="/docs/component-guide/bookshop"
-    description="Read the headline, trace two changes in profit, then audit the numbers in a sortable table."
-  />
-  <Card
-    title="Where did the receipt go?"
-    href="/docs/component-guide/receipts"
-    description="Follow an order through checkout. Use the last event to decide which team to contact."
-  />
-</Cards>
-
-For a performance investigation,
-[compare two CPU profiles](/docs/component-guide/profiles). Find the work that
-grew while database calls shrank.
+<div class="@container my-6">
+  <div class="grid gap-3 @xl:grid-cols-3">
+    <Card
+      title="Why the loss?"
+      href="/docs/component-guide/bookshop"
+      description="Trace a drop in profit from a chart to the bookshop’s accounts."
+    />
+    <Card
+      title="Missing receipt?"
+      href="/docs/component-guide/receipts"
+      description="Follow an order through checkout to find the team that can help."
+    />
+    <Card
+      title="Busy CPU?"
+      href="/docs/component-guide/profiles"
+      description="Compare two profiles to see which work grew as database calls shrank."
+    />
+  </div>
+</div>
 
 ## Choose a pattern
 
-| Reader question                         | Start with                                                  | Offer next                                                                     |
-| --------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Where do I start?                       | [Cards and steps](/docs/component-guide/page-patterns)      | A file tree and a way to tell that the task worked                             |
-| Which command do I run?                 | [Package tabs](/docs/component-guide/commands)              | A [terminal recording](/docs/component-guide/terminal-recordings) with pauses  |
-| Where does this request go?             | [A diagram](/docs/component-guide/receipts#trace-the-order) | A sequence of events for one order                                             |
-| What changed over time?                 | [A chart](/docs/component-guide/charts)                     | A [data table](/docs/component-guide/datatable) with exact values              |
-| Which function accounts for the change? | [A flame graph](/docs/component-guide/profiles)             | A second profile for comparison                                                |
-| What does this setting do?              | [A control readers can try](/docs/component-guide/ui-kit)   | A [table of options](/docs/component-guide/page-patterns#document-the-options) |
+| Reader question             | Show first, then offer detail                                                                                                 |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Where do I start?           | [Cards and steps](/docs/component-guide/page-patterns), then a file tree.                                                     |
+| Which command do I run?     | [Package tabs](/docs/component-guide/commands), then a [recording](/docs/component-guide/terminal-recordings).                |
+| Where does this request go? | [A diagram](/docs/component-guide/receipts#trace-the-order), then one order’s events.                                         |
+| What changed over time?     | [A chart](/docs/component-guide/charts), then [exact values](/docs/component-guide/datatable).                                |
+| Which function changed?     | [A flame graph](/docs/component-guide/profiles), then a second profile.                                                       |
+| What does this setting do?  | [A live control](/docs/component-guide/ui-kit), then [its options](/docs/component-guide/page-patterns#document-the-options). |
 
 ## Try the smallest useful example
 
@@ -71,7 +74,7 @@ need help finding it. Keep the first instruction visible in both cases.
 
 ## Adapt a page
 
-Open `content/docs/component-guide/` and copy an example into your own `.mdx`
-page. The scaffold supplies the components in `src/components/mdx.tsx`. Keep any
-explicit imports at the top of the example. If you move a page, adjust its
-relative paths to the data and other files.
+1. Copy an example from `content/docs/component-guide/` into your `.mdx` page.
+2. Keep the imports at the top. The scaffold supplies the other components in
+   `src/components/mdx.tsx`.
+3. If you move the page, update the relative paths to its data and other files.

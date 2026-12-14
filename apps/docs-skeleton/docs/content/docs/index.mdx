@@ -3,9 +3,8 @@ title: Start your docs
 description: Give readers a task they can finish on their first visit.
 ---
 
-Replace this page at `content/docs/index.mdx` with a short answer to your
-readers' first question. Put each longer task in its own file beside it. The
-scaffold uses the file path for the URL and the page title for the sidebar.
+Start with the question readers ask most often. Replace this page at
+`content/docs/index.mdx` with your answer. Give each longer task its own page.
 
 <Cards>
   <Card
@@ -15,33 +14,59 @@ scaffold uses the file path for the URL and the page title for the sidebar.
   />
   <Card
     title="Read a worked example"
-    description="Find out why a bookshop lost money. Follow the figures back to the monthly accounts."
+    description="Trace a bookshop’s loss from a chart to the monthly accounts."
     href="/docs/component-guide/bookshop"
   />
 </Cards>
 
 ## Add a page
 
-Save this example as `content/docs/receipts.mdx`. Open `/docs/receipts` and look
-for “Find a receipt” in the sidebar.
+Save this example as `content/docs/receipts.mdx`. Switch to **Preview** to try
+the help for guest orders.
 
-```mdx title="content/docs/receipts.mdx"
----
-title: Find a receipt
-description: Get a copy of your receipt without placing another order.
----
+<Tabs items={["MDX", "Preview"]} label="Find a receipt">
+  <Tab>
+    ```mdx
+    ---
+    title: Find a receipt
+    description: >
+      Get a copy of your receipt without
+      placing another order.
+    ---
 
-Open **Orders**. Select the order number, then choose **Download receipt**.
+    Open **Orders**. Select the order number,
+    then choose **Download receipt**.
 
-<Accordions>
-  <Accordion title="What if I bought the book as a guest?">
-    Open your confirmation email and follow the receipt link.
-  </Accordion>
-</Accordions>
-```
+    <Accordions>
+      <Accordion title="Guest order?">
+        Open your confirmation email.
+        Follow the receipt link.
+      </Accordion>
+    </Accordions>
+    ```
+
+  </Tab>
+  <Tab>
+    Open **Orders**. Select the order number, then choose **Download receipt**.
+
+    <Accordions>
+      <Accordion title="Guest order?">
+        Open your confirmation email. Follow the receipt link.
+      </Accordion>
+    </Accordions>
+
+  </Tab>
+</Tabs>
+
+Open `/docs/receipts`. Look for **Find a receipt** in the sidebar. The scaffold
+uses the file path for the URL and the title for the sidebar.
 
 ## Make the scaffold your own
 
-Keep your pages outside `content/docs/component-guide/`. When you no longer need
-the examples, remove that folder and replace the links above. Keep any files
-from `content/data/` that your pages import.
+Before you remove the examples:
+
+1. Keep your pages outside `content/docs/component-guide/`.
+2. Keep any files that your pages import from `content/data/`.
+3. Replace the links above with links to your pages.
+
+Then remove the `component-guide` folder.

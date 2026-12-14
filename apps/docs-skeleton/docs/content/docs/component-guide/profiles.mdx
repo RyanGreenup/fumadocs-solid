@@ -14,17 +14,16 @@ not tell you when a function ran.
 
 ## Find the busiest branch
 
-Search for `queryDb`. Follow `main.handleRequest` to `main.queryDb`, then look
-at the functions above it. The database branch accounts for 630 samples. One
-path through the network reader accounts for 412 of them.
+Search for `queryDb`. Follow `main.handleRequest` to `main.queryDb`. Look at the
+functions above it to see where the database work goes.
 
 <Flamegraph folded={before} />
 
-<Accordions aria-label="Read the baseline profile">
-  <Accordion
-    title="Why does the graph show more than six samples for main.queryDb?"
-    id="inclusive-count"
-  >
+The database branch accounts for 630 samples. One path through the network
+reader accounts for 412 of them.
+
+<Accordions class="my-6" aria-label="Read the baseline profile">
+  <Accordion title="Why 630 samples, not six?" id="inclusive-count">
     Six samples end at `main.queryDb`. Another 624 include functions that it
     calls. The width includes both groups. If you add a parent bar to its
     children, you count the same samples twice.
@@ -38,18 +37,31 @@ path through the network reader accounts for 412 of them.
 
 ## Compare the second run
 
-The second graph compares the same call paths. Look under `main.render` for
-`encoding/json.Marshal`. The database path shrank, but the JSON encoder now
-accounts for more than twice as many samples.
+Find `encoding/json.Marshal` under `main.render`. How did its sample count
+change compared with `main.queryDb`?
 
 <Flamegraph folded={before} comparison={after} showFlameGraphOnly />
 
-| Call path                | First run | Second run | Change in samples |
-| ------------------------ | --------: | ---------: | ----------------: |
-| `main.queryDb`           |       630 |        370 |              −260 |
-| `encoding/json.Marshal`  |        88 |        185 |               +97 |
-| `runtime.gcBgMarkWorker` |       170 |        255 |               +85 |
-| `main.cacheLookup`       |         0 |         40 |               +40 |
+The database branch lost 260 samples. The JSON encoder more than doubled its
+sample count, from 88 to 185.
+
+<div class="tabular-nums [&_td:first-child]:w-1/2 max-sm:[&_tr>*]:px-1.5 max-sm:[&_th]:text-xs">
+  | Call path | First run | Second run | Change | |
+  ----------------------------------------- | --------: | ---------: | -----: |
+  | `main.queryDb` | 630 | 370 | −260 | |{" "}
+  <code>
+    encoding/
+    <wbr />
+    json.Marshal
+  </code>{" "}
+  | 88 | 185 | +97 | |{" "}
+  <code>
+    runtime.
+    <wbr />
+    gcBgMarkWorker
+  </code>{" "}
+  | 170 | 255 | +85 | | `main.cacheLookup` | 0 | 40 | +40 |
+</div>
 
 <Callout type="warning" title="Do not report a speedup from these counts">
   The profiles do not tell us how many requests each run served. Replay the same
@@ -59,19 +71,27 @@ accounts for more than twice as many samples.
 
 ## Publish a comparison
 
-Use `folded` for the first run and `comparison` for the second. Keep the search
-field and the symbol table on the first graph. Use `showFlameGraphOnly` for the
-comparison when you already named the branches.
+Keep the search field and the symbol table on the first graph. Once readers know
+which branches to compare, use `showFlameGraphOnly` on the second graph.
 
-```mdx
-import before from "../../data/cpu.folded?raw";
-import after from "../../data/cpu-after.folded?raw";
+<Accordions class="my-6" aria-label="Profile examples">
+  <Accordion title="Copy both flame graphs">
+    Use `folded` for the first run and `comparison` for the second.
 
-<Flamegraph folded={before} />
-<Flamegraph folded={before} comparison={after} showFlameGraphOnly />
-```
+    ```mdx
+    import before from "../../data/cpu.folded?raw";
+    import after from "../../data/cpu-after.folded?raw";
 
-<Accordions aria-label="Profile input format">
+    <Flamegraph folded={before} />
+
+    <Flamegraph
+      folded={before}
+      comparison={after}
+      showFlameGraphOnly
+    />
+    ```
+
+  </Accordion>
   <Accordion title="What goes in a folded file?" id="folded-format">
     Put one call path on each line. Separate function names with semicolons.
     Add a space and the sample count after the last name. For example:

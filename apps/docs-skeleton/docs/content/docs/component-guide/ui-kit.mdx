@@ -5,90 +5,97 @@ description:
   change a live site.
 ---
 
-Imagine that your team runs version 1.4 of a docs site. Version 2.0 adds a
-search dialog. How can you try it without changing the public site?
-
-Use the UI kit to rehearse the upgrade in MDX. The controls below change only
-this page. They never save settings or deploy a site. You can use each component
-without an import.
+Your docs site runs version 1.4. Try the new search dialog in version 2.0
+without changing the public site. The controls below change only this page.
 
 ## Choose a release
 
-<div id="demo-badge" class="flex flex-wrap items-center gap-2">
-  <Badge>2.0</Badge>
-  <Badge variant="info">Preview</Badge>
-  <Separator orientation="vertical" />
-  <Badge variant="outline">1.4</Badge>
-  <Badge variant="success">Stable</Badge>
-</div>
+Show readers which release they use and which one they can try. Keep the main
+action next to the versions. Put related links in the menu.
 
-Keep the release status in view. Give readers one clear next step and put
-secondary destinations in a menu.
-
-<div id="demo-button" class="flex flex-wrap items-center gap-2">
-  <Button href="#prepare-a-preview">Try version 2.0</Button>
-  <div id="demo-menu">
-    <Menu trigger="Resources">
-      <MenuGroup label="Upgrade">
-        <MenuItem href="#compare-the-two-sites">Compare versions</MenuItem>
-        <MenuItem href="#read-the-release-history">Release history</MenuItem>
-      </MenuGroup>
-      <MenuSeparator />
-      <MenuItem href="/docs/component-guide/terminal-recordings">
-        Watch a build
-      </MenuItem>
-    </Menu>
+<div class="not-prose my-6 rounded-xl border bg-fd-card p-3 sm:p-5">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div id="demo-badge" class="flex items-center gap-2">
+      <Badge variant="outline">1.4</Badge>
+      <Badge variant="success">Stable</Badge>
+      <Separator orientation="vertical" />
+      <Badge>2.0</Badge>
+      <Badge variant="info">Preview</Badge>
+    </div>
+    <div id="demo-button" class="flex flex-wrap items-center gap-2">
+      <Button href="#prepare-a-preview">Try 2.0</Button>
+      <div id="demo-menu">
+        <Menu trigger="Resources">
+          <MenuGroup label="Upgrade">
+            <MenuItem href="#compare-the-two-sites">Compare versions</MenuItem>
+            <MenuItem href="#read-the-release-history">
+              Release history
+            </MenuItem>
+          </MenuGroup>
+          <MenuSeparator />
+          <MenuItem href="/docs/component-guide/terminal-recordings">
+            Watch a build
+          </MenuItem>
+        </Menu>
+      </div>
+    </div>
   </div>
-</div>
-
-<div id="demo-separator">
-  <Separator />
-</div>
-
-Does your browser support the preview? Open the short answer in a `Popover`. For
-a task that needs your full attention, open the `Dialog` instead. Press `Escape`
-to return to the guide.
-
-<div class="flex flex-wrap items-center gap-2">
-  <div id="demo-popover">
-    <Popover trigger="Supported browsers" title="Version 2.0 preview">
-      The preview supports the last two versions of Chrome, Edge, Firefox, and
-      Safari.
-    </Popover>
+  <div id="demo-separator">
+    <Separator />
   </div>
-  <div id="demo-dialog">
-    <Dialog
-      trigger="Review the upgrade plan"
-      title="Try search on a preview site"
-      description="Keep the public site on version 1.4."
-    >
-      1. Give the preview its own address. 2. Start with one replica. 3. Turn on
-      the new search dialog for the preview only.
-    </Dialog>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <span class="text-sm font-medium">Before you start</span>
+    <div class="flex flex-wrap gap-2">
+      <div id="demo-popover">
+        <Popover trigger="Browsers" title="Version 2.0 preview">
+          The preview supports the last two versions of Chrome, Edge, Firefox,
+          and Safari.
+        </Popover>
+      </div>
+      <div id="demo-dialog">
+        <Dialog
+          trigger="Upgrade plan"
+          title="Try search on a preview site"
+          description="Keep the public site on version 1.4."
+        >
+          <ol class="list-decimal space-y-2 ps-5">
+            <li>Give the preview its own address.</li>
+            <li>Start with one replica.</li>
+            <li>Turn on the new search dialog for the preview only.</li>
+          </ol>
+        </Dialog>
+      </div>
+    </div>
   </div>
 </div>
 
 <Accordions type="single">
   <Accordion title="Copy the status and navigation">
-    Give each `Button` and `MenuItem` a destination with `href`.
-    Use `MenuGroup` to name related links and `MenuSeparator` to divide groups.
+    The scaffold provides these components without imports.
+    Use `href` to give each `Button` and `MenuItem` a destination.
 
     ```mdx
-    <Badge>2.0</Badge> <Badge variant="info">Preview</Badge>
-    <Separator orientation="vertical" />
-    <Badge variant="outline">1.4</Badge> <Badge variant="success">Stable</Badge>
-
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-2">
+        <Badge variant="outline">1.4</Badge>
+        <Badge variant="success">Stable</Badge>
+        <Separator orientation="vertical" />
+        <Badge>2.0</Badge>
+        <Badge variant="info">Preview</Badge>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <Button href="#prepare-a-preview">Try 2.0</Button>
+        <Menu trigger="Resources">
+          <MenuGroup label="Upgrade">
+            <MenuItem href="#compare-the-two-sites">Compare versions</MenuItem>
+            <MenuItem href="#read-the-release-history">Release history</MenuItem>
+          </MenuGroup>
+          <MenuSeparator />
+          <MenuItem href="/docs/component-guide/terminal-recordings">Watch a build</MenuItem>
+        </Menu>
+      </div>
+    </div>
     <Separator />
-
-    <Button href="/docs/component-guide/terminal-recordings">Watch a build</Button>
-    <Menu trigger="Resources">
-      <MenuGroup label="Examples">
-        <MenuItem href="/docs/component-guide/datatable">Data table</MenuItem>
-        <MenuItem href="/docs/component-guide/bookshop">Bookshop</MenuItem>
-      </MenuGroup>
-      <MenuSeparator />
-      <MenuItem href="/docs/component-guide">All components</MenuItem>
-    </Menu>
     ```
 
     `Badge` accepts `default`, `secondary`, `outline`, `info`, `success`,
@@ -101,19 +108,24 @@ to return to the guide.
 
   </Accordion>
   <Accordion title="Copy the popover and dialog">
+    Use a `Popover` for a short answer. Use a `Dialog` when readers need to
+    focus on a task. Press `Escape` to return to the guide.
+
     ```mdx
-    <Popover trigger="Supported browsers" title="Version 2.0 preview">
+    <Popover trigger="Browsers" title="Version 2.0 preview">
       The preview supports the last two versions of Chrome, Edge, Firefox, and Safari.
     </Popover>
 
     <Dialog
-      trigger="Review the upgrade plan"
+      trigger="Upgrade plan"
       title="Try search on a preview site"
       description="Keep the public site on version 1.4."
     >
-      1. Give the preview its own address.
-      2. Start with one replica.
-      3. Turn on the new search dialog for the preview only.
+      <ol class="list-decimal space-y-2 ps-5">
+        <li>Give the preview its own address.</li>
+        <li>Start with one replica.</li>
+        <li>Turn on the new search dialog for the preview only.</li>
+      </ol>
     </Dialog>
     ```
 
@@ -122,10 +134,15 @@ to return to the guide.
 
 ## Prepare a preview
 
-Keep the same framework and package manager as the public site. Change only the
-settings that distinguish the preview.
+Keep the framework and package manager that the public site uses. Change these
+four settings for the preview:
 
-<div class="grid gap-x-6 sm:grid-cols-2">
+1. Add `preview` to the site title.
+2. Replace `docs` with `preview` in the address.
+3. Reduce the replica count to `1`.
+4. Turn on the new search dialog.
+
+<div class="not-prose my-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-5 rounded-xl border bg-fd-card p-3 sm:gap-6 sm:p-5 [&>div>.not-prose]:my-0 [&>div>.not-prose]:max-w-none">
   <div id="demo-select">
     <Select
       label="Framework"
@@ -133,22 +150,14 @@ settings that distinguish the preview.
       defaultValue="Solid"
     />
   </div>
-  <div id="demo-segment-group">
-    <div class="mt-4 text-sm font-medium">Package manager</div>
+  <div id="demo-segment-group" class="flex flex-col items-start gap-1.5">
+    <div class="text-sm font-medium">Package manager</div>
     <SegmentGroup
       label="Package manager"
       items={["npm", "pnpm", "yarn", "bun"]}
       defaultValue="pnpm"
     />
   </div>
-</div>
-
-1. Add `preview` to the site title.
-2. Replace `docs` with `preview` in the address.
-3. Reduce the replica count to `1`.
-4. Turn on the new search dialog.
-
-<div class="grid gap-x-6 sm:grid-cols-2">
   <div id="demo-input">
     <Input
       label="Site title"
@@ -169,7 +178,7 @@ settings that distinguish the preview.
   <div id="demo-number-input">
     <NumberInput label="Replicas" defaultValue={3} min={1} max={10} />
   </div>
-  <div id="demo-checkbox" class="self-center">
+  <div id="demo-checkbox" class="flex flex-col justify-center gap-2">
     <Checkbox label="Include the search index" defaultChecked />
     <Checkbox label="Use the new search dialog" />
   </div>
@@ -180,7 +189,7 @@ suffix stay in place. At one replica, the number field stops you from stepping
 down to zero.
 
 <Accordions type="single">
-  <Accordion title="Choose between a list, a row, and checkboxes">
+  <Accordion title="Copy the choice controls">
     Use `Select` to save space. Use `SegmentGroup` to show every choice at
     once. Both take strings or objects such as `{ value: "solid", label: "Solid" }`.
     Set `defaultValue` to the value, not the label.
@@ -229,25 +238,33 @@ Compare your choices with these target settings. Drag the divider to give one
 side more room, or focus it and use the arrow keys.
 
 <div id="demo-resizable">
-  <Resizable height={180}>
-    <ResizablePanel defaultSize={45}>
-      <Badge variant="success">Public · 1.4</Badge>
-
-      Docs
-
-      `docs.example.com`
-
-      3 replicas · Search index
+  <Resizable height={200}>
+    <ResizablePanel defaultSize={50}>
+      <div class="flex flex-col items-start gap-2 sm:gap-3">
+        <Badge variant="success">Public · 1.4</Badge>
+        <div>
+          <div class="font-semibold">Docs</div>
+          <div class="font-mono text-xs text-fd-muted-foreground wrap-anywhere">docs.<wbr />example.com</div>
+        </div>
+        <div class="w-full border-t pt-2 sm:pt-3">
+          <div>3 replicas</div>
+          <div>Search index only</div>
+        </div>
+      </div>
     </ResizablePanel>
     <Resizer label="Resize public site settings" />
     <ResizablePanel>
-      <Badge variant="info">Preview · 2.0</Badge>
-
-      Docs preview
-
-      `preview.example.com`
-
-      1 replica · Search index and new dialog
+      <div class="flex flex-col items-start gap-2 sm:gap-3">
+        <Badge variant="info">Preview · 2.0</Badge>
+        <div>
+          <div class="font-semibold">Docs preview</div>
+          <div class="font-mono text-xs text-fd-muted-foreground wrap-anywhere">preview.<wbr />example.com</div>
+        </div>
+        <div class="w-full border-t pt-2 sm:pt-3">
+          <div>1 replica</div>
+          <div>Search index and new dialog</div>
+        </div>
+      </div>
     </ResizablePanel>
 
   </Resizable>
@@ -262,15 +279,25 @@ Which version introduced charts? Scroll through the older entries without losing
 your place in the guide.
 
 <div id="demo-scroll-area">
-  <ScrollArea label="Release notes" height={140}>
-    `2.0` adds a search dialog and support for right-to-left text.
-
-    `1.4` speeds up builds and reduces page sizes.
-
-    `1.3` adds charts, diagrams, and flame graphs.
-
-    `1.2` remembers the last tab that a reader chose.
-
+  <ScrollArea label="Release notes" height={160}>
+    <dl class="not-prose divide-y [&>div]:flex [&>div]:items-baseline [&>div]:gap-4 [&>div]:py-3 [&_dt]:font-mono [&_dt]:font-medium">
+      <div>
+        <dt>2.0</dt>
+        <dd>Adds a search dialog and support for right-to-left text.</dd>
+      </div>
+      <div>
+        <dt>1.4</dt>
+        <dd>Speeds up builds and reduces page sizes.</dd>
+      </div>
+      <div>
+        <dt>1.3</dt>
+        <dd>Adds charts, diagrams, and flame graphs.</dd>
+      </div>
+      <div>
+        <dt>1.2</dt>
+        <dd>Remembers the last tab that a reader chose.</dd>
+      </div>
+    </dl>
   </ScrollArea>
 </div>
 
@@ -284,20 +311,19 @@ upgrade.
     `ScrollArea` starts to scroll once the content reaches `height`.
 
     ```mdx
-    <Resizable height={180}>
-      <ResizablePanel defaultSize={45}>Public: 3 replicas</ResizablePanel>
+    <Resizable height={200}>
+      <ResizablePanel defaultSize={50}>Public: 3 replicas</ResizablePanel>
       <Resizer label="Resize public site settings" />
       <ResizablePanel>Preview: 1 replica</ResizablePanel>
     </Resizable>
 
-    <ScrollArea label="Release notes" height={140}>
-      `2.0` adds a search dialog and support for right-to-left text.
-
-      `1.4` speeds up builds and reduces page sizes.
-
-      `1.3` adds charts, diagrams, and flame graphs.
-
-      `1.2` remembers the last tab that a reader chose.
+    <ScrollArea label="Release notes" height={160}>
+      <dl class="not-prose divide-y [&>div]:flex [&>div]:gap-4 [&>div]:py-3">
+        <div><dt>2.0</dt><dd>Adds a search dialog and support for right-to-left text.</dd></div>
+        <div><dt>1.4</dt><dd>Speeds up builds and reduces page sizes.</dd></div>
+        <div><dt>1.3</dt><dd>Adds charts, diagrams, and flame graphs.</dd></div>
+        <div><dt>1.2</dt><dd>Remembers the last tab that a reader chose.</dd></div>
+      </dl>
     </ScrollArea>
     ```
 
