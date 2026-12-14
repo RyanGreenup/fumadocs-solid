@@ -194,7 +194,7 @@ export function Lightbox({ children }: { children: ReactNode }) {
       >
         {children}
         <DialogBackdrop className="fixed inset-0 z-50 bg-fd-background transition-opacity duration-300 data-starting-style:opacity-0 data-ending-style:opacity-0" />
-        <DialogContent className="group/lb fixed inset-0 z-50 m-0 flex size-full max-h-none max-w-none flex-col overscroll-contain border-0 bg-transparent p-0 text-fd-foreground shadow-none outline-hidden transition-opacity duration-300 data-starting-style:opacity-0 data-ending-style:opacity-0">
+        <DialogContent className="not-prose group/lb fixed inset-0 z-50 m-0 flex size-full max-h-none max-w-none flex-col overscroll-contain border-0 bg-transparent p-0 text-fd-foreground shadow-none outline-hidden transition-opacity duration-300 data-starting-style:opacity-0 data-ending-style:opacity-0">
           <DialogTitle className="sr-only">
             {t("Image Viewer", { note: "aria-label" })}
           </DialogTitle>
