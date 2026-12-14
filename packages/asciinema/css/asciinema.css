@@ -38,6 +38,41 @@
   border: 1px solid var(--color-fd-border, rgb(153 153 153 / 0.2));
 }
 
+/* The start button is white, so on the light background draw it in the text colour */
+.asciinema-player-theme-fumadocs
+  .ap-overlay-start
+  .ap-play-button
+  svg
+  .ap-play-btn-fill {
+  fill: var(--term-color-foreground);
+}
+
+.asciinema-player-theme-fumadocs
+  .ap-overlay-start
+  .ap-play-button
+  svg
+  .ap-play-btn-stroke {
+  stroke: var(--term-color-foreground);
+}
+
+.dark
+  .asciinema-player-theme-fumadocs
+  .ap-overlay-start
+  .ap-play-button
+  svg
+  .ap-play-btn-fill {
+  fill: #ffffff;
+}
+
+.dark
+  .asciinema-player-theme-fumadocs
+  .ap-overlay-start
+  .ap-play-button
+  svg
+  .ap-play-btn-stroke {
+  stroke: #ffffff;
+}
+
 .dark .asciinema-player-theme-fumadocs {
   --term-color-foreground: #fafafa;
   --term-color-background: #0a0a0a;

@@ -1,4 +1,4 @@
-{"version": 2, "width": 80, "height": 16, "title": "Install and build the docs", "env": {"SHELL": "/bin/bash", "TERM": "xterm-256color"}}
+{"version": 2, "width": 80, "height": 12, "title": "Install and build the docs", "env": {"SHELL": "/bin/bash", "TERM": "xterm-256color"}}
 [0.3, "o", "\u001b[32mdocs\u001b[0m \u001b[34m~/my-site\u001b[0m $ "]
 [0.3, "m", "Install"]
 [0.37, "o", "p"]
