@@ -1,9 +1,10 @@
 declare module "virtual:preview-document" {
-  import type { Component } from "solid-js";
+  import type { PreviewDocument } from "solid-mdx/render/client";
 
   import type { mdxComponents } from "@/components/mdx";
 
-  const Body: Component<{ components: typeof mdxComponents }>;
-  export const frontmatter: { title?: string; description?: string };
+  type Document = PreviewDocument<typeof mdxComponents>;
+  const Body: Document["default"];
+  export const frontmatter: Document["frontmatter"];
   export default Body;
 }
