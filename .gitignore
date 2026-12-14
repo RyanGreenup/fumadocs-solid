@@ -2,6 +2,7 @@ turbo.flock.lock
 .agents
 agents.md
 AGENTS.md
+!/AGENTS.md
 .claude
 CLAUDE.md
 .codegraph
@@ -24,3 +25,5 @@ __pycache__
 .turbo
 .vscode
 .playwright-mcp
+.worktools
+.worktools/worktrees.json
