@@ -1,0 +1,149 @@
+---
+title: Terminal recordings
+description:
+  Play asciinema recordings of a terminal session, with real, selectable text
+  instead of a video.
+---
+
+import demoCast from "../../public/casts/demo.cast?raw";
+
+`<AsciinemaPlayer>` plays a terminal session recorded with
+[asciinema](https://asciinema.org). The recording is text, so readers can pause
+it and copy a command straight out of the terminal, and it stays sharp at any
+size.
+
+Record a session with `asciinema rec demo.cast`, put the file in `public/`, and
+pass its URL as `src`.
+
+## A recording from a URL
+
+```mdx
+<AsciinemaPlayer src="/casts/demo.cast" />
+```
+
+<AsciinemaPlayer src="/casts/demo.cast" />
+
+The recording holds three markers, shown as ticks on the progress bar. Click
+one, or press `[` and `]`, to jump between them.
+
+## Playback
+
+Start on its own, loop, play faster, and cut every pause down to at most one
+second. `poster` picks the frame shown before playback starts: `npt:5` shows the
+terminal as it is five seconds in.
+
+```mdx
+<AsciinemaPlayer
+  src="/casts/demo.cast"
+  autoPlay
+  loop
+  speed={1.5}
+  idleTimeLimit={1}
+/>
+```
+
+<AsciinemaPlayer
+  src="/casts/demo.cast"
+  autoPlay
+  loop
+  speed={1.5}
+  idleTimeLimit={1}
+/>
+
+```mdx
+<AsciinemaPlayer src="/casts/demo.cast" poster="npt:5" />
+```
+
+<AsciinemaPlayer src="/casts/demo.cast" poster="npt:5" />
+
+## Markers
+
+Add markers of your own, as seconds or as `[seconds, label]` pairs, and have the
+player pause at each one so a reader can follow step by step.
+
+```mdx
+<AsciinemaPlayer
+  src="/casts/demo.cast"
+  markers={[
+    [1, "Install the packages"],
+    [7, "Build the site"],
+  ]}
+  pauseOnMarkers
+/>
+```
+
+<AsciinemaPlayer
+  src="/casts/demo.cast"
+  markers={[
+    [1, "Install the packages"],
+    [7, "Build the site"],
+  ]}
+  pauseOnMarkers
+/>
+
+## Size and font
+
+By default the player is as wide as the page and the text scales to fit the
+recording's columns. Set `cols` and `rows` to crop the terminal, `fit` to choose
+how it scales, and `terminalFontSize` with `fit={false}` for a fixed text size.
+
+```mdx
+<AsciinemaPlayer
+  src="/casts/demo.cast"
+  rows={8}
+  fit={false}
+  terminalFontSize="small"
+/>
+```
+
+<AsciinemaPlayer
+  src="/casts/demo.cast"
+  rows={8}
+  fit={false}
+  terminalFontSize="small"
+/>
+
+## Themes
+
+The player follows the site's light and dark colours. Pass `theme` to use one of
+asciinema's own themes instead: `asciinema`, `dracula`, `monokai`, `nord`,
+`solarized-dark`, `solarized-light` or `tango`.
+
+```mdx
+<AsciinemaPlayer src="/casts/demo.cast" theme="dracula" />
+```
+
+<AsciinemaPlayer src="/casts/demo.cast" theme="dracula" />
+
+## A recording in the page
+
+Import the file as text and pass it as `data` to ship the recording with the
+page instead of fetching it.
+
+```mdx
+import demoCast from "../../public/casts/demo.cast?raw";
+
+<AsciinemaPlayer src={{ data: demoCast }} />
+```
+
+<AsciinemaPlayer src={{ data: demoCast }} />
+
+## Props
+
+| Prop               | Type                                               | Default     |
+| ------------------ | -------------------------------------------------- | ----------- |
+| `src`              | URL, `{ url }` or `{ data }`                       | required    |
+| `autoPlay`         | `boolean`                                          | `false`     |
+| `loop`             | `boolean \| number`                                | `false`     |
+| `speed`            | `number`                                           | `1`         |
+| `idleTimeLimit`    | `number` (seconds)                                 | none        |
+| `startAt`          | seconds or `"mm:ss"`                               | `0`         |
+| `poster`           | `"npt:<time>"` or `"data:text/plain,<text>"`       | first frame |
+| `markers`          | `(number \| [number, string])[]`                   | none        |
+| `pauseOnMarkers`   | `boolean`                                          | `false`     |
+| `cols`, `rows`     | `number`                                           | recording   |
+| `fit`              | `"width" \| "height" \| "both" \| "none" \| false` | `"width"`   |
+| `terminalFontSize` | `"small" \| "medium" \| "big"` or a CSS size       | `"small"`   |
+| `theme`            | theme name                                         | `fumadocs`  |
+| `controls`         | `boolean \| "auto"`                                | `"auto"`    |
+| `class`            | `string`                                           | none        |

@@ -43,6 +43,7 @@ catalog:
   "@vitest/coverage-v8": ^5.1.2
   "@vitest/eslint-plugin": ^1.6.28
   ajv: ^8.20.0
+  asciinema-player: ^3.19.0
   babel-plugin-module-resolver: ^5.0.3
   babel-preset-solid: 1.9.12
   bumpp: ^12.3.0
