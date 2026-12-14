@@ -1,5 +1,4 @@
 "use client";
-import { useCopyButton } from "fumadocs-ui/utils/use-copy-button";
 import { Check, Clipboard } from "lucide-react";
 import {
   type ComponentProps,
@@ -13,11 +12,12 @@ import {
   type CSSProperties,
 } from "react";
 
+import { buttonVariants } from "./ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs/ui";
 import { cn } from "../lib/cn";
 import { mergeRefs } from "../lib/merge-refs";
 import { t } from "../lib/t";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs/ui";
-import { buttonVariants } from "./ui/button";
+import { useCopyButton } from "fumadocs-ui/utils/use-copy-button";
 
 export interface CodeBlockProps extends Omit<
   ComponentProps<"figure">,
