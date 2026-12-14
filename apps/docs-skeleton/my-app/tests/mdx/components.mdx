@@ -1,0 +1,79 @@
+---
+title: Fixture
+---
+
+## Install
+
+```ts title="install.ts"
+const version: number = 3;
+```
+
+Install the package locally.
+
+```npm
+npm install demo-kit
+```
+
+export const n = 3
+
+Next version: {n + 1}
+
+[Guide](/guide), [API](/api), [Guide again](/guide)
+
+![Package icon](./fixture.svg)
+
+# Reference
+
+### Options
+
+| Option | Default |
+| ------ | ------- |
+| Color  | Blue    |
+
+#### Examples
+
+<Cards>
+  <Card title="Starter kit" href="/starter" />
+</Cards>
+
+<Callout title="Before you begin">Check your version.</Callout>
+
+<CalloutContainer>
+  <CalloutTitle>Compatibility</CalloutTitle>
+  <CalloutDescription>Works offline.</CalloutDescription>
+</CalloutContainer>
+
+<Accordions>
+  <Accordion title="Where is the config?">Look in the project root.</Accordion>
+</Accordions>
+
+<Banner changeLayout={false}>New release available</Banner>
+
+<Files>
+  <Folder name="source" defaultOpen>
+    <File name="main.ts" />
+  </Folder>
+</Files>
+
+<GithubInfo owner="example" repo="demo" />
+
+<Lightbox>
+  <ImageZoom alt="Zoomable diagram" src="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='16'%20height='16'%3E%3Ccircle%20cx='8'%20cy='8'%20r='8'/%3E%3C/svg%3E" />
+</Lightbox>
+
+<InlineTOC defaultOpen items={[{ title: "Jump to install", url: "#install", depth: 2 }]} />
+
+##### Setup
+
+<Steps>
+  <Step>Start the server.</Step>
+</Steps>
+
+<Tabs items={["One", "Two"]} defaultIndex={1} groupId="mdx-fixture">
+  <Tab>First choice</Tab>
+  <Tab>Second choice</Tab>
+</Tabs>
+
+###### Parameters
+
+<TypeTable type={{ size: { type: "number" } }} />
