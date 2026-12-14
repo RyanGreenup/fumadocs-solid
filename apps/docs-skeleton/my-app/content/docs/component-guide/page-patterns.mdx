@@ -61,7 +61,7 @@ the app directory with the development server running.
 
     Give the page a title that names the task. Put the most common answer first.
 
-    ```mdx title="content/docs/delivery.mdx"
+    ```mdx title="delivery.mdx"
     ---
     title: Track a delivery
     description: >
@@ -256,8 +256,6 @@ timeline does not track a build automatically.
 Use links for a direct route. Use `GraphView` to show how several pages connect.
 Hover over a page to highlight its neighbors. Select a page to open it.
 
-<div class="my-6">
-
 <GraphView
   graph={{
     nodes: [
@@ -266,6 +264,30 @@ Hover over a page to highlight its neighbors. Select a page to open it.
         text: "Guide",
         url: "/docs/component-guide",
         description: "Choose a pattern for the task.",
+      },
+      {
+        id: "bookshop",
+        text: "Bookshop",
+        url: "/docs/component-guide/bookshop",
+        description: "Trace a loss from a chart to the accounts.",
+      },
+      {
+        id: "receipts",
+        text: "Receipts",
+        url: "/docs/component-guide/receipts",
+        description: "Follow an order through checkout.",
+      },
+      {
+        id: "profiles",
+        text: "Profiles",
+        url: "/docs/component-guide/profiles",
+        description: "Compare two profiles of the same request.",
+      },
+      {
+        id: "patterns",
+        text: "Page patterns",
+        url: "/docs/component-guide/page-patterns",
+        description: "This page: steps, file trees, and timelines.",
       },
       {
         id: "command",
@@ -279,20 +301,42 @@ Hover over a page to highlight its neighbors. Select a page to open it.
         url: "/docs/component-guide/terminal-recordings",
         description: "Recognize the end of a successful build.",
       },
+      {
+        id: "charts",
+        text: "Charts",
+        url: "/docs/component-guide/charts",
+        description: "Match the chart to the comparison.",
+      },
+      {
+        id: "datatable",
+        text: "Data table",
+        url: "/docs/component-guide/datatable",
+        description: "Let readers sort and filter exact values.",
+      },
+      {
+        id: "ui-kit",
+        text: "UI kit",
+        url: "/docs/component-guide/ui-kit",
+        description: "Add controls that readers can try.",
+      },
     ],
     links: [
+      { source: "guide", target: "bookshop" },
+      { source: "guide", target: "receipts" },
+      { source: "guide", target: "profiles" },
+      { source: "guide", target: "patterns" },
       { source: "guide", target: "command" },
-      { source: "guide", target: "recording" },
+      { source: "guide", target: "charts" },
+      { source: "guide", target: "ui-kit" },
       { source: "command", target: "recording" },
+      { source: "patterns", target: "command" },
+      { source: "patterns", target: "ui-kit" },
+      { source: "charts", target: "datatable" },
+      { source: "bookshop", target: "charts" },
+      { source: "bookshop", target: "datatable" },
     ],
   }}
 />
-  <div class="mt-3 text-center text-sm">
-    [Guide](/docs/component-guide) ·
-    [Commands](/docs/component-guide/commands) ·
-    [Recordings](/docs/component-guide/terminal-recordings)
-  </div>
-</div>
 
 <Accordions aria-label="Navigation examples">
   <Accordion title="Copy the page map" id="graph-mdx">

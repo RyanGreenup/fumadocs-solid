@@ -4,10 +4,11 @@ import {
   forceCollide,
   forceLink,
   forceManyBody,
+  forceY,
   type SimulationLinkDatum,
 } from "d3-force";
 import { useRouter } from "fumadocs-ui/framework";
-import { createEffect } from "solid-js";
+import { createEffect, For } from "solid-js";
 
 export interface Graph {
   links: Link[];
@@ -28,7 +29,7 @@ export interface GraphViewProps {
 }
 
 export function GraphView(props: GraphViewProps) {
-  let container!: HTMLDivElement;
+  let canvas!: HTMLDivElement;
   const router = useRouter();
 
   createEffect(
@@ -44,22 +45,30 @@ export function GraphView(props: GraphViewProps) {
           source: typeof source === "object" ? source.id : source,
           target: typeof target === "object" ? target.id : target,
         }));
-        const style = getComputedStyle(container);
+        const style = getComputedStyle(canvas);
         const active = new Set<Node>();
+        // A page with more connections draws as a larger dot.
+        const degree = new Map<unknown, number>();
+        for (const id of links.flatMap((link) => [link.source, link.target]))
+          degree.set(id, (degree.get(id) ?? 0) + 1);
+        const radius = (node: Node) =>
+          3 + Math.min(degree.get(node.id) ?? 0, 6) * 0.6;
         const linkColor = (hovered: Node | null) => (link: Link) =>
           hovered && (link.source === hovered || link.target === hovered)
             ? style.getPropertyValue("--color-fd-primary")
             : `color-mix(in oklab, ${style.getPropertyValue("--color-fd-muted-foreground")} 50%, transparent)`;
-        const graph = new ForceGraph<Node, Link>(container)
+        const graph = new ForceGraph<Node, Link>(canvas)
           .d3Force(
             "link",
             forceLink<Node, SimulationLinkDatum<Node>>()
               .id((node) => node.id!)
-              .distance(200),
+              .distance(90),
           )
-          .d3Force("charge", forceManyBody<Node>().strength(10))
-          .d3Force("collision", forceCollide<Node>(60))
-          .warmupTicks(60)
+          .d3Force("charge", forceManyBody<Node>().strength(-320))
+          .d3Force("collision", forceCollide<Node>(34))
+          // The frame is wider than it is tall, so the map is pulled flat to fill it.
+          .d3Force("flatten", forceY<Node>(0).strength(0.22))
+          .warmupTicks(120)
           .graphData({ nodes, links })
           .nodeLabel((node) => {
             const tooltip = document.createElement("div");
@@ -69,21 +78,32 @@ export function GraphView(props: GraphViewProps) {
             return tooltip;
           })
           .nodeCanvasObject((node, ctx, scale) => {
+            // While one page is hovered, the pages it does not reach fade back.
+            ctx.globalAlpha = active.size > 0 && !active.has(node) ? 0.35 : 1;
             ctx.beginPath();
-            ctx.arc(node.x!, node.y!, 5, 0, 2 * Math.PI);
-            ctx.fillStyle = style.getPropertyValue(
-              active.has(node)
-                ? "--color-fd-primary"
-                : "--color-fd-muted-foreground",
-            );
+            ctx.arc(node.x!, node.y!, radius(node), 0, 2 * Math.PI);
+            ctx.fillStyle = style.getPropertyValue("--color-fd-primary");
             ctx.fill();
-            ctx.font = `${14 / scale}px sans-serif`;
+            ctx.lineWidth = 2 / scale;
+            ctx.strokeStyle = style.backgroundColor;
+            ctx.stroke();
+            ctx.font = `500 ${13 / scale}px ${style.fontFamily}`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
+            const labelY = node.y! + radius(node) + 11 / scale;
+            ctx.lineWidth = 4 / scale;
+            ctx.strokeText(node.text, node.x!, labelY);
             ctx.fillStyle = style.color;
-            ctx.fillText(node.text, node.x!, node.y! + 5 + 14 / scale);
+            ctx.fillText(node.text, node.x!, labelY);
+            ctx.globalAlpha = 1;
           })
-          .linkWidth(2)
+          .nodePointerAreaPaint((node, color, ctx) => {
+            ctx.beginPath();
+            ctx.arc(node.x!, node.y!, radius(node) + 6, 0, 2 * Math.PI);
+            ctx.fillStyle = color;
+            ctx.fill();
+          })
+          .linkWidth(1.5)
           .linkColor(linkColor(null))
           .onNodeClick((node) => router.push(node.url))
           .onNodeHover((node) => {
@@ -99,14 +119,20 @@ export function GraphView(props: GraphViewProps) {
             }
           });
         const resize = new ResizeObserver(() => {
-          graph.width(container.clientWidth).height(container.clientHeight);
-          graph.zoomToFit(0, 52);
+          graph.width(canvas.clientWidth).height(canvas.clientHeight);
+          graph.zoomToFit(0, 44);
         });
-        resize.observe(container);
+        // The first resize can precede the simulation's initial node positions.
+        let positioned = false;
+        graph.onEngineTick(() => {
+          if (positioned) return;
+          positioned = true;
+          resize.observe(canvas);
+        });
         destroy = () => {
           resize.disconnect();
           graph._destructor();
-          container.replaceChildren();
+          canvas.replaceChildren();
         };
       });
       return () => {
@@ -117,10 +143,26 @@ export function GraphView(props: GraphViewProps) {
   );
 
   return (
-    <div
-      ref={container}
-      // force-graph wraps the label in a dark box (unlayered CSS, hence !) and a <body> with the page background
-      class="relative border h-80 rounded-xl overflow-hidden bg-fd-background [&_.float-tooltip-kap]:bg-transparent! [&_.float-tooltip-kap]:p-0! [&_.float-tooltip-kap_body]:bg-transparent"
-    />
+    <figure class="not-prose relative my-6 overflow-hidden rounded-xl border bg-fd-card">
+      <div
+        ref={canvas}
+        aria-hidden="true"
+        // A dot grid gives the map a surface. force-graph wraps the label in a dark box (unlayered CSS, hence !) and a <body> with the page background.
+        class="h-88 bg-fd-card bg-[radial-gradient(var(--color-fd-border)_1px,transparent_1px)] bg-size-[20px_20px] [&_.float-tooltip-kap]:bg-transparent! [&_.float-tooltip-kap]:p-0! [&_.float-tooltip-kap_body]:bg-transparent"
+      />
+      {/* The canvas is not reachable by keyboard or screen reader, so the same pages are listed as links. */}
+      <figcaption class="flex flex-wrap gap-x-4 gap-y-1 border-t bg-fd-background px-4 py-2.5 text-sm">
+        <For each={props.graph.nodes}>
+          {(node) => (
+            <a
+              href={node.url}
+              class="text-fd-muted-foreground hover:text-fd-primary"
+            >
+              {node.text}
+            </a>
+          )}
+        </For>
+      </figcaption>
+    </figure>
   );
 }

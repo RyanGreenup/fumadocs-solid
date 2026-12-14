@@ -142,10 +142,10 @@ from highest to lowest.
   />
 </div>
 
-| Book              | Sold |  Price |   Revenue |
-| ----------------- | ---: | -----: | --------: |
-| The Salt Compass  |  187 | $20.99 | $3,925.13 |
-| The Glass Station |  115 | $38.99 | $4,483.85 |
+| Book              | Copies × price |   Revenue |
+| ----------------- | -------------: | --------: |
+| The Salt Compass  |   187 × $20.99 | $3,925.13 |
+| The Glass Station |   115 × $38.99 | $4,483.85 |
 
 _The Salt Compass_ sold more copies, but the higher price put _The Glass
 Station_ first in revenue. Use **Sold** to plan a restock and **Revenue** to
@@ -157,7 +157,7 @@ explores the same shop in more detail.
 Write the query in `content/data/bestsellers.sql`. The `-- database:`
 comment gives the database path relative to the SQL file.
 
-```sql title="content/data/bestsellers.sql"
+```sql title="bestsellers.sql"
 -- database: ./bookshop.sqlite
 SELECT
   books.title,

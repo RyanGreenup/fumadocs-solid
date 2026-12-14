@@ -4,7 +4,7 @@ import { HomeLayout } from "fumadocs-ui/layouts/home";
 import { For } from "solid-js";
 
 import { baseOptions, componentGuide, homeLinks } from "@/lib/layout.shared";
-import { appName } from "@/lib/shared";
+import { appName, gitConfig } from "@/lib/shared";
 
 const home = {
   tagline: "for SolidJS",
@@ -80,6 +80,20 @@ function Home() {
           </For>
         </div>
       </section>
+
+      <footer class="home-footer">
+        <div class="home-width">
+          <p>Built with Solid 2, TanStack Start, and MDX.</p>
+          <nav aria-label="Footer">
+            <For each={homeLinks}>
+              {(link) => <a href={link.url}>{link.text}</a>}
+            </For>
+            <a href={`https://github.com/${gitConfig.user}/${gitConfig.repo}`}>
+              GitHub
+            </a>
+          </nav>
+        </div>
+      </footer>
     </HomeLayout>
   );
 }
