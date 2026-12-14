@@ -24,12 +24,13 @@ import {
   extractReferences,
   parseDocument,
 } from "./metadata";
+import { previewImages, previewMedia } from "./preview-media";
 import { solidMdxTags } from "./solid-mdx-tags";
 import { captureFences, stampLines } from "./source-lines";
 
 type Format = "md" | "mdx";
 type MdxProcessor = ReturnType<typeof createProcessor>;
-type ProcessDocument = (
+export type ProcessDocument = (
   source: string,
   input: { path: string; addDependency?: (path: string) => void },
 ) => Promise<VFile>;
@@ -37,12 +38,14 @@ type ProcessDocument = (
 export interface SolidMdxOptions {
   sourceLines?: boolean;
   development?: boolean;
+  previewPublicDir?: string;
 }
 
 /** Keep JSX for Solid and generate the same metadata for files and previews. */
 export function createSolidMdxOptions({
   development = false,
   sourceLines = false,
+  previewPublicDir,
 }: SolidMdxOptions = {}): ProcessorOptions {
   return {
     outputFormat: "program",
@@ -56,12 +59,20 @@ export function createSolidMdxOptions({
       remarkShow,
       remarkGfm,
       [remarkHeading, { generateToc: false }],
-      remarkImage,
+      previewPublicDir ? [previewImages, previewPublicDir] : remarkImage,
       remarkCodeTab,
       remarkNpm,
       remarkLLMs,
       [extractReferences, { development }],
-      [remarkStructure, { exportAs: "structuredData" }],
+      [
+        remarkStructure,
+        {
+          exportAs: "structuredData",
+          // keep components as tags in search records, as fumadocs' macro output does
+          filterElement: (node: { name?: string | null }) =>
+            /^[A-Z]/u.test(node.name ?? ""),
+        },
+      ],
       exportMetadata,
     ],
     rehypePlugins: [
@@ -71,7 +82,9 @@ export function createSolidMdxOptions({
       rehypeToc,
       rehypeHeading,
     ],
-    recmaPlugins: [solidMdxTags],
+    recmaPlugins: previewPublicDir
+      ? [solidMdxTags, [previewMedia, previewPublicDir]]
+      : [solidMdxTags],
   };
 }
 
