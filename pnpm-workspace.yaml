@@ -18,6 +18,7 @@ catalog:
   "@tsconfig/strictest": ^2.0.9
   "@types/node": ^26.6.11
   "@typescript/native-preview": 7.0.0-dev.20260707.2
+  "@vitest/browser-playwright": ^5.1.2
   "@vitest/eslint-plugin": ^1.6.28
   ajv: ^8.20.0
   bumpp: ^12.3.0
@@ -41,9 +42,11 @@ catalog:
   eslint-plugin-turbo: ^2.11.14
   eslint-plugin-unicorn: ^78.0.0
   eslint-plugin-unused-imports: ^4.4.1
+  fuzzysort: ^3.1.0
   oxfmt: ^0.72.0
   oxlint: ^1.97.0
   oxlint-tsgolint: ^7.0.2009
+  playwright: ^1.65.2
   jsdom: ^30.1.2
   lefthook: 2.3.2
   syncpack: ^15.5.0
@@ -51,15 +54,21 @@ catalog:
   turbo: ^2.11.14
   typescript: ^6.0.3
   typescript-eslint: ^8.75.0
+  vite: ^8.4.2
   vitest: ^5.1.2
   dependency-cruiser: ^18.9.1
   "@ui-sdk/core": 0.1.0-beta.25
   "@ui-sdk/solid": 0.1.0-beta.25
   elkjs: ^0.12.2
+  "@tanstack/table-core": 9.3.1
+  "@tanstack/virtual-core": 3.19.11
+  cn: ^0.5.2
+  fuse.js: ^7.5.0
 catalogs:
   # Solid 2.0 and the packages that track it release in lockstep.
   solid2:
     "@solidjs/compiler": ^2.0.4
+    "@solidjs/testing-library": ^1.0.0-rc.2
     "@solidjs/vite-plugin": ^3.0.1
     "@solidjs/web": ^2.0.5
     "@tanstack/solid-router": ^2.0.0-rc.11

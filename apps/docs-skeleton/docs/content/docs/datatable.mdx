@@ -1,0 +1,228 @@
+---
+title: Data table
+description:
+  Searchable, sortable, filterable tables of rows from a JSON file or a SQLite
+  query.
+---
+
+import services from "../data/services.json";
+import bestsellers from "../data/bestsellers.sql";
+
+`<DataTable>` shows an array of rows as a table. Readers can sort from the
+column headers, search every column, filter each column from the funnel button
+in its header, and download what they see as CSV. Only the rows in view are on
+the page, so a table of thousands of rows stays fast.
+
+The rows are plain objects. Each field is a column unless you pick the columns
+yourself.
+
+## From a JSON file
+
+Import a JSON file that holds an array of objects and pass it as `data`:
+
+```mdx
+import services from "../data/services.json";
+
+<DataTable data={services} />
+```
+
+<div id="demo-datatable-json">
+  <DataTable data={services} downloadFilename="services.csv" />
+</div>
+
+Without `columns`, the table shows every field. It names each column from its
+field (`p95LatencyMs` becomes "P95 Latency Ms") and picks a filter from the
+values:
+
+- numbers get a minimum and maximum filter;
+- text with 24 different values or fewer gets a checklist;
+- other text gets a "contains" filter.
+
+## From a SQLite database
+
+Write the query in a `.sql` file and name the database in a comment at its top.
+The path is relative to the `.sql` file:
+
+```sql title="content/data/bestsellers.sql"
+-- database: ./bookshop.sqlite
+SELECT
+  books.title,
+  authors.name AS author,
+  books.genre,
+  books.published,
+  coalesce(sum(sales.quantity), 0) AS copiesSold,
+  ...
+FROM books
+JOIN authors ON authors.id = books.author_id
+LEFT JOIN sales ON sales.book_id = books.id
+GROUP BY books.id
+ORDER BY copiesSold DESC;
+```
+
+Importing the file gives the rows of the query:
+
+```mdx
+import bestsellers from "../data/bestsellers.sql";
+
+<DataTable
+  data={bestsellers}
+  columns={[
+    {
+      accessorKey: "title",
+      header: "Title",
+      meta: { cssWidth: "12rem", filterVariant: "text" },
+    },
+    "author",
+    "genre",
+    {
+      accessorKey: "copiesSold",
+      header: "Sold",
+      meta: { filterVariant: "range" },
+    },
+    {
+      accessorKey: "revenue",
+      header: "Revenue",
+      meta: { filterVariant: "range" },
+      cell: (cell) => `$${Number(cell.getValue()).toFixed(2)}`,
+    },
+  ]}
+  initialSorting={[{ id: "revenue", desc: true }]}
+  height={480}
+/>
+```
+
+<div id="demo-datatable-sqlite">
+  <DataTable
+    data={bestsellers}
+    columns={[
+      {
+        accessorKey: "title",
+        header: "Title",
+        meta: { cssWidth: "12rem", filterVariant: "text" },
+      },
+      "author",
+      "genre",
+      {
+        accessorKey: "copiesSold",
+        header: "Sold",
+        meta: { filterVariant: "range" },
+      },
+      {
+        accessorKey: "revenue",
+        header: "Revenue",
+        meta: { filterVariant: "range" },
+        cell: (cell) => `$${Number(cell.getValue()).toFixed(2)}`,
+      },
+    ]}
+    initialSorting={[{ id: "revenue", desc: true }]}
+    downloadFilename="bestsellers.csv"
+    height={480}
+  />
+</div>
+
+The query runs when the site is built, against a read-only copy of the database.
+The page holds the rows as if they came from a JSON file, so SQLite never
+reaches the browser. In development, the page reloads when the query or the
+database changes.
+
+The example database is made up. `content/data/bookshop.seed.sql` builds it:
+
+```bash
+cd content/data
+rm -f bookshop.sqlite && sqlite3 bookshop.sqlite < bookshop.seed.sql
+```
+
+## Columns
+
+`columns` sets which columns show and in what order. Each entry is either:
+
+- a field name, which gets a header and a filter as described above; or
+- a TanStack Table column definition, for its own header, cell or filter.
+
+A column definition takes these `meta` fields:
+
+<TypeTable
+  type={{
+    filterVariant: {
+      description: "The filter in the column's popover.",
+      type: '"checklist" | "text" | "range"',
+      default: '"checklist"',
+    },
+    rangeDefaultsToFacetedMinMax: {
+      description:
+        "Fill a range filter's empty bounds with the column's smallest and largest values.",
+      type: "boolean",
+      default: "true",
+    },
+    cssWidth: {
+      description:
+        "An exact CSS width. The column grows from it and does not shrink below it.",
+      type: "string",
+    },
+    sizeToHeader: {
+      description: "Size the column to its header text.",
+      type: "boolean",
+    },
+  }}
+/>
+
+## Options
+
+<TypeTable
+  type={{
+    data: {
+      description: "The rows: an array of objects.",
+      type: "object[]",
+      required: true,
+    },
+    columns: {
+      description: "The columns, in order. Leave it out to show every field.",
+      type: "(string | ColumnDef)[]",
+    },
+    height: {
+      description: "The height of the table, in pixels or as a CSS length.",
+      type: "number | string",
+      default: '"24rem"',
+    },
+    initialSorting: {
+      description:
+        "The sort the table starts with. Readers can still change it.",
+      type: "{ id: string; desc: boolean }[]",
+    },
+    downloadFilename: {
+      description: "The name of the CSV download.",
+      type: "string",
+      default: '"table-data.csv"',
+    },
+    searchPlaceholder: {
+      description: "The placeholder of the search field.",
+      type: "string",
+    },
+    enableGlobalFilter: {
+      description: "Show the search field.",
+      type: "boolean",
+      default: "true",
+    },
+    enableColumnFilters: {
+      description: "Show a filter in each column header.",
+      type: "boolean",
+      default: "true",
+    },
+    enableSorting: {
+      description: "Sort from the column headers.",
+      type: "boolean",
+      default: "true",
+    },
+    enableDownload: {
+      description: "Show the CSV download button.",
+      type: "boolean",
+      default: "true",
+    },
+    enableKeyboardNavigation: {
+      description:
+        "Move through the rows with the arrow keys once the table has focus.",
+      type: "boolean",
+      default: "true",
+    },
+  }}
+/>

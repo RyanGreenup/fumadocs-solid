@@ -9,11 +9,13 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { TypeTable } from "fumadocs-ui/components/type-table";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 
+import { datatableComponents } from "./datatable";
 import { diagramComponents } from "./diagram";
 
 export const mdxComponents = {
   ...defaultMdxComponents,
   ...diagramComponents,
+  ...datatableComponents,
   Accordion,
   Accordions,
   Banner,
