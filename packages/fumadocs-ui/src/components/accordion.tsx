@@ -1,6 +1,5 @@
 "use client";
 
-import { useTranslations } from "@fuma-translate/react";
 import { Check, LinkIcon } from "lucide-react";
 import {
   type ComponentProps,
@@ -20,6 +19,7 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/utils/cn";
 import { mergeRefs } from "@/utils/merge-refs";
+import { t } from "@/utils/t";
 import { getHash } from "@/utils/urls";
 import { useCopyButton } from "@/utils/use-copy-button";
 
@@ -97,7 +97,6 @@ export function Accordion({
 }
 
 function CopyButton({ id }: { id: string }) {
-  const t = useTranslations({ note: "accordion" });
   const [checked, onClick] = useCopyButton(() => {
     const url = new URL(window.location.href);
     url.hash = id;

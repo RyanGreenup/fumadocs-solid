@@ -1,7 +1,6 @@
 "use client";
 import type { ComponentProps } from "react";
 
-import { useTranslations } from "@fuma-translate/react";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
 import {
   ScrollArea,
@@ -28,6 +27,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { useTabsGroups, useTreePath } from "@/contexts/tree";
 import { isLayoutTabActive, type LayoutTab, LinkItem } from "@/layouts/shared";
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 
 import { useSpaciousLayout } from "..";
 
@@ -117,7 +117,6 @@ export function SidebarDrawer() {
     menuItems,
     props: { aiChat },
   } = useSpaciousLayout();
-  const t = useTranslations({ note: "AI chat button" });
 
   return (
     <Base.SidebarDrawer>
@@ -217,7 +216,6 @@ function TabsMenu({
   options: LayoutTab[];
   className?: string;
 }) {
-  const t = useTranslations();
   const pathname = usePathname();
   const path = useTreePath();
   const selected = options.findLast((tab) =>

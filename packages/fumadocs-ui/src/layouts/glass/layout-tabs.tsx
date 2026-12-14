@@ -1,4 +1,3 @@
-import { useTranslations } from "@fuma-translate/react";
 import { usePathname } from "fumadocs-core/framework";
 import Link from "fumadocs-core/link";
 import { ChevronsUpDown } from "lucide-react";
@@ -11,6 +10,7 @@ import {
 } from "@/components/ui/popover";
 import { useTabsGroups, useTreePath } from "@/contexts/tree";
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 
 import { type LayoutTab, isLayoutTabActive } from "../shared";
 
@@ -24,7 +24,6 @@ export function LayoutTabsDropdown({
 >) {
   const path = useTreePath();
   const pathname = usePathname();
-  const t = useTranslations();
   const groups = useTabsGroups(allTabs);
   const tabs =
     groups.findLast((group) => typeof group.active?.root !== "string")

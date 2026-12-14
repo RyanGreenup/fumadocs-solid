@@ -383,12 +383,6 @@ importers:
       '@ai-sdk/react':
         specifier: ^4.0.0
         version: 4.0.201(react@19.3.1)(zod@4.6.7)
-      '@base-ui/react':
-        specifier: ^1.9.0
-        version: 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@fuma-translate/react':
-        specifier: ^1.0.2
-        version: 1.0.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@openrouter/ai-sdk-provider':
         specifier: ^3.1.0
         version: 3.1.0(ai@7.1.5(zod@4.6.7))(zod@4.6.7)
@@ -556,18 +550,9 @@ importers:
 
   packages/fumadocs-ui:
     dependencies:
-      '@base-ui/react':
-        specifier: ^1.9.0
-        version: 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@fuma-translate/react':
-        specifier: ^1.0.2
-        version: 1.0.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fumadocs/tailwind':
         specifier: ^0.1.5
         version: 0.1.5(tailwindcss@4.3.5)
-      '@ramka/react':
-        specifier: ^0.1.0
-        version: 0.1.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@ui-sdk/core':
         specifier: 'catalog:'
         version: 0.1.0-beta.25
@@ -586,9 +571,6 @@ importers:
       next:
         specifier: 16.x.x
         version: 16.5.1(@babel/core@7.29.19(supports-color@7.2.0))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      next-themes:
-        specifier: ^0.4.6
-        version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
         specifier: ^19.2.0
         version: 19.3.1
@@ -626,9 +608,6 @@ importers:
       '@types/react-dom':
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.3)
-      fuma-translate:
-        specifier: ^1.0.2
-        version: 1.0.2
       fumadocs-core:
         specifier: 16.20.4
         version: 16.20.4(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(@pierre/highlights@0.6.0)(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.3)(flexsearch@0.8.212)(lucide-react@1.91.0(@types/react@19.3.3)(react@19.3.1))(next@16.5.1(@babel/core@7.29.19(supports-color@7.2.0))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(zod@4.6.7)
@@ -943,9 +922,6 @@ packages:
     resolution: {integrity: sha512-+JezpAGYSxs8/Yd+4fNxF/LkLzqd/YXn6RGpTsU4peX1EhXkUUYJ/A4fgEDh74BRCaznV/1jaN7ovUS+xN/Hbg==}
     engines: {node: '>=6.9.0'}
 
-  '@babel/runtime@8.1.7':
-    resolution: {integrity: sha512-x2lJOXFMNXl0gCy5Z94LBiqmnU/k4TavXkM1Qg9J73q+2il/uX2QBANgTN1mN5RwoonWeS+RmwjO5FaTSe3Sfw==}
-
   '@babel/template@7.29.17':
     resolution: {integrity: sha512-D4nOLKOzIBwn7/Z78h3UPEwzFObmPVTukBJ9+63BijgMVeLj6mQ77FJb6YCZ4QBo6VjAk/yj4QnpKusTcBy6vA==}
     engines: {node: '>=6.9.0'}
@@ -957,33 +933,6 @@ packages:
   '@babel/types@7.29.18':
     resolution: {integrity: sha512-mE7CnaDw8d6YZeACu9N6OVAI/XJ0G4QmWGBfQ0jC+1UOvZheAwPeygLhDZ1sCce9lR4q/NuCfa4r6Jqs86Mgcg==}
     engines: {node: '>=6.9.0'}
-
-  '@base-ui/react@1.9.0':
-    resolution: {integrity: sha512-S8CSYosASBKtpL8SWUfS78rFElfLijiCgA7oHOK22jCJ95FULsYyKwBNFOgudt0RA+/7yNc7F81bOvQnRgbBiQ==}
-    engines: {node: '>=14.0.0'}
-    peerDependencies:
-      '@date-fns/tz': ^1.2.0
-      '@types/react': ^17 || ^18 || ^19
-      date-fns: ^4.0.0
-      react: ^17 || ^18 || ^19
-      react-dom: ^17 || ^18 || ^19
-    peerDependenciesMeta:
-      '@date-fns/tz':
-        optional: true
-      '@types/react':
-        optional: true
-      date-fns:
-        optional: true
-
-  '@base-ui/utils@0.5.0':
-    resolution: {integrity: sha512-dYGGcEttjkYiMoa5nHm8vLaJ2UcuTWxo3BFAwOYXeRg/q7UVVvA6cacEIXEs3FgBfK1CGtW1ptElqs7wsx+t9A==}
-    peerDependencies:
-      '@types/react': ^17 || ^18 || ^19
-      react: ^17 || ^18 || ^19
-      react-dom: ^17 || ^18 || ^19
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
 
   '@bcoe/v8-coverage@1.0.2':
     resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
@@ -1371,88 +1320,6 @@ packages:
       '@noble/hashes': ^1.8.0 || ^2.0.0
     peerDependenciesMeta:
       '@noble/hashes':
-        optional: true
-
-  '@floating-ui/core@1.8.0':
-    resolution: {integrity: sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ==}
-
-  '@floating-ui/dom@1.8.0':
-    resolution: {integrity: sha512-yXSrzeHZBTZadLOlfyhCkJHNeLJnHRnRInwdZ40L7ZiaAtrBwoYlsDrX3v5zB1Utk7CLfzcOVnVVWoXEky7Ceg==}
-
-  '@floating-ui/react-dom@2.1.9':
-    resolution: {integrity: sha512-JDjEFGCpImxDCA7JJKviA0M9+RtmJdj0m/NVU5IMgBK+AmZouAQQ7/+2GLH0GXXY0YMw9oXPB8hKdbPYg5QLYg==}
-    peerDependencies:
-      react: '>=16.8.0'
-      react-dom: '>=16.8.0'
-
-  '@floating-ui/utils@0.2.12':
-    resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
-
-  '@fuma-translate/binding-darwin-arm64@1.0.2':
-    resolution: {integrity: sha512-SDM90GlvwwFmsj+dVjkTxJVyV3oFucv+Fow4V6lcjqxAeTYNMr3ICWA3nXzfBsMlr2398BH/W0W894SoE7TM6Q==}
-    engines: {node: '>=22'}
-    cpu: [arm64]
-    os: [darwin]
-
-  '@fuma-translate/binding-darwin-x64@1.0.2':
-    resolution: {integrity: sha512-jliaMstV81HfhM6HkalhPZJKbzlVnLgDF1Sd+9YqyX1ll0ItKgI7aIVfm0iWskch37qVbTOdVu4yJ+YLpIS1XQ==}
-    engines: {node: '>=22'}
-    cpu: [x64]
-    os: [darwin]
-
-  '@fuma-translate/binding-linux-arm64-gnu@1.0.2':
-    resolution: {integrity: sha512-jUdg14XE658UXJWp97Ti6IiX+SLKIbYZ2CYx3ZGoalcS6SUHZQyBvirDlv2wFNTJtF/rRM2ovoWuz4298m6xWA==}
-    engines: {node: '>=22'}
-    cpu: [arm64]
-    os: [linux]
-    libc: [glibc]
-
-  '@fuma-translate/binding-linux-arm64-musl@1.0.2':
-    resolution: {integrity: sha512-tlP3TCjqkMPvHVGl1KWQO7jjj3sa253FF1R+NKid/LjBUHU32oVg4TJGnzYWHk+MrANCmhbTQuTkJci9EV++Ug==}
-    engines: {node: '>=22'}
-    cpu: [arm64]
-    os: [linux]
-    libc: [musl]
-
-  '@fuma-translate/binding-linux-x64-gnu@1.0.2':
-    resolution: {integrity: sha512-TOYQhcuRxxYvyGczy65ioa320WhdPKTBwRTjHniicd2Sk6Jqq2Bpe3IOtzQwScEmr/8/eeBo+p+KkFo0+izRnw==}
-    engines: {node: '>=22'}
-    cpu: [x64]
-    os: [linux]
-    libc: [glibc]
-
-  '@fuma-translate/binding-linux-x64-musl@1.0.2':
-    resolution: {integrity: sha512-RQ5xgmIoUl7lb5qUta+SGXmCQc8tfGU18ARnkFEpqnNzusPf1EIeML1jiczcQW8mWKOpOR49dodXvRGkXDHS8A==}
-    engines: {node: '>=22'}
-    cpu: [x64]
-    os: [linux]
-    libc: [musl]
-
-  '@fuma-translate/binding-wasm32-wasi@1.0.2':
-    resolution: {integrity: sha512-q0B0svbegfY1LF827qKAhA3n4O9RuaouszUdHL/D0j2hgvKjFPDXSpt3Gfje01isHRtimoUt1GJDz8eSzJV9KQ==}
-    engines: {node: '>=22'}
-    cpu: [wasm32]
-
-  '@fuma-translate/binding-win32-arm64-msvc@1.0.2':
-    resolution: {integrity: sha512-daB7znYkjvJwuL8tIOcHArkQSO6QZxmYDwk2Isw2NV0B1tSKrDb3giPnFD1vjc0wTLWBYnrzVFJH+MdP5YxAPQ==}
-    engines: {node: '>=22'}
-    cpu: [arm64]
-    os: [win32]
-
-  '@fuma-translate/binding-win32-x64-msvc@1.0.2':
-    resolution: {integrity: sha512-cbctpFgBVd93xibGRnnXB8xVS+BYFN3fL5BUVhVz5aUhQUkJyitD1Y11x/rb5NtNfYEthOiaQDE/QMj7c9k7+Q==}
-    engines: {node: '>=22'}
-    cpu: [x64]
-    os: [win32]
-
-  '@fuma-translate/react@1.0.2':
-    resolution: {integrity: sha512-uOiOtBx3nRXR8Nu1GzBf1tApgF1FErDBTHxRIAQeyQdyOoZbrNRN6H4kDCWObY4qyGeGbHydG0DHzgeUgFDMIw==}
-    peerDependencies:
-      '@types/react': '*'
-      react: ^19.2.0
-      react-dom: ^19.2.0
-    peerDependenciesMeta:
-      '@types/react':
         optional: true
 
   '@fumadocs/tailwind@0.1.5':
@@ -2507,12 +2374,6 @@ packages:
 
   '@quansync/fs@1.1.0':
     resolution: {integrity: sha512-qAPG/t3HqML1TlN7sY/pTbEjzFVAKsMjNNMGheyDosro+kT4iw2KCUoHcVdmliwWjorm4elZbgNQyU2eD97eDg==}
-
-  '@ramka/react@0.1.1':
-    resolution: {integrity: sha512-cGeVquJ5BkY1Mr01uDps9ZiwobLrV3CYNhK6erWJFYLNmxLp/jz8bPtoS+yohmLPpKe6w9H9kSWVLdzAAhCpJQ==}
-    peerDependencies:
-      react: '>=18'
-      react-dom: '>=18'
 
   '@rolldown/binding-android-arm-eabi@1.2.19':
     resolution: {integrity: sha512-e+Ebe0WT+9tbXmNKPIiC8YrWAHYwug3m6i4p3rZGGulfZri1jtI4HslT+OZnFf/OIHowWF71DTlHwXBP2SiA7A==}
@@ -4903,11 +4764,6 @@ packages:
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
 
-  fuma-translate@1.0.2:
-    resolution: {integrity: sha512-2JTiR0F4ZWYwPj6RPX7C4qb63yCFfQsrEYUuRYtDJboKZyhCGBNUd891ONKzK3OJXDAnddM5Fl/j67PwRix1wQ==}
-    engines: {node: '>=22'}
-    hasBin: true
-
   fumadocs-core@16.20.4:
     resolution: {integrity: sha512-0Z29ZMyoUH+MiVNOceBzmZJY1PHPuRvXQaofBidhbNLPkKViyaVM/VCFKQCRPlwOfPq0hxulBDJxl4UnAxTk2Q==}
     peerDependencies:
@@ -5917,12 +5773,6 @@ packages:
     resolution: {integrity: sha512-kKHJhxwpR/Okycz4HhQKKlhWe4ASEfPgkSWNmKFHd7+ezuQlxkA5cM3+XkBPvm1gmHen3w53qsYAv+8GwRrBlg==}
     engines: {node: '>=18'}
 
-  next-themes@0.4.6:
-    resolution: {integrity: sha512-pZvgD5L0IEvX5/9GWyHMf3m8BKiVQwsCMHfoFosXtXBMnaS0ZnIJ9ST4b4NqLVKDEm8QBxoNNGNaBv2JNF6XNA==}
-    peerDependencies:
-      react: ^16.8 || ^17 || ^18 || ^19 || ^19.0.0-rc
-      react-dom: ^16.8 || ^17 || ^18 || ^19 || ^19.0.0-rc
-
   next@16.5.1:
     resolution: {integrity: sha512-xGxfPz9+YECp/Cc9ayKaIYvAJ9QvsHIcI3EI2dffX0f4XRN6JJTOGuys7zZVvQPfYCC5turaww9qfpUjrhGCHw==}
     engines: {node: '>=20.9.0'}
@@ -6358,9 +6208,6 @@ packages:
   require-from-string@2.0.2:
     resolution: {integrity: sha512-Xf0nWe6RseziFMu+Ap9biiUbmplq6S9/p+7w7YXP/JBHhrUDDUhwa+vANyubuqfZWTveU//DYVGsDG7RKL/vEw==}
     engines: {node: '>=0.10.0'}
-
-  reselect@5.3.0:
-    resolution: {integrity: sha512-XGoLeRAVzUTcJ1qkxPQhDJyIZ5d6zzZD9nT7AEZOaaU9UbWclhycElmhO+VD5bFeLuzhPBaOV2oXC8uG35ZSpg==}
 
   reserved-identifiers@1.2.0:
     resolution: {integrity: sha512-yE7KUfFvaBFzGPs5H3Ops1RevfUEsDc5Iz65rOwWg4lE8HJSYtle77uul3+573457oHvBKuHYDl/xqUkKpEEdw==}
@@ -7548,8 +7395,6 @@ snapshots:
 
   '@babel/runtime@7.29.19': {}
 
-  '@babel/runtime@8.1.7': {}
-
   '@babel/template@7.29.17':
     dependencies:
       '@babel/code-frame': 7.29.17
@@ -7572,29 +7417,6 @@ snapshots:
     dependencies:
       '@babel/helper-string-parser': 7.29.17
       '@babel/helper-validator-identifier': 7.29.17
-
-  '@base-ui/react@1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@babel/runtime': 8.1.7
-      '@base-ui/utils': 0.5.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@floating-ui/react-dom': 2.1.9(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@floating-ui/utils': 0.2.12
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-      use-sync-external-store: 1.7.0(react@19.3.1)
-    optionalDependencies:
-      '@types/react': 19.3.3
-
-  '@base-ui/utils@0.5.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@babel/runtime': 8.1.7
-      '@floating-ui/utils': 0.2.12
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-      reselect: 5.3.0
-      use-sync-external-store: 1.7.0(react@19.3.1)
-    optionalDependencies:
-      '@types/react': 19.3.3
 
   '@bcoe/v8-coverage@1.0.2': {}
 
@@ -7915,61 +7737,6 @@ snapshots:
   '@exodus/bytes@1.16.0(@noble/hashes@1.8.2)':
     optionalDependencies:
       '@noble/hashes': 1.8.2
-
-  '@floating-ui/core@1.8.0':
-    dependencies:
-      '@floating-ui/utils': 0.2.12
-
-  '@floating-ui/dom@1.8.0':
-    dependencies:
-      '@floating-ui/core': 1.8.0
-      '@floating-ui/utils': 0.2.12
-
-  '@floating-ui/react-dom@2.1.9(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@floating-ui/dom': 1.8.0
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-
-  '@floating-ui/utils@0.2.12': {}
-
-  '@fuma-translate/binding-darwin-arm64@1.0.2':
-    optional: true
-
-  '@fuma-translate/binding-darwin-x64@1.0.2':
-    optional: true
-
-  '@fuma-translate/binding-linux-arm64-gnu@1.0.2':
-    optional: true
-
-  '@fuma-translate/binding-linux-arm64-musl@1.0.2':
-    optional: true
-
-  '@fuma-translate/binding-linux-x64-gnu@1.0.2':
-    optional: true
-
-  '@fuma-translate/binding-linux-x64-musl@1.0.2':
-    optional: true
-
-  '@fuma-translate/binding-wasm32-wasi@1.0.2':
-    dependencies:
-      '@emnapi/core': 1.11.0
-      '@emnapi/runtime': 1.11.0
-      '@napi-rs/wasm-runtime': 1.3.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.0)
-    optional: true
-
-  '@fuma-translate/binding-win32-arm64-msvc@1.0.2':
-    optional: true
-
-  '@fuma-translate/binding-win32-x64-msvc@1.0.2':
-    optional: true
-
-  '@fuma-translate/react@1.0.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-    optionalDependencies:
-      '@types/react': 19.3.3
 
   '@fumadocs/tailwind@0.1.5(tailwindcss@4.3.5)':
     optionalDependencies:
@@ -8609,11 +8376,6 @@ snapshots:
   '@quansync/fs@1.1.0':
     dependencies:
       quansync: 1.0.0
-
-  '@ramka/react@0.1.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
 
   '@rolldown/binding-android-arm-eabi@1.2.19':
     optional: true
@@ -10985,20 +10747,6 @@ snapshots:
   fsevents@2.3.3:
     optional: true
 
-  fuma-translate@1.0.2:
-    dependencies:
-      chokidar: 5.0.0
-    optionalDependencies:
-      '@fuma-translate/binding-darwin-arm64': 1.0.2
-      '@fuma-translate/binding-darwin-x64': 1.0.2
-      '@fuma-translate/binding-linux-arm64-gnu': 1.0.2
-      '@fuma-translate/binding-linux-arm64-musl': 1.0.2
-      '@fuma-translate/binding-linux-x64-gnu': 1.0.2
-      '@fuma-translate/binding-linux-x64-musl': 1.0.2
-      '@fuma-translate/binding-wasm32-wasi': 1.0.2
-      '@fuma-translate/binding-win32-arm64-msvc': 1.0.2
-      '@fuma-translate/binding-win32-x64-msvc': 1.0.2
-
   fumadocs-core@16.20.4(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(@pierre/highlights@0.6.0)(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.3)(flexsearch@0.8.212)(lucide-react@1.91.0(@types/react@19.3.3)(react@19.3.1))(next@16.5.1(@babel/core@7.29.19(supports-color@7.2.0))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(zod@4.6.7):
     dependencies:
       '@fumari/image-size': 0.1.1
@@ -12250,11 +11998,6 @@ snapshots:
 
   natural-orderby@5.0.0: {}
 
-  next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
-    dependencies:
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-
   next@16.5.1(@babel/core@7.29.19(supports-color@7.2.0))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@next/env': 16.5.1
@@ -12829,8 +12572,6 @@ snapshots:
   remend@1.5.2: {}
 
   require-from-string@2.0.2: {}
-
-  reselect@5.3.0: {}
 
   reserved-identifiers@1.2.0: {}
 

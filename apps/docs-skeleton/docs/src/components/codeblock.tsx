@@ -1,5 +1,4 @@
 "use client";
-import { useTranslations } from "@fuma-translate/react";
 import { useCopyButton } from "fumadocs-ui/utils/use-copy-button";
 import { Check, Clipboard } from "lucide-react";
 import {
@@ -16,6 +15,7 @@ import {
 
 import { cn } from "../lib/cn";
 import { mergeRefs } from "../lib/merge-refs";
+import { t } from "../lib/t";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs/ui";
 import { buttonVariants } from "./ui/button";
 
@@ -167,7 +167,6 @@ function CopyButton({
 }: ComponentProps<"button"> & {
   containerRef: RefObject<HTMLElement | null>;
 }) {
-  const t = useTranslations({ note: "code block" });
   const [checked, onClick] = useCopyButton(() => {
     const pre = containerRef.current?.getElementsByTagName("pre").item(0);
     if (!pre) return;
@@ -271,12 +270,12 @@ export function CodeBlockTabsTrigger({
       className={(s) =>
         cn(
           "relative group inline-flex text-sm font-medium text-nowrap items-center transition-colors gap-2 px-2 py-1.5 [&_svg]:size-3.5",
-          s.active ? "text-fd-primary" : "hover:text-fd-accent-foreground",
+          s.selected ? "text-fd-primary" : "hover:text-fd-accent-foreground",
           typeof className === "function" ? className(s) : className,
         )
       }
     >
-      <div className="absolute inset-x-2 bottom-0 h-px group-data-active:bg-fd-primary" />
+      <div className="absolute inset-x-2 bottom-0 h-px group-data-selected:bg-fd-primary" />
       {children}
     </TabsTrigger>
   );

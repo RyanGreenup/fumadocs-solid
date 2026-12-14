@@ -1,13 +1,13 @@
 "use client";
 import type { ComponentProps } from "react";
 
-import { useTranslations } from "@fuma-translate/react";
 import { DialogTrigger } from "@ui-sdk/react/dialog";
 import { Search } from "lucide-react";
 
 import { type ButtonProps, buttonVariants } from "@/components/ui/button";
 import { useSearchContext } from "@/contexts/search";
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 
 export interface SearchTriggerProps
   extends Omit<ComponentProps<"button">, "color">, ButtonProps {
@@ -22,7 +22,6 @@ export function SearchTrigger({
   ...props
 }: SearchTriggerProps) {
   const { enabled, dialogController } = useSearchContext();
-  const t = useTranslations({ note: "search trigger" });
   if (hideIfDisabled && !enabled) return null;
 
   return (
@@ -53,7 +52,6 @@ export function FullSearchTrigger({
   ...props
 }: FullSearchTriggerProps) {
   const { enabled, hotKey, dialogController } = useSearchContext();
-  const t = useTranslations({ note: "search trigger" });
   if (hideIfDisabled && !enabled) return null;
 
   return (

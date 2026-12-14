@@ -1,12 +1,12 @@
 "use client";
 
-import { useTranslations } from "@fuma-translate/react";
 import { Button } from "@ui-sdk/react/button";
 import { X } from "lucide-react";
 import { type HTMLAttributes, useEffect, useState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 
 type BannerVariant = "rainbow" | "normal";
 
@@ -45,7 +45,6 @@ export function Banner({
    */
   changeLayout?: boolean;
 }) {
-  const t = useTranslations({ note: "banner" });
   const [open, setOpen] = useState(true);
   const globalKey = id ? `nd-banner-${encodeBase32(id)}` : null;
 

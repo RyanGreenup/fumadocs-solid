@@ -1,7 +1,6 @@
 "use client";
 import type { ComponentProps, CSSProperties, MouseEvent } from "react";
 
-import { useTranslations } from "@fuma-translate/react";
 import {
   Menu,
   MenuContent,
@@ -28,13 +27,17 @@ import {
   SunIcon,
   SunMoonIcon,
 } from "lucide-react";
-import { useTheme } from "next-themes";
-import { flushSync } from "react-dom";
 
 import { buttonVariants } from "@/components/ui/button";
 import { useI18n } from "@/contexts/i18n";
 import { LinkItem } from "@/layouts/shared";
+import {
+  type ColorSchemeValue,
+  setColorScheme,
+  useTheme,
+} from "@/provider/color-scheme";
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 
 import { useSpaciousLayout } from "..";
 
@@ -71,7 +74,6 @@ export function HeaderActions({ className, ...props }: ComponentProps<"div">) {
     slots,
     props: { aiChat },
   } = useSpaciousLayout();
-  const t = useTranslations({ note: "AI chat button" });
 
   return (
     <div
@@ -113,7 +115,6 @@ function OptionsMenu() {
     slots,
     menuItems,
   } = useSpaciousLayout();
-  const t = useTranslations();
   const iconLinks = menuItems.filter((item) => item.type === "icon");
   if (
     !aiChat &&
@@ -190,7 +191,6 @@ function OptionsMenu() {
 
 function Languages({ className }: { className?: string }) {
   const { locale, locales = [], onChange } = useI18n();
-  const t = useTranslations({ note: "language switcher" });
 
   return (
     <div className={cn("p-1", className)}>
@@ -240,8 +240,7 @@ const themes = [
 ] as const;
 
 function ThemeSegments() {
-  const { theme, setTheme } = useTheme();
-  const t = useTranslations({ note: "theme switcher" });
+  const { theme } = useTheme();
   const labels = {
     light: t("Light", { note: "aria-label" }),
     dark: t("Dark", { note: "aria-label" }),
@@ -264,9 +263,7 @@ function ThemeSegments() {
     <MenuRadioGroup
       value={theme}
       onValueChange={(value: string) =>
-        document.startViewTransition?.(() =>
-          flushSync(() => setTheme(value)),
-        ) ?? setTheme(value)
+        setColorScheme(value as ColorSchemeValue)
       }
       aria-label={t("Toggle Theme", { note: "aria-label" })}
       className="relative flex rounded-full border bg-fd-secondary p-0.5"

@@ -2,8 +2,6 @@
 import type { VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";
 
-import { useTranslations } from "@fuma-translate/react";
-
 import { buttonVariants } from "@/components/ui/button";
 import {
   Popover,
@@ -13,6 +11,7 @@ import {
 } from "@/components/ui/popover";
 import { useI18n } from "@/contexts/i18n";
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 
 export interface LanguageSelectProps extends ComponentProps<"button"> {
   variant?: VariantProps<typeof buttonVariants>["variant"];
@@ -25,7 +24,6 @@ export function LanguageSelect({
   ...rest
 }: LanguageSelectProps): React.ReactElement {
   const context = useI18n();
-  const t = useTranslations({ note: "language switcher" });
   if (!context.locales) throw new Error("Missing `<I18nProvider />`");
 
   const chooseLanguage = t("Choose a language");

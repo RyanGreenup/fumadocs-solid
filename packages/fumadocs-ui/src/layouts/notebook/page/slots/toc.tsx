@@ -1,5 +1,4 @@
 "use client";
-import { useTranslations } from "@fuma-translate/react";
 import { ChevronDown, Text } from "lucide-react";
 import {
   createContext,
@@ -25,6 +24,7 @@ import {
 import { useTreePath } from "@/contexts/tree";
 import { useNotebookLayout } from "@/layouts/notebook/client";
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 
 const variants = { normal: TocDefault, clerk: TocClerk, block: TocBlock };
 
@@ -67,7 +67,6 @@ export function TOC({
   style = "normal",
   list,
 }: TOCProps) {
-  const t = useTranslations({ note: "table of contents" });
   const items = Base.useTOCItems();
   const { TOCItems, TOCEmpty, TOCItem } = variants[style];
   const {
@@ -161,7 +160,6 @@ export function TOCPopover({
   style = "normal",
   list,
 }: TOCPopoverProps) {
-  const t = useTranslations({ note: "table of contents" });
   const items = Base.useTOCItems();
   const ref = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
@@ -241,7 +239,6 @@ function PageTOCPopoverTrigger({
   className,
   ...props
 }: ComponentProps<"button">) {
-  const t = useTranslations({ note: "table of contents" });
   const { open } = use(TocPopoverContext)!;
   const items = Base.useItems();
   const selectedIdx = items.findIndex((item) => item.active);

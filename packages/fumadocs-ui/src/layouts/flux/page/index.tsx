@@ -1,7 +1,6 @@
 "use client";
 import type { TOCItemType } from "fumadocs-core/toc";
 
-import { useTranslations } from "@fuma-translate/react";
 import { Edit } from "lucide-react";
 import {
   type ComponentProps,
@@ -132,8 +131,6 @@ export function DocsPage({
 }
 
 export function EditOnGitHub(props: ComponentProps<"a">) {
-  const t = useTranslations({ note: "edit page" });
-
   return (
     <a
       target="_blank"
@@ -207,7 +204,6 @@ export function PageLastUpdate({
   date: value,
   ...props
 }: Omit<ComponentProps<"p">, "children"> & { date: Date }) {
-  const t = useTranslations({ note: "page footer" });
   const [date, setDate] = useState("");
 
   useEffect(() => {
@@ -234,3 +230,4 @@ export {
   MarkdownCopyButton,
   ViewOptionsPopover,
 } from "@/layouts/shared/page-actions";
+import { t } from "@/utils/t";

@@ -1,6 +1,5 @@
 "use client";
 
-import { useTranslations } from "@fuma-translate/react";
 import { cva } from "class-variance-authority";
 import Link from "fumadocs-core/link";
 import { ChevronDown } from "lucide-react";
@@ -17,6 +16,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 import { getHash } from "@/utils/urls";
 
 export interface ParameterNode {
@@ -66,8 +66,6 @@ export function TypeTable({
   className,
   ...props
 }: { type: Record<string, TypeNode> } & ComponentProps<"div">) {
-  const t = useTranslations({ note: "type table" });
-
   return (
     <div
       id={id}
@@ -107,7 +105,6 @@ function Item({
   name: string;
   item: TypeNode;
 }) {
-  const t = useTranslations({ note: "type table" });
   const [open, setOpen] = useState(false);
   const id = parentId ? `${parentId}-${name}` : undefined;
 

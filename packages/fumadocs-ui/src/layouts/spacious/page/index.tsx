@@ -1,7 +1,6 @@
 "use client";
 import type { TOCItemType } from "fumadocs-core/toc";
 
-import { useTranslations } from "@fuma-translate/react";
 import { EditIcon, SidebarIcon } from "lucide-react";
 import {
   type ComponentProps,
@@ -195,8 +194,6 @@ function ExpandSidebar() {
 }
 
 export function EditOnGitHub(props: ComponentProps<"a">) {
-  const t = useTranslations({ note: "edit page" });
-
   return (
     <a
       target="_blank"
@@ -254,7 +251,6 @@ export function PageLastUpdate({
   date: value,
   ...props
 }: Omit<ComponentProps<"p">, "children"> & { date: Date }) {
-  const t = useTranslations({ note: "page footer" });
   // in the client timezone
   const date = useSyncExternalStore(
     subscribe,
@@ -281,3 +277,4 @@ export {
   MarkdownCopyButton,
   ViewOptionsPopover,
 } from "@/layouts/shared/page-actions";
+import { t } from "@/utils/t";

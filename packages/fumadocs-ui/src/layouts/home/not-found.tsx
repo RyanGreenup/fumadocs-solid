@@ -1,18 +1,16 @@
 "use client";
 
-import { useTranslations } from "@fuma-translate/react";
 import Link from "fumadocs-core/link";
 import { HomeIcon } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 
 /**
  * the default not found page content, please make your own if you want to customize it.
  */
 export function DefaultNotFound() {
-  const t = useTranslations({ note: "404 not found page" });
-
   return (
     <div className="flex flex-col px-8 justify-center flex-1 text-center items-center gap-4">
       <h1 className="text-6xl font-bold text-fd-muted-foreground">404</h1>

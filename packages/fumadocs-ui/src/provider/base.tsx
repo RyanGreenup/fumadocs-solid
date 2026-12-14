@@ -2,11 +2,11 @@
 
 import type { ReactNode } from "react";
 
-import { ThemeProvider, type ThemeProviderProps, useTheme } from "next-themes";
-import { flushSync } from "react-dom";
+import { Preferences } from "@ui-sdk/react/preferences";
 
 import { I18nProvider, type I18nProviderProps } from "@/contexts/i18n";
 import { SearchProvider, type SearchProviderProps } from "@/contexts/search";
+import { colorScheme, setColorScheme, useTheme } from "@/provider/color-scheme";
 import { useHotKey } from "@/utils/hotkey";
 
 interface SearchOptions extends Omit<SearchProviderProps, "children"> {
@@ -18,9 +18,9 @@ interface SearchOptions extends Omit<SearchProviderProps, "children"> {
   enabled?: boolean;
 }
 
-interface ThemeOptions extends ThemeProviderProps {
+interface ThemeOptions {
   /**
-   * Enable `next-themes`
+   * Apply the saved color scheme to `<html>` as `data-color-scheme`
    *
    * @defaultValue true
    */
@@ -48,7 +48,7 @@ export interface RootProviderProps {
   search?: Partial<SearchOptions>;
 
   /**
-   * Customize options for `next-themes`
+   * Color scheme options
    */
   theme?: ThemeOptions;
 
@@ -58,14 +58,14 @@ export interface RootProviderProps {
 }
 
 /**
- * Toggle between light/dark mode with a hotkey, must be placed under `next-themes` provider.
+ * Toggle between light/dark mode with a hotkey.
  */
 function ThemeHotKey({
   hotKey,
 }: {
   hotKey: Exclude<ThemeOptions["hotKey"], false | undefined>;
 }) {
-  const { setTheme, resolvedTheme } = useTheme();
+  const { resolvedTheme } = useTheme();
 
   useHotKey(
     (e) => {
@@ -80,12 +80,7 @@ function ThemeHotKey({
       if (!matched) return;
 
       e.preventDefault();
-      const next = resolvedTheme === "dark" ? "light" : "dark";
-      if (document?.startViewTransition) {
-        document.startViewTransition(() => flushSync(() => setTheme(next)));
-      } else {
-        setTheme(next);
-      }
+      setColorScheme(resolvedTheme === "dark" ? "light" : "dark");
     },
     { ignoreTyping: true },
   );
@@ -106,19 +101,13 @@ export function RootProvider({
   }
 
   if (theme?.enabled !== false) {
-    const { enabled: _, hotKey = "d", ...themeProps } = theme;
+    const { hotKey = "d" } = theme;
 
     body = (
-      <ThemeProvider
-        attribute="class"
-        defaultTheme="system"
-        enableSystem
-        disableTransitionOnChange
-        {...themeProps}
-      >
+      <Preferences preferences={[colorScheme]}>
         {hotKey !== false && <ThemeHotKey hotKey={hotKey} />}
         {body}
-      </ThemeProvider>
+      </Preferences>
     );
   }
 
@@ -130,9 +119,8 @@ export function RootProvider({
 }
 
 export {
-  /**
-   * re-exported from `next-themes`
-   */
+  colorScheme,
+  setColorScheme,
   useTheme,
   type UseThemeProps,
-} from "next-themes";
+} from "@/provider/color-scheme";

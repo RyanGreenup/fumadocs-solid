@@ -2,7 +2,6 @@
 
 import type { ReactSortedResult } from "fumadocs-core/search";
 
-import { useTranslations, T } from "@fuma-translate/react";
 import {
   Command,
   CommandInput,
@@ -42,6 +41,7 @@ import type { SharedProps } from "@/contexts/search";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 
 export type SearchItemType =
   | ((ReactSortedResult | SearchResultRecord) & {
@@ -256,8 +256,6 @@ export function SearchDialogHeader(props: ComponentProps<"div">) {
 }
 
 export function SearchDialogInput(props: ComponentProps<typeof CommandInput>) {
-  const t = useTranslations({ note: "search dialog" });
-
   return (
     <CommandInput
       data-fd-search-dialog-input=""
@@ -279,8 +277,6 @@ export function SearchDialogClose({
 }: Omit<ComponentProps<typeof DialogClose>, "children"> & {
   children?: ReactNode;
 }) {
-  const t = useTranslations({ note: "search dialog" });
-
   return (
     <DialogClose
       className={cn(
@@ -332,7 +328,6 @@ export function SearchDialogContent({
 }: Omit<ComponentProps<typeof DialogContent>, "children"> & {
   children?: ReactNode;
 }) {
-  const t = useTranslations({ note: "search dialog" });
   const { search, onSearchChange, isLoading } = useSearch();
 
   return (
@@ -368,7 +363,7 @@ export function SearchDialogList({
       role="status"
       className="py-12 text-center text-sm text-fd-muted-foreground"
     >
-      <T text="No results found" note="search dialog" />
+      {t("No results found")}
     </div>
   ),
   Item = (props) => <SearchDialogListItem {...props} />,
@@ -393,7 +388,6 @@ export function SearchDialogList({
   Table?: (props: TableProps) => ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const t = useTranslations({ note: "search dialog" });
   const { onSelect, data, error } = useSearch();
   const items =
     itemsProp === undefined ? (data?.items ?? defaultItems) : itemsProp;
@@ -436,15 +430,12 @@ export function SearchDialogList({
           <>
             <CircleAlert className="inline size-5 me-2 align-top text-fd-error" />
             {data ? (
-              <T
-                text="Search failed, showing results for {query}"
-                note="search dialog"
-                variables={{
-                  query: <span className="font-medium">{data.query}</span>,
-                }}
-              />
+              <>
+                Search failed, showing results for{" "}
+                <span className="font-medium">{data.query}</span>
+              </>
             ) : (
-              <T text="Search failed" note="search dialog" />
+              t("Search failed")
             )}
           </>
         )}

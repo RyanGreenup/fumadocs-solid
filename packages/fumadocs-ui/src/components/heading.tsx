@@ -1,10 +1,10 @@
 "use client";
 import type { ComponentPropsWithoutRef } from "react";
 
-import { useTranslations } from "@fuma-translate/react";
 import { CopyCheckIcon, LinkIcon } from "lucide-react";
 
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 import { useCopyButton } from "@/utils/use-copy-button";
 
 import { buttonVariants } from "./ui/button";
@@ -19,7 +19,6 @@ export function Heading<T extends Types = "h1">({
   ...props
 }: HeadingProps<T>) {
   const As = as ?? "h1";
-  const t = useTranslations({ note: "heading anchor" });
   const [isChecked, onCopy] = useCopyButton(() => {
     if (!props.id) return;
 

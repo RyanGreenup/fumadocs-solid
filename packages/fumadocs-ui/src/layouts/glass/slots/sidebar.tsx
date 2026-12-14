@@ -1,7 +1,6 @@
 "use client";
 import type * as PageTree from "fumadocs-core/page-tree";
 
-import { useTranslations } from "@fuma-translate/react";
 import {
   createDrawerController,
   Drawer,
@@ -55,6 +54,7 @@ import {
 } from "@/layouts/shared";
 import { cn } from "@/utils/cn";
 import { useHotKey } from "@/utils/hotkey";
+import { t } from "@/utils/t";
 
 import { useGlassLayout } from "..";
 import { LayoutTabsDropdown } from "../layout-tabs";
@@ -146,7 +146,6 @@ export function SidebarDrawer({ contentProps }: SidebarDrawerProps) {
     slots,
   } = useGlassLayout();
   const { root } = useTreeContext();
-  const t = useTranslations();
 
   return (
     <Drawer controller={drawerController} side="end">
@@ -239,7 +238,6 @@ export function Sidebar({ className, children, ...props }: SidebarProps) {
   } = useGlassLayout();
   const { root } = useTreeContext();
   const { collapsible, collapsed, setCollapsed } = useSidebar();
-  const t = useTranslations({ note: "sidebar" });
 
   return (
     <aside

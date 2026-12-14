@@ -1,10 +1,10 @@
 "use client";
 import type { TOCItemType } from "fumadocs-core/toc";
 
-import { useTranslations } from "@fuma-translate/react";
 import { type ComponentProps, useMemo } from "react";
 
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 
 import type { TOCItemInfo, TOCTrackLayout } from "./toc";
 
@@ -42,8 +42,6 @@ export function TOCItems({
 }
 
 export function TOCEmpty() {
-  const t = useTranslations({ note: "table of contents" });
-
   return (
     <div className="rounded-lg border bg-fd-card p-3 text-xs text-fd-muted-foreground">
       {t("No Headings")}

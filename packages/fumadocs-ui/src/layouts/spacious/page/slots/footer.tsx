@@ -1,13 +1,13 @@
 "use client";
 import type * as PageTree from "fumadocs-core/page-tree";
 
-import { useTranslations } from "@fuma-translate/react";
 import { usePathname } from "fumadocs-core/framework";
 import Link from "fumadocs-core/link";
 import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 import { type ComponentProps, useMemo } from "react";
 
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 import { isActive } from "@/utils/urls";
 import { useFooterItems } from "@/utils/use-footer-items";
 
@@ -47,7 +47,6 @@ export function Footer({ items, className, ...props }: FooterProps) {
 }
 
 function FooterItem({ item, next }: { item: Item; next: boolean }) {
-  const t = useTranslations({ note: "pagination" });
   const Icon = next ? ArrowRightIcon : ArrowLeftIcon;
 
   return (

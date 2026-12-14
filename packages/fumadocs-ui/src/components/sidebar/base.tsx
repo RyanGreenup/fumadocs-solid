@@ -1,5 +1,4 @@
 "use client";
-import { useTranslations } from "@fuma-translate/react";
 import {
   Collapsible,
   CollapsiblePanel,
@@ -40,6 +39,7 @@ import scrollIntoView from "scroll-into-view-if-needed";
 
 import { cn } from "@/utils/cn";
 import { useHotKey } from "@/utils/hotkey";
+import { t } from "@/utils/t";
 
 interface SidebarContext {
   open: boolean;
@@ -245,8 +245,6 @@ export function SidebarDrawerContent({
 }: Omit<ComponentProps<typeof DrawerContent>, "children" | "ref"> & {
   children?: ReactNode;
 }) {
-  const t = useTranslations({ note: "sidebar" });
-
   return (
     <DrawerContent id="nd-sidebar-mobile" {...props}>
       <DrawerTitle className="sr-only">
@@ -472,7 +470,6 @@ export function SidebarTrigger({
   ...props
 }: ComponentProps<"button">) {
   const { open, setOpen } = useSidebar();
-  const t = useTranslations({ note: "sidebar" });
 
   return (
     <button
@@ -494,7 +491,6 @@ export function SidebarTrigger({
 
 export function SidebarCollapseTrigger(props: ComponentProps<"button">) {
   const { collapsed, setCollapsed } = useSidebar();
-  const t = useTranslations({ note: "sidebar" });
 
   return (
     <button

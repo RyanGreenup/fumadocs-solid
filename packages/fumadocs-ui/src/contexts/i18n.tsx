@@ -1,7 +1,6 @@
 "use client";
 import type { I18nConfig } from "fumadocs-core/i18n";
 
-import { TranslationProvider } from "@fuma-translate/react";
 import { usePathname, useRouter } from "fumadocs-core/framework";
 import { createContext, type ReactNode, use, useMemo, useRef } from "react";
 
@@ -27,12 +26,9 @@ export interface I18nProviderProps extends Partial<
 > {
   locale?: string;
   onLocaleChange?: (v: string) => void;
-  translations?: Partial<Record<string, string>>;
   locales?: LocaleItem[];
   children?: ReactNode;
 }
-
-const Empty = {};
 
 export function I18nProvider({
   locales = [],
@@ -41,7 +37,6 @@ export function I18nProvider({
   hideLocale = "never",
   onLocaleChange,
   children,
-  translations = Empty,
 }: I18nProviderProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -79,9 +74,7 @@ export function I18nProvider({
         [locale, locales],
       )}
     >
-      <TranslationProvider translations={translations}>
-        {children}
-      </TranslationProvider>
+      {children}
     </LocaleContext>
   );
 }

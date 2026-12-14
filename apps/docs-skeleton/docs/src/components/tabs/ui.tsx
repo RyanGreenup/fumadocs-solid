@@ -1,8 +1,14 @@
 "use client";
 
-import { Tabs as Primitive } from "@base-ui/react/tabs";
+import {
+  Tabs as Root,
+  TabsList as List,
+  TabsPanel,
+  TabsTab,
+} from "@ui-sdk/react/tabs";
 import {
   type ComponentProps,
+  type ReactNode,
   createContext,
   use,
   useEffectEvent,
@@ -18,7 +24,12 @@ import { getHash } from "../../lib/urls";
 type ChangeListener = (v: string) => void;
 const listeners = new Map<string, Set<ChangeListener>>();
 
-export interface TabsProps extends ComponentProps<typeof Primitive.Root> {
+export interface TabsProps extends Omit<
+  ComponentProps<typeof Root>,
+  "onValueChange" | "children"
+> {
+  children?: ReactNode;
+
   /**
    * Identifier for Sharing value of tabs
    */
@@ -58,17 +69,19 @@ function useTabContext() {
   return ctx;
 }
 
-export const TabsList = Primitive.List;
+export const TabsList: typeof List = List;
 
 export function TabsTrigger({
   value,
   ref,
   ...props
-}: ComponentProps<typeof Primitive.Tab>) {
+}: Omit<ComponentProps<typeof TabsTab>, "children"> & {
+  children?: ReactNode;
+}) {
   const { triggers } = useTabContext();
 
   return (
-    <Primitive.Tab
+    <TabsTab
       ref={mergeRefs(ref, (element) => {
         if (element) triggers.add(value);
         else triggers.delete(value);
@@ -157,10 +170,11 @@ export function Tabs({
   }, []);
 
   return (
-    <Primitive.Root
+    <Root
       ref={mergeRefs(ref, tabsRef)}
       value={value}
-      onValueChange={(v: string) => {
+      onValueChange={(v) => {
+        if (v === null) return;
         if (updateAnchor) {
           const id = valueToIdMap.get(v);
 
@@ -195,7 +209,7 @@ export function Tabs({
       >
         {props.children}
       </TabsContext>
-    </Primitive.Root>
+    </Root>
   );
 }
 
@@ -204,13 +218,13 @@ export function TabsContent({
   id,
   ref,
   ...props
-}: ComponentProps<typeof Primitive.Panel>) {
+}: ComponentProps<typeof TabsPanel>) {
   const { valueToIdMap, panels } = useTabContext();
   // `id` is the tab's URL hash, the panel keeps the primitive's id that triggers point `aria-controls` at
   if (id) valueToIdMap.set(value, id);
 
   return (
-    <Primitive.Panel
+    <TabsPanel
       ref={mergeRefs(ref, (element) => {
         if (element) panels.set(value, element);
         else panels.delete(value);
@@ -219,6 +233,6 @@ export function TabsContent({
       {...props}
     >
       {props.children}
-    </Primitive.Panel>
+    </TabsPanel>
   );
 }

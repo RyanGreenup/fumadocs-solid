@@ -1,5 +1,4 @@
 "use client";
-import { useTranslations } from "@fuma-translate/react";
 import { usePathname } from "fumadocs-core/framework";
 import Link from "fumadocs-core/link";
 import { MessageCircleIcon } from "lucide-react";
@@ -8,6 +7,7 @@ import { type FC, type ComponentProps, type ReactNode, useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { useI18n } from "@/contexts/i18n";
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 
 import {
   isLinkItemActive,
@@ -89,8 +89,6 @@ export function AIChatPanel({
 
 /** a floating button toggling the chat, for layouts without one of their own */
 export function AIChatTrigger({ open, onOpenChange }: AIChatOptions) {
-  const t = useTranslations({ note: "AI chat button" });
-
   return (
     <button
       type="button"
@@ -215,8 +213,6 @@ export function baseSlots({ useProps }: { useProps: () => BaseSlotsProps }) {
 }
 
 export function SkipToContent() {
-  const t = useTranslations({ note: "skip link" });
-
   return (
     <a
       href="#nd-page"
