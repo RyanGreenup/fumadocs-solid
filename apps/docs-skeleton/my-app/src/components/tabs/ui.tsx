@@ -1,14 +1,7 @@
-"use client";
+'use client';
 
 import {
-  Tabs as Root,
-  TabsList as List,
-  TabsPanel,
-  TabsTab,
-} from "@ui-sdk/react/tabs";
-import {
   type ComponentProps,
-  type ReactNode,
   createContext,
   use,
   useEffectEvent,
@@ -16,20 +9,15 @@ import {
   useMemo,
   useRef,
   useState,
-} from "react";
-
-import { mergeRefs } from "../../lib/merge-refs";
-import { getHash } from "../../lib/urls";
+} from 'react';
+import * as Primitive from '@radix-ui/react-tabs';
+import { mergeRefs } from '../../lib/merge-refs';
+import { getHash } from '../../lib/urls';
 
 type ChangeListener = (v: string) => void;
 const listeners = new Map<string, Set<ChangeListener>>();
 
-export interface TabsProps extends Omit<
-  ComponentProps<typeof Root>,
-  "onValueChange" | "children"
-> {
-  children?: ReactNode;
-
+export interface TabsProps extends ComponentProps<typeof Primitive.Tabs> {
   /**
    * Identifier for Sharing value of tabs
    */
@@ -44,8 +32,6 @@ export interface TabsProps extends Omit<
    * If true, updates the URL hash based on the tab's id
    */
   updateAnchor?: boolean;
-
-  onValueChange?: (value: string) => void;
 }
 
 const TabsContext = createContext<{
@@ -53,7 +39,7 @@ const TabsContext = createContext<{
   /**
    * Mounted tab panels, mapped by their value.
    *
-   * Only populated for panels that stay in the DOM (e.g. `keepMounted`), which is
+   * Only populated for panels that stay in the DOM (e.g. `forceMount`), which is
    * what allows us to open the tab containing a hash target.
    */
   panels: Map<string, HTMLElement>;
@@ -65,23 +51,21 @@ const TabsContext = createContext<{
 
 function useTabContext() {
   const ctx = use(TabsContext);
-  if (!ctx) throw new Error("You must wrap your component in <Tabs>");
+  if (!ctx) throw new Error('You must wrap your component in <Tabs>');
   return ctx;
 }
 
-export const TabsList: typeof List = List;
+export const TabsList = Primitive.TabsList;
 
 export function TabsTrigger({
   value,
   ref,
   ...props
-}: Omit<ComponentProps<typeof TabsTab>, "children"> & {
-  children?: ReactNode;
-}) {
+}: ComponentProps<typeof Primitive.TabsTrigger>) {
   const { triggers } = useTabContext();
 
   return (
-    <TabsTab
+    <Primitive.TabsTrigger
       ref={mergeRefs(ref, (element) => {
         if (element) triggers.add(value);
         else triggers.delete(value);
@@ -130,7 +114,7 @@ export function Tabs({
       }
     }
 
-    // hash points to an element inside a mounted (e.g. `keepMounted`) panel,
+    // hash points to an element inside a mounted (e.g. `forceMount`) panel,
     // open the tab it belongs to, then scroll to it once the panel is visible.
     const target = document.getElementById(hash);
     if (!target) return;
@@ -165,21 +149,20 @@ export function Tabs({
 
   useLayoutEffect(() => {
     openFromHash();
-    window.addEventListener("hashchange", openFromHash);
-    return () => window.removeEventListener("hashchange", openFromHash);
+    window.addEventListener('hashchange', openFromHash);
+    return () => window.removeEventListener('hashchange', openFromHash);
   }, []);
 
   return (
-    <Root
+    <Primitive.Tabs
       ref={mergeRefs(ref, tabsRef)}
       value={value}
-      onValueChange={(v) => {
-        if (v === null) return;
+      onValueChange={(v: string) => {
         if (updateAnchor) {
           const id = valueToIdMap.get(v);
 
           if (id) {
-            window.history.replaceState(null, "", `#${id}`);
+            window.history.replaceState(null, '', `#${id}`);
           }
         }
 
@@ -209,7 +192,7 @@ export function Tabs({
       >
         {props.children}
       </TabsContext>
-    </Root>
+    </Primitive.Tabs>
   );
 }
 
@@ -218,13 +201,13 @@ export function TabsContent({
   id,
   ref,
   ...props
-}: ComponentProps<typeof TabsPanel>) {
+}: ComponentProps<typeof Primitive.TabsContent>) {
   const { valueToIdMap, panels } = useTabContext();
   // `id` is the tab's URL hash, the panel keeps the primitive's id that triggers point `aria-controls` at
   if (id) valueToIdMap.set(value, id);
 
   return (
-    <TabsPanel
+    <Primitive.TabsContent
       ref={mergeRefs(ref, (element) => {
         if (element) panels.set(value, element);
         else panels.delete(value);
@@ -233,6 +216,6 @@ export function TabsContent({
       {...props}
     >
       {props.children}
-    </TabsPanel>
+    </Primitive.TabsContent>
   );
 }
