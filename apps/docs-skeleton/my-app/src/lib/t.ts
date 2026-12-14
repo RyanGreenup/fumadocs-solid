@@ -1,13 +1,15 @@
 export interface TextOptions {
-  /** context for whoever reads the source, never shown */
+  /** Source context that is never shown. */
   note?: string;
-  /** values for the `{name}` placeholders in the text */
+  /** Values for `{name}` placeholders. */
   variables?: Record<string, string>;
 }
 
 /**
- * Returns `text` with its `{name}` placeholders filled in. The UI is English
- * only, so this replaces a translation lookup.
+ * Replace `{name}` placeholders in `text`.
+ *
+ * The UI is English only, so this replaces a translation lookup.
+ * Placeholders without a matching variable remain unchanged.
  */
 export function t(text: string, options?: TextOptions): string {
   const variables = options?.variables;
