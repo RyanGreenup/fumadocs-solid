@@ -246,6 +246,8 @@ describe("datatable", () => {
         '[data-slot="datatable-filter-content"] input[aria-label="Maximum"]',
       ).value,
     ).toBe(String(ROW_COUNT - 1));
+    // Showing the bounds does not filter the column
+    expect(one("th:nth-child(1)").dataset["filtered"]).toBeUndefined();
 
     minimum.focus();
     fireEvent.input(minimum, { target: { value: "300" } });
