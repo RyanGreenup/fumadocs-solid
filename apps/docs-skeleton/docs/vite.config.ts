@@ -1,14 +1,15 @@
+import type { Program } from "estree-jsx";
+import type { Root } from "mdast";
+import type { VFile } from "vfile";
+
 import solid from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/solid-start/plugin/vite";
-import type { Program } from "estree-jsx";
 import { visit as visitJs } from "estree-util-visit";
 import { remarkLLMs } from "fumadocs-core/mdx-plugins/remark-llms";
-import type { Root } from "mdast";
-import { visit } from "unist-util-visit";
-import type { VFile } from "vfile";
 import { fumadocsMdx } from "fumadocs-mdx/vite";
 import { nitro } from "nitro/vite";
+import { visit } from "unist-util-visit";
 import { defineConfig, type Plugin } from "vite";
 
 /**
@@ -66,6 +67,10 @@ export default defineConfig({
           elementAttributeNameCase: "html",
           stylePropertyNameCase: "css",
           rehypeCodeOptions: { tokens: "jsx" },
+          // keep components as tags in search records, as fumadocs' macro output does
+          remarkStructureOptions: {
+            filterElement: (node) => /^[A-Z]/.test(node.name ?? ""),
+          },
           recmaPlugins: [solidMdxTags],
           remarkPlugins: [
             remarkLLMs,
