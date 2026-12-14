@@ -1,6 +1,6 @@
 "use client";
-import { Drawer } from "@base-ui/react/drawer";
 import { useTranslations } from "@fuma-translate/react";
+import { DrawerTrigger } from "@ui-sdk/react/drawer";
 import {
   ChevronsUpDown,
   LanguagesIcon,
@@ -105,8 +105,8 @@ export function Header({ className, ...props }: HeaderProps) {
           className={cn(baseVariants, "shrink-0 px-1.5 max-md:hidden")}
         />
       )}
-      <Drawer.Trigger
-        handle={slots.sidebar.drawerHandle}
+      <DrawerTrigger
+        controller={slots.sidebar.drawerController}
         render={(props, { open }) => (
           <button
             {...props}

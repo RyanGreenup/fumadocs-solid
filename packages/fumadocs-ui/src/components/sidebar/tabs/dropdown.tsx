@@ -1,15 +1,12 @@
 "use client";
+import { useTranslations } from "@fuma-translate/react";
+import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { usePathname } from "fumadocs-core/framework";
 import Link from "fumadocs-core/link";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
 
 import { useSidebar } from "@/components/sidebar/base";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { useTabsGroups, useTreePath } from "@/contexts/tree";
 import { isLayoutTabActive, type LayoutTab } from "@/layouts/shared";
 import { cn } from "@/utils/cn";
@@ -49,6 +46,7 @@ function Dropdown({
   options: LayoutTab[];
 } & ComponentProps<"button">) {
   const [open, setOpen] = useState(false);
+  const t = useTranslations({ note: "sidebar" });
   const { closeOnRedirect } = useSidebar();
   const pathname = usePathname();
   const path = useTreePath();
@@ -84,7 +82,7 @@ function Dropdown({
         <PopoverTrigger
           {...props}
           className={cn(
-            "flex items-center gap-2 rounded-lg p-2 border bg-fd-secondary/50 text-start text-fd-secondary-foreground transition-colors hover:bg-fd-accent data-[popup-open]:bg-fd-accent data-[popup-open]:text-fd-accent-foreground",
+            "flex items-center gap-2 rounded-lg p-2 border bg-fd-secondary/50 text-start text-fd-secondary-foreground transition-colors hover:bg-fd-accent data-open:bg-fd-accent data-open:text-fd-accent-foreground",
             props.className,
           )}
         >
@@ -92,7 +90,11 @@ function Dropdown({
           <ChevronsUpDown className="shrink-0 ms-auto size-4 text-fd-muted-foreground" />
         </PopoverTrigger>
       )}
-      <PopoverContent className="flex flex-col gap-1 w-(--anchor-width) p-1 fd-scroll-container">
+      <PopoverContent
+        aria-label={t("Tabs", { note: "aria-label" })}
+        sideOffset={4}
+        className="z-50 origin-(--transform-origin) overflow-y-auto max-h-(--available-height) min-w-[240px] max-w-[98vw] rounded-xl border bg-fd-popover/60 backdrop-blur-lg text-sm text-fd-popover-foreground shadow-lg focus-visible:outline-hidden data-closed:animate-fd-popover-out data-open:animate-fd-popover-in flex flex-col gap-1 w-(--anchor-width) p-1 fd-scroll-container"
+      >
         {options.map((item) => {
           const isActive = selected && item.url === selected.url;
           if (!isActive && item.unlisted) return;

@@ -1,11 +1,19 @@
 "use client";
+import type { TOCItemType } from "fumadocs-core/toc";
+
 import { useTranslations } from "@fuma-translate/react";
-import * as Primitive from "fumadocs-core/toc";
-import { type ComponentProps, useCallback, useMemo } from "react";
+import { type ComponentProps, useMemo } from "react";
 
 import { cn } from "@/utils/cn";
 
-import { useTOCItems } from ".";
+import type { TOCItemInfo, TOCTrackLayout } from "./toc";
+
+import {
+  TOCItem as BaseItem,
+  type TOCItemProps,
+  TOCTrack,
+  useTOCItems,
+} from ".";
 
 export type TOCItemsProps = ComponentProps<"div">;
 
@@ -14,7 +22,9 @@ export function TOCItems({ className, children, ...props }: TOCItemsProps) {
 
   return (
     <div className={cn("relative flex flex-col", className)} {...props}>
-      {items.length > 0 && <ThumbTrack items={items} />}
+      {items.length > 0 && (
+        <ThumbTrack key={items.map((item) => item.url).join()} items={items} />
+      )}
       {children}
     </div>
   );
@@ -36,99 +46,97 @@ interface ItemPosition {
   bottom: number;
 }
 
-function ThumbTrack({ items }: { items: Primitive.TOCItemType[] }) {
-  const toc = Primitive.useTOC();
-  const ref = useCallback(
-    (track: HTMLDivElement) => {
-      const container = track.parentElement!;
-      const svg = track.querySelector("svg")!;
-      const path = svg.querySelector("path")!;
-      const steps = svg.getElementsByTagName("g");
-      const positions = new Map<string, ItemPosition>();
+function createLayout(items: TOCItemType[]): TOCTrackLayout {
+  return (track, spy) => {
+    const container = track.parentElement!;
+    const svg = track.querySelector("svg")!;
+    const path = svg.querySelector("path")!;
+    const steps = svg.getElementsByTagName("g");
+    const positions = new Map<string, ItemPosition>();
 
-      const update = (infos: Primitive.TOCItemInfo[]) => {
-        let top = -1;
-        let bottom = -1;
-        for (const info of infos) {
-          const position = info.active
-            ? positions.get(info.original.url)
-            : undefined;
-          if (!position) continue;
-          if (top === -1) top = position.top;
-          bottom = position.bottom;
-        }
-        svg.style.clipPath =
-          top === -1
-            ? ""
-            : `polygon(0 ${top}px, 100% ${top}px, 100% ${bottom}px, 0 ${bottom}px)`;
-      };
+    const update = (infos: TOCItemInfo[]) => {
+      let top = -1;
+      let bottom = -1;
+      for (const info of infos) {
+        const position = info.active
+          ? positions.get(info.original.url)
+          : undefined;
+        if (!position) continue;
+        if (top === -1) top = position.top;
+        bottom = position.bottom;
+      }
+      svg.style.clipPath =
+        top === -1
+          ? ""
+          : `polygon(0 ${top}px, 100% ${top}px, 100% ${bottom}px, 0 ${bottom}px)`;
+    };
 
-      // called after layout and before paint, so the track never lags behind the items
-      const observer = new ResizeObserver(() => {
-        if (container.clientHeight === 0) return;
-        const anchors = new Map<string | null, HTMLElement>();
-        for (const anchor of container.getElementsByTagName("a"))
-          anchors.set(anchor.getAttribute("href"), anchor);
+    // called after layout and before paint, so the track never lags behind the items
+    const observer = new ResizeObserver(() => {
+      if (container.clientHeight === 0) return;
+      const anchors = new Map<string | null, HTMLElement>();
+      for (const anchor of container.getElementsByTagName("a"))
+        anchors.set(anchor.getAttribute("href"), anchor);
 
-        let d = "";
-        let width = 0;
-        let height = 0;
-        let last: ItemPosition | undefined;
-        positions.clear();
+      let d = "";
+      let width = 0;
+      let height = 0;
+      let last: ItemPosition | undefined;
+      positions.clear();
 
-        for (const item of items) {
-          const anchor = anchors.get(item.url);
-          if (!anchor) continue;
+      for (const item of items) {
+        const anchor = anchors.get(item.url);
+        if (!anchor) continue;
 
-          const styles = getComputedStyle(anchor);
-          const x = getLineOffset(item.depth) + 0.5;
-          const top = anchor.offsetTop + parseFloat(styles.paddingTop);
-          const bottom =
-            anchor.offsetTop +
-            anchor.clientHeight -
-            parseFloat(styles.paddingBottom);
+        const styles = getComputedStyle(anchor);
+        const x = getLineOffset(item.depth) + 0.5;
+        const top = anchor.offsetTop + parseFloat(styles.paddingTop);
+        const bottom =
+          anchor.offsetTop +
+          anchor.clientHeight -
+          parseFloat(styles.paddingBottom);
 
-          d += last
-            ? ` L ${last.x} ${last.bottom} ${x} ${top}`
-            : `M${x} ${top}`;
-          d += ` L${x} ${bottom}`;
-          last = { x, top, bottom };
-          positions.set(item.url, last);
-          width = Math.max(width, x + 8);
-          height = Math.max(height, bottom);
-        }
+        d += last ? ` L ${last.x} ${last.bottom} ${x} ${top}` : `M${x} ${top}`;
+        d += ` L${x} ${bottom}`;
+        last = { x, top, bottom };
+        positions.set(item.url, last);
+        width = Math.max(width, x + 8);
+        height = Math.max(height, bottom);
+      }
 
-        // write after all reads, a write between them forces another layout
-        let step = 0;
-        for (const item of items) {
-          if (item._step === undefined) continue;
-          const position = positions.get(item.url);
-          const g = steps[step++];
-          if (position && g)
-            g.setAttribute(
-              "transform",
-              `translate(${position.x}, ${(position.top + position.bottom) / 2})`,
-            );
-        }
-        path.setAttribute("d", d);
-        track.style.width = `${width}px`;
-        track.style.height = `${height}px`;
-        update(toc.get());
-      });
+      // write after all reads, a write between them forces another layout
+      let step = 0;
+      for (const item of items) {
+        if (item._step === undefined) continue;
+        const position = positions.get(item.url);
+        const g = steps[step++];
+        if (position && g)
+          g.setAttribute(
+            "transform",
+            `translate(${position.x}, ${(position.top + position.bottom) / 2})`,
+          );
+      }
+      path.setAttribute("d", d);
+      track.style.width = `${width}px`;
+      track.style.height = `${height}px`;
+      update(spy.infos());
+    });
 
-      observer.observe(container);
-      toc.listen(update);
-      return () => {
-        observer.disconnect();
-        toc.unlisten(update);
-      };
-    },
-    [items, toc],
-  );
+    observer.observe(container);
+    const unsubscribe = spy.subscribe(() => update(spy.infos()));
+    return () => {
+      observer.disconnect();
+      unsubscribe();
+    };
+  };
+}
+
+function ThumbTrack({ items }: { items: TOCItemType[] }) {
+  const layout = useMemo(() => createLayout(items), [items]);
 
   return (
-    <div
-      ref={ref}
+    <TOCTrack
+      layout={layout}
       className="absolute top-0 inset-s-0 origin-center rtl:-scale-x-100"
     >
       <svg
@@ -153,7 +161,7 @@ function ThumbTrack({ items }: { items: Primitive.TOCItemType[] }) {
             ),
         )}
       </svg>
-    </div>
+    </TOCTrack>
   );
 }
 
@@ -174,7 +182,7 @@ function getLineOffset(depth: number): number {
 export function TOCItem({
   item,
   ...props
-}: Primitive.TOCItemProps & { item: Primitive.TOCItemType }) {
+}: Omit<TOCItemProps, "href"> & { item: TOCItemType }) {
   const items = useTOCItems();
   const { isFirst, isLast, svg } = useMemo(() => {
     const index = items.indexOf(item);
@@ -238,7 +246,7 @@ export function TOCItem({
   }, [items, item]);
 
   return (
-    <Primitive.TOCItem
+    <BaseItem
       href={item.url}
       {...props}
       className={cn(
@@ -254,6 +262,6 @@ export function TOCItem({
     >
       {svg}
       {item.title}
-    </Primitive.TOCItem>
+    </BaseItem>
   );
 }

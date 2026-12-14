@@ -1,7 +1,6 @@
 "use client";
-import { Popover } from "@base-ui/react/popover";
 import { useTranslations } from "@fuma-translate/react";
-import { type TOCItemInfo, useTOCSelector } from "fumadocs-core/toc";
+import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { ChevronDownIcon, TextIcon } from "lucide-react";
 import {
   type ComponentProps,
@@ -13,6 +12,7 @@ import {
 } from "react";
 
 import * as Base from "@/components/toc";
+import { type TOCItemInfo, useTOCSelector } from "@/components/toc";
 import * as TocBlock from "@/components/toc/block";
 import * as TocClerk from "@/components/toc/clerk";
 import * as TocDefault from "@/components/toc/default";
@@ -197,8 +197,8 @@ export function TOCDropdown({
   const [open, setOpen] = useState(false);
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
         {...trigger}
         className={cn(
           "flex items-center gap-2 min-w-0 h-8 px-1.5 -mx-1.5 rounded-lg text-start text-sm transition-colors",
@@ -219,32 +219,21 @@ export function TOCDropdown({
             open && "rotate-180",
           )}
         />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner
-          align="start"
-          sideOffset={8}
-          positionMethod="fixed"
-          className="z-50"
-        >
-          <Popover.Popup
-            {...content}
-            className={cn(
-              "flex flex-col w-88 max-w-(--available-width) max-h-[min(28rem,var(--available-height))] p-3 rounded-2xl border bg-fd-popover text-fd-popover-foreground shadow-xl outline-hidden origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-95 motion-reduce:transition-none",
-              content?.className,
-            )}
-          >
-            {header}
-            <TOCList
-              {...props}
-              className="py-1"
-              onSelect={() => setOpen(false)}
-            />
-            {footer}
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        sideOffset={8}
+        {...content}
+        className={cn(
+          "z-50 flex flex-col w-88 max-w-(--available-width) max-h-[min(28rem,var(--available-height))] p-3 rounded-2xl border bg-fd-popover text-fd-popover-foreground shadow-xl outline-hidden origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-95 motion-reduce:transition-none",
+          content?.className,
+        )}
+      >
+        {header}
+        <TOCList {...props} className="py-1" onSelect={() => setOpen(false)} />
+        {footer}
+      </PopoverContent>
+    </Popover>
   );
 }
 

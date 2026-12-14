@@ -1,9 +1,22 @@
 "use client";
 import type * as PageTree from "fumadocs-core/page-tree";
 
-import { Drawer } from "@base-ui/react/drawer";
-import { ScrollArea } from "@base-ui/react/scroll-area";
 import { useTranslations } from "@fuma-translate/react";
+import {
+  createDrawerController,
+  Drawer,
+  DrawerBackdrop,
+  DrawerClose,
+  DrawerContent,
+  DrawerTitle,
+} from "@ui-sdk/react/drawer";
+import {
+  ScrollArea,
+  ScrollAreaContent,
+  ScrollAreaScrollbar,
+  ScrollAreaThumb,
+  ScrollAreaViewport,
+} from "@ui-sdk/react/scroll-area";
 import { cva } from "class-variance-authority";
 import { usePathname } from "fumadocs-core/framework";
 import Link from "fumadocs-core/link";
@@ -46,7 +59,7 @@ import { useHotKey } from "@/utils/hotkey";
 import { useGlassLayout } from "..";
 import { LayoutTabsDropdown } from "../layout-tabs";
 
-export const drawerHandle = Drawer.createHandle();
+export const drawerController = createDrawerController<unknown, unknown>();
 
 const itemTriggerVariants = cva(
   "inline-flex items-center gap-2 rounded-lg px-2.5 py-2 md:py-1.5 [&_svg]:size-4 outline-hidden focus-visible:ring-2 focus-visible:ring-fd-ring",
@@ -136,97 +149,83 @@ export function SidebarDrawer({ contentProps }: SidebarDrawerProps) {
   const t = useTranslations();
 
   return (
-    <Drawer.Root handle={drawerHandle} swipeDirection="right">
-      <Drawer.Portal className="z-40">
-        <Drawer.Backdrop className="[--bleed:3rem] fixed inset-0 min-h-dvh bg-fd-overlay backdrop-blur-sm opacity-[calc(1-var(--drawer-swipe-progress))] transition-opacity duration-450 ease-[cubic-bezier(0.32,0.72,0,1)] data-swiping:duration-0 data-ending-style:opacity-0 data-starting-style:opacity-0 data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)] supports-[-webkit-touch-callout:none]:absolute" />
-        <Drawer.Viewport className="[--viewport-padding:0px] supports-[-webkit-touch-callout:none]:[--viewport-padding:0.625rem] fixed inset-0 flex items-stretch justify-end p-(--viewport-padding)">
-          <Drawer.Popup
-            id="nd-mobile-sidebar"
-            className={cn(
-              "relative [--bleed:3rem] supports-[-webkit-touch-callout:none]:[--bleed:0px] w-[360px] h-full max-w-[calc(100vw-3rem+var(--bleed))] pr-(--bleed) -mr-(--bleed) border-l bg-fd-background text-fd-foreground text-[0.9375rem] outline-hidden shadow-md touch-auto [transform:translateX(var(--drawer-swipe-movement-x))] transition-transform duration-450 ease-[cubic-bezier(0.32,0.72,0,1)] data-swiping:select-none data-ending-style:[transform:translateX(calc(100%-var(--bleed)+var(--viewport-padding)+2px))] data-starting-style:[transform:translateX(calc(100%-var(--bleed)+var(--viewport-padding)+2px))] supports-[-webkit-touch-callout:none]:border supports-[-webkit-touch-callout:none]:rounded-xl",
-
-              // this could be a bug or deliberate, but scrolling in drawer content will somehow get interrupted on IOS, the reason is unknown but this is the simplest workaround
-              // scrollbar-width should be zero because the scrollbar is in fact behind the viewport: | content | bleed | scroll bar |, it will push the content to left if not
-              "[scrollbar-width:none] overflow-y-auto",
-            )}
-          >
-            <Drawer.Content
-              {...contentProps}
-              className={cn(
-                "flex flex-col min-h-full px-3",
-                contentProps?.className,
-              )}
-            >
-              <div className="sticky flex flex-col gap-2 top-0 pt-4 pb-2 bg-fd-background shadow-lg shadow-fd-background">
-                <div className="flex items-center gap-1.5 ps-2.5">
-                  <Drawer.Title
-                    render={
-                      <slots.navTitle className="flex items-center font-semibold gap-2 flex-1" />
-                    }
-                  />
-                  {aiChat && (
-                    <button
-                      className={cn(
-                        buttonVariants({ variant: "secondary", size: "sm" }),
-                        "rounded-full h-8 gap-1.5",
-                      )}
-                      onClick={() => {
-                        aiChat.onOpenChange(!aiChat.open);
-                        drawerHandle.close();
-                      }}
-                    >
-                      <MessageCircleIcon className="size-4 text-fd-muted-foreground" />
-                      {t("Ask AI", { note: "AI chat button" })}
-                    </button>
+    <Drawer controller={drawerController} side="end">
+      <DrawerBackdrop className="fixed inset-0 bg-fd-overlay backdrop-blur-sm" />
+      <DrawerContent
+        id="nd-mobile-sidebar"
+        className="flex flex-col w-[360px] h-full max-w-[calc(100vw-3rem)] border-l bg-fd-background text-fd-foreground text-[0.9375rem] outline-hidden shadow-md"
+      >
+        <div
+          {...contentProps}
+          className={cn(
+            "flex flex-col min-h-0 flex-1 overflow-y-auto overscroll-contain px-3",
+            contentProps?.className,
+          )}
+        >
+          <div className="sticky flex flex-col gap-2 top-0 pt-4 pb-2 bg-fd-background shadow-lg shadow-fd-background">
+            <div className="flex items-center gap-1.5 ps-2.5">
+              <DrawerTitle
+                render={
+                  <slots.navTitle className="flex items-center font-semibold gap-2 flex-1" />
+                }
+              />
+              {aiChat && (
+                <button
+                  className={cn(
+                    buttonVariants({ variant: "secondary", size: "sm" }),
+                    "rounded-full h-8 gap-1.5",
                   )}
-                  <Drawer.Close
-                    aria-label={t("Close Sidebar", { note: "aria-label" })}
-                    className={cn(
-                      buttonVariants({ variant: "secondary", size: "icon-sm" }),
-                      "rounded-full",
-                    )}
-                  >
-                    <XIcon />
-                  </Drawer.Close>
-                </div>
-                {slots.languageSelect && (
-                  <slots.languageSelect.root
-                    variant="secondary"
-                    className="px-2.5 gap-2 rounded-lg"
-                  >
-                    <LanguagesIcon className="size-4 text-fd-muted-foreground shrink-0" />
-                    <slots.languageSelect.text />
-                    <ChevronsUpDown className="ms-auto size-3.5 text-fd-muted-foreground shrink-0" />
-                  </slots.languageSelect.root>
+                  onClick={() => {
+                    aiChat.onOpenChange(!aiChat.open);
+                    drawerController.close();
+                  }}
+                >
+                  <MessageCircleIcon className="size-4 text-fd-muted-foreground" />
+                  {t("Ask AI", { note: "AI chat button" })}
+                </button>
+              )}
+              <DrawerClose
+                aria-label={t("Close Sidebar", { note: "aria-label" })}
+                className={cn(
+                  buttonVariants({ variant: "secondary", size: "icon-sm" }),
+                  "rounded-full",
                 )}
-              </div>
-              <div className="flex flex-col py-2 flex-1">
-                {menuItems.map(
-                  (item, i) =>
-                    item.type !== "icon" && (
-                      <SidebarLinkItem key={i} item={item} />
-                    ),
-                )}
-                {root.children.map((item, i) =>
-                  cloneElement(renderNode(item), { key: i }),
-                )}
-              </div>
-              <div className="flex items-center sticky bottom-0 bg-fd-background px-1 pt-2 pb-4 border-t mt-2 empty:hidden">
-                {menuItems.map(
-                  (item, i) =>
-                    item.type === "icon" && (
-                      <SidebarIconLinkItem key={i} item={item} />
-                    ),
-                )}
-                {slots.themeSwitch && (
-                  <slots.themeSwitch className="p-0 ms-auto" />
-                )}
-              </div>
-            </Drawer.Content>
-          </Drawer.Popup>
-        </Drawer.Viewport>
-      </Drawer.Portal>
-    </Drawer.Root>
+              >
+                <XIcon />
+              </DrawerClose>
+            </div>
+            {slots.languageSelect && (
+              <slots.languageSelect.root
+                variant="secondary"
+                className="px-2.5 gap-2 rounded-lg"
+              >
+                <LanguagesIcon className="size-4 text-fd-muted-foreground shrink-0" />
+                <slots.languageSelect.text />
+                <ChevronsUpDown className="ms-auto size-3.5 text-fd-muted-foreground shrink-0" />
+              </slots.languageSelect.root>
+            )}
+          </div>
+          <div className="flex flex-col py-2 flex-1">
+            {menuItems.map(
+              (item, i) =>
+                item.type !== "icon" && <SidebarLinkItem key={i} item={item} />,
+            )}
+            {root.children.map((item, i) =>
+              cloneElement(renderNode(item), { key: i }),
+            )}
+          </div>
+          <div className="flex items-center sticky bottom-0 bg-fd-background px-1 pt-2 pb-4 border-t mt-2 empty:hidden">
+            {menuItems.map(
+              (item, i) =>
+                item.type === "icon" && (
+                  <SidebarIconLinkItem key={i} item={item} />
+                ),
+            )}
+            {slots.themeSwitch && <slots.themeSwitch className="p-0 ms-auto" />}
+          </div>
+        </div>
+      </DrawerContent>
+    </Drawer>
   );
 }
 
@@ -285,9 +284,9 @@ export function Sidebar({ className, children, ...props }: SidebarProps) {
           className="min-w-0 bg-fd-secondary text-fd-secondary-foreground rounded-xl px-2.5 py-2 [&_svg]:size-4 border rounded-xl shadow-sm mx-2 mt-2.5 empty:hidden"
         />
       )}
-      <ScrollArea.Root className="min-h-0 flex-1">
-        <ScrollArea.Viewport className="size-full rounded-[inherit] p-2 [mask-image:linear-gradient(to_bottom,transparent,white_16px,white_calc(100%-16px),transparent))]">
-          <ScrollArea.Content className="flex flex-col">
+      <ScrollArea type="hover" className="min-h-0 flex-1">
+        <ScrollAreaViewport className="size-full rounded-[inherit] p-2 [mask-image:linear-gradient(to_bottom,transparent,white_16px,white_calc(100%-16px),transparent)]">
+          <ScrollAreaContent className="flex flex-col">
             {menuItems.map(
               (item, i) =>
                 item.type !== "icon" && <SidebarLinkItem key={i} item={item} />,
@@ -295,20 +294,15 @@ export function Sidebar({ className, children, ...props }: SidebarProps) {
             {root.children.map((item, i) =>
               cloneElement(renderNode(item), { key: i }),
             )}
-          </ScrollArea.Content>
-        </ScrollArea.Viewport>
-        <ScrollArea.Corner />
-        <ScrollArea.Scrollbar
-          className={(s) =>
-            cn(
-              "flex h-full w-1.5 select-none transition-opacity",
-              !s.hovering && "opacity-0",
-            )
-          }
+          </ScrollAreaContent>
+        </ScrollAreaViewport>
+        <ScrollAreaScrollbar
+          orientation="vertical"
+          className="flex h-full w-1.5 select-none transition-opacity opacity-0 data-visible:opacity-100"
         >
-          <ScrollArea.Thumb className="relative flex-1 rounded-full bg-fd-border" />
-        </ScrollArea.Scrollbar>
-      </ScrollArea.Root>
+          <ScrollAreaThumb className="relative flex-1 rounded-full bg-fd-border" />
+        </ScrollAreaScrollbar>
+      </ScrollArea>
       {children}
     </aside>
   );
@@ -332,7 +326,7 @@ function SidebarIconLinkItem({
         className,
       )}
       onClick={() => {
-        drawerHandle.close();
+        drawerController.close();
       }}
     >
       {item.icon}
@@ -386,7 +380,7 @@ function SidebarLinkItem({
                     : "hover:underline hover:decoration-fd-muted-foreground hover:underline-offset-4 hover:decoration-dashed hover:text-fd-accent-foreground",
                 )}
                 onClick={() => {
-                  drawerHandle.close();
+                  drawerController.close();
                 }}
               >
                 {item.icon}
@@ -427,7 +421,7 @@ function SidebarLinkItem({
             }),
           )}
           onClick={() => {
-            drawerHandle.close();
+            drawerController.close();
           }}
         >
           {item.icon}
@@ -461,7 +455,7 @@ function SidebarItem({ item }: { item: PageTree.Item }) {
       aria-current={active ? "page" : undefined}
       className={itemTriggerVariants({ active })}
       onClick={() => {
-        drawerHandle.close();
+        drawerController.close();
       }}
     >
       {item.icon}
@@ -493,7 +487,7 @@ function SidebarFolder({ folder }: { folder: PageTree.Folder }) {
                 : "hover:underline hover:decoration-fd-muted-foreground hover:underline-offset-4 hover:decoration-dashed hover:text-fd-accent-foreground",
             )}
             onClick={() => {
-              drawerHandle.close();
+              drawerController.close();
             }}
           >
             {folder.icon}
@@ -537,7 +531,7 @@ function SidebarFolder({ folder }: { folder: PageTree.Folder }) {
                 : "hover:underline hover:decoration-fd-muted-foreground hover:underline-offset-4 hover:decoration-dashed hover:text-fd-accent-foreground",
             )}
             onClick={() => {
-              drawerHandle.close();
+              drawerController.close();
             }}
           >
             {folder.icon}

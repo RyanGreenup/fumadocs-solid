@@ -1,21 +1,25 @@
 "use client";
 import type { ComponentProps } from "react";
 
-import { Collapsible as Primitive } from "@base-ui/react/collapsible";
+import {
+  Collapsible as Root,
+  CollapsiblePanel,
+  CollapsibleTrigger as Trigger,
+} from "@ui-sdk/react/collapsible";
 
 import { cn } from "@/utils/cn";
 
-export const Collapsible = Primitive.Root;
+export const Collapsible: typeof Root = Root;
 
-export const CollapsibleTrigger = Primitive.Trigger;
+export const CollapsibleTrigger: typeof Trigger = Trigger;
 
 export function CollapsibleContent({
   children,
   className,
   ...props
-}: ComponentProps<typeof Primitive.Panel>) {
+}: ComponentProps<typeof CollapsiblePanel>) {
   return (
-    <Primitive.Panel
+    <CollapsiblePanel
       {...props}
       className={(s) =>
         cn(
@@ -25,10 +29,10 @@ export function CollapsibleContent({
       }
     >
       {children}
-    </Primitive.Panel>
+    </CollapsiblePanel>
   );
 }
 
-export type CollapsibleProps = Primitive.Root.Props;
-export type CollapsibleContentProps = Primitive.Panel.Props;
-export type CollapsibleTriggerProps = Primitive.Trigger.Props;
+export type CollapsibleProps = ComponentProps<typeof Root>;
+export type CollapsibleContentProps = ComponentProps<typeof CollapsiblePanel>;
+export type CollapsibleTriggerProps = ComponentProps<typeof Trigger>;

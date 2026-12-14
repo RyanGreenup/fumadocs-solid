@@ -1,71 +1,71 @@
 "use client";
-import * as Primitive from "fumadocs-core/toc";
-import { type ComponentProps, useCallback } from "react";
+import type { TOCItemType } from "fumadocs-core/toc";
+import type { ComponentProps } from "react";
 
 import { cn } from "@/utils/cn";
+
+import type { TOCItemInfo, TOCTrackLayout } from "./toc";
+
+import { TOCItem as BaseItem, type TOCItemProps, TOCTrack } from ".";
 
 export { TOCEmpty } from "./default";
 
 export type TOCItemsProps = ComponentProps<"div">;
 
+const layoutBlock: TOCTrackLayout = (block, spy) => {
+  const container = block.parentElement!;
+  // measured on resize only, so active changes never read layout
+  const positions = new Map<string, [top: number, bottom: number]>();
+  let height = 0;
+
+  const update = (items: TOCItemInfo[]) => {
+    let top = -1;
+    let bottom = -1;
+    for (const item of items) {
+      if (!item.active) continue;
+      const pos = positions.get(item.original.url);
+      if (!pos) continue;
+      if (top === -1) top = pos[0];
+      bottom = pos[1];
+    }
+
+    if (top === -1) {
+      block.style.clipPath = "";
+      return;
+    }
+    block.style.clipPath = `inset(${top}px 0 ${height - bottom}px round 8px)`;
+    // place the block instantly at first, only animate the changes after
+    if (!block.hasAttribute("data-ready"))
+      requestAnimationFrame(() => block.setAttribute("data-ready", ""));
+  };
+
+  const observer = new ResizeObserver(() => {
+    positions.clear();
+    for (const anchor of container.getElementsByTagName("a")) {
+      const href = anchor.getAttribute("href");
+      if (href)
+        positions.set(href, [
+          anchor.offsetTop,
+          anchor.offsetTop + anchor.offsetHeight,
+        ]);
+    }
+    height = container.clientHeight;
+    update(spy.infos());
+  });
+
+  observer.observe(container);
+  const unsubscribe = spy.subscribe(() => update(spy.infos()));
+  return () => {
+    observer.disconnect();
+    unsubscribe();
+  };
+};
+
 export function TOCItems({ className, children, ...props }: TOCItemsProps) {
-  const tocInfo = Primitive.useTOC();
-  const ref = useCallback(
-    (block: HTMLDivElement) => {
-      const container = block.parentElement!;
-      // measured on resize only, so active changes never read layout
-      const positions = new Map<string, [top: number, bottom: number]>();
-      let height = 0;
-
-      const update = (items: Primitive.TOCItemInfo[]) => {
-        let top = -1;
-        let bottom = -1;
-        for (const item of items) {
-          if (!item.active) continue;
-          const pos = positions.get(item.original.url);
-          if (!pos) continue;
-          if (top === -1) top = pos[0];
-          bottom = pos[1];
-        }
-
-        if (top === -1) {
-          block.style.clipPath = "";
-          return;
-        }
-        block.style.clipPath = `inset(${top}px 0 ${height - bottom}px round 8px)`;
-        // place the block instantly at first, only animate the changes after
-        if (!block.hasAttribute("data-ready"))
-          requestAnimationFrame(() => block.setAttribute("data-ready", ""));
-      };
-
-      const observer = new ResizeObserver(() => {
-        positions.clear();
-        for (const anchor of container.getElementsByTagName("a")) {
-          const href = anchor.getAttribute("href");
-          if (href)
-            positions.set(href, [
-              anchor.offsetTop,
-              anchor.offsetTop + anchor.offsetHeight,
-            ]);
-        }
-        height = container.clientHeight;
-        update(tocInfo.get());
-      });
-
-      observer.observe(container);
-      tocInfo.listen(update);
-      return () => {
-        observer.disconnect();
-        tocInfo.unlisten(update);
-      };
-    },
-    [tocInfo],
-  );
-
   return (
     <div className={cn("relative flex flex-col", className)} {...props}>
-      <div
-        ref={ref}
+      <TOCTrack
+        layout={layoutBlock}
         className="absolute inset-0 bg-linear-to-r from-fd-primary/10 [clip-path:inset(0_0_100%)] data-ready:transition-[clip-path] duration-300 ease-out"
       />
       {children}
@@ -82,9 +82,9 @@ function getItemOffset(depth: number): number {
 export function TOCItem({
   item,
   ...props
-}: Primitive.TOCItemProps & { item: Primitive.TOCItemType }) {
+}: Omit<TOCItemProps, "href"> & { item: TOCItemType }) {
   return (
-    <Primitive.TOCItem
+    <BaseItem
       href={item.url}
       {...props}
       className={cn(
@@ -102,6 +102,6 @@ export function TOCItem({
         </span>
       )}
       {item.title}
-    </Primitive.TOCItem>
+    </BaseItem>
   );
 }

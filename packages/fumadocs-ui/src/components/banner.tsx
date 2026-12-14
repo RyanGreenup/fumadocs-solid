@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "@fuma-translate/react";
+import { Button } from "@ui-sdk/react/button";
 import { X } from "lucide-react";
 import { type HTMLAttributes, useEffect, useState } from "react";
 
@@ -108,8 +109,7 @@ export function Banner({
         : null}
       {props.children}
       {id ? (
-        <button
-          type="button"
+        <Button
           aria-label={t("Close Banner", { note: "aria-label" })}
           onClick={onClose}
           className={cn(
@@ -122,7 +122,7 @@ export function Banner({
           )}
         >
           <X />
-        </button>
+        </Button>
       ) : null}
     </div>
   );

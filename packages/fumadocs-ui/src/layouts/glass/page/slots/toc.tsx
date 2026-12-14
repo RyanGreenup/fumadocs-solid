@@ -1,6 +1,5 @@
 "use client";
 import { useTranslations } from "@fuma-translate/react";
-import { TOCItem } from "fumadocs-core/toc";
 import { useOnChange } from "fumadocs-core/utils/use-on-change";
 import { Text } from "lucide-react";
 import {
@@ -15,7 +14,7 @@ import {
 } from "react";
 
 import * as Base from "@/components/toc";
-import { TOCScrollArea, useTOCItems } from "@/components/toc";
+import { TOCItem, TOCScrollArea, useTOCItems } from "@/components/toc";
 import { cn } from "@/utils/cn";
 
 import { useGlassLayout } from "../..";

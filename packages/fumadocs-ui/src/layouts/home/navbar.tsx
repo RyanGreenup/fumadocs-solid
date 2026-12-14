@@ -1,7 +1,12 @@
 "use client";
 import type { ComponentProps } from "react";
 
-import { NavigationMenu as Primitive } from "@base-ui/react/navigation-menu";
+import {
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuTrigger,
+} from "@ui-sdk/react/navigation-menu";
 import Link, { type LinkProps } from "fumadocs-core/link";
 
 import { cn } from "@/utils/cn";
@@ -10,72 +15,50 @@ import { navItemVariants } from "./slots/header";
 
 export function NavbarMenu({
   className,
-  children,
   ...props
-}: ComponentProps<typeof Primitive.Item>) {
+}: ComponentProps<typeof NavigationMenuItem>) {
   return (
-    <Primitive.Item
-      className={(s) =>
-        cn(
-          "list-none",
-          typeof className === "function" ? className(s) : className,
-        )
-      }
-      {...props}
-    >
-      {children}
-    </Primitive.Item>
+    <NavigationMenuItem className={cn("list-none", className)} {...props} />
   );
 }
 
 export function NavbarMenuContent({
   className,
   ...props
-}: ComponentProps<typeof Primitive.Content>) {
+}: ComponentProps<typeof NavigationMenuContent>) {
   return (
-    <Primitive.Content
+    <NavigationMenuContent
       {...props}
-      className={(s) =>
-        cn(
-          "h-full w-(--anchor-width) max-w-(--available-width) p-3",
-          "transition-[opacity,transform,translate] duration-(--duration) ease-(--easing)",
-          "data-starting-style:opacity-0 data-ending-style:opacity-0",
-          "data-starting-style:data-[activation-direction=left]:-translate-x-1/2",
-          "data-starting-style:data-[activation-direction=right]:translate-x-1/2",
-          "data-ending-style:data-[activation-direction=left]:translate-x-1/2",
-          "data-ending-style:data-[activation-direction=right]:-translate-x-1/2",
-          "grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3",
-          typeof className === "function" ? className(s) : className,
-        )
-      }
+      className={cn(
+        "absolute top-0 start-0 w-full p-3",
+        "transition-[opacity,transform,translate] duration-(--duration) ease-(--easing)",
+        "data-starting-style:opacity-0 data-ending-style:opacity-0",
+        "data-starting-style:data-[motion=from-start]:-translate-x-1/2",
+        "data-starting-style:data-[motion=from-end]:translate-x-1/2",
+        "data-ending-style:data-[motion=to-end]:translate-x-1/2",
+        "data-ending-style:data-[motion=to-start]:-translate-x-1/2",
+        "grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3",
+        className,
+      )}
     />
   );
 }
 
 export function NavbarMenuTrigger({
   className,
-  children,
   ...props
-}: ComponentProps<typeof Primitive.Trigger>) {
+}: ComponentProps<typeof NavigationMenuTrigger>) {
   return (
-    <Primitive.Trigger
+    <NavigationMenuTrigger
       {...props}
-      className={(s) =>
-        cn(
-          navItemVariants(),
-          "text-sm rounded-md",
-          typeof className === "function" ? className(s) : className,
-        )
-      }
-    >
-      {children}
-    </Primitive.Trigger>
+      className={cn(navItemVariants(), "text-sm rounded-md", className)}
+    />
   );
 }
 
 export function NavbarMenuLink(props: LinkProps) {
   return (
-    <Primitive.Link
+    <NavigationMenuLink
       render={
         <Link
           {...props}

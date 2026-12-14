@@ -1,8 +1,8 @@
 "use client";
 import type { ComponentProps } from "react";
 
-import { Dialog } from "@base-ui/react/dialog";
 import { useTranslations } from "@fuma-translate/react";
+import { DialogTrigger } from "@ui-sdk/react/dialog";
 import { Search } from "lucide-react";
 
 import { type ButtonProps, buttonVariants } from "@/components/ui/button";
@@ -21,13 +21,13 @@ export function SearchTrigger({
   variant = color ?? "ghost",
   ...props
 }: SearchTriggerProps) {
-  const { enabled, dialogHandle } = useSearchContext();
+  const { enabled, dialogController } = useSearchContext();
   const t = useTranslations({ note: "search trigger" });
   if (hideIfDisabled && !enabled) return null;
 
   return (
-    <Dialog.Trigger
-      handle={dialogHandle}
+    <DialogTrigger
+      controller={dialogController}
       type="button"
       className={cn(
         buttonVariants({
@@ -40,7 +40,7 @@ export function SearchTrigger({
       aria-label={t("Open Search", { note: "aria-label" })}
     >
       <Search />
-    </Dialog.Trigger>
+    </DialogTrigger>
   );
 }
 
@@ -52,13 +52,13 @@ export function FullSearchTrigger({
   hideIfDisabled,
   ...props
 }: FullSearchTriggerProps) {
-  const { enabled, hotKey, dialogHandle } = useSearchContext();
+  const { enabled, hotKey, dialogController } = useSearchContext();
   const t = useTranslations({ note: "search trigger" });
   if (hideIfDisabled && !enabled) return null;
 
   return (
-    <Dialog.Trigger
-      handle={dialogHandle}
+    <DialogTrigger
+      controller={dialogController}
       type="button"
       data-search-full=""
       {...props}
@@ -76,6 +76,6 @@ export function FullSearchTrigger({
           </kbd>
         ))}
       </div>
-    </Dialog.Trigger>
+    </DialogTrigger>
   );
 }

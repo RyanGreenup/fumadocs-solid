@@ -271,12 +271,12 @@ export function CodeBlockTabsTrigger({
       className={(s) =>
         cn(
           "relative group inline-flex text-sm font-medium text-nowrap items-center transition-colors gap-2 px-2 py-1.5 [&_svg]:size-3.5",
-          s.active ? "text-fd-primary" : "hover:text-fd-accent-foreground",
+          s.selected ? "text-fd-primary" : "hover:text-fd-accent-foreground",
           typeof className === "function" ? className(s) : className,
         )
       }
     >
-      <div className="absolute inset-x-2 bottom-0 h-px group-data-active:bg-fd-primary" />
+      <div className="absolute inset-x-2 bottom-0 h-px group-data-selected:bg-fd-primary" />
       {children}
     </TabsTrigger>
   );

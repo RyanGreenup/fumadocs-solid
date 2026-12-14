@@ -1,5 +1,5 @@
 "use client";
-import type { Drawer } from "@base-ui/react";
+import type { DrawerController } from "@ui-sdk/react/drawer";
 import type * as PageTree from "fumadocs-core/page-tree";
 
 import { createContext, type FC, use, useMemo } from "react";
@@ -21,7 +21,7 @@ import { AIChatPanel, SkipToContent } from "@/layouts/shared/client";
 
 import { Header, type HeaderProps } from "./slots/header";
 import {
-  drawerHandle,
+  drawerController,
   Sidebar,
   SidebarDrawer,
   SidebarProvider,
@@ -38,7 +38,7 @@ export interface DocsSlots extends BaseSlots {
     provider: FC<SidebarProviderProps>;
     use: typeof useSidebar;
     drawer: FC<SidebarDrawerProps>;
-    drawerHandle: Drawer.Handle<unknown>;
+    drawerController: DrawerController<unknown, unknown>;
   };
 }
 
@@ -102,7 +102,7 @@ export function DocsLayout(props: DocsLayoutProps) {
     header: defaultSlots.header ?? Header,
     sidebar: defaultSlots.sidebar ?? {
       drawer: SidebarDrawer,
-      drawerHandle,
+      drawerController,
       main: Sidebar,
       provider: SidebarProvider,
       use: useSidebar,

@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 
-import { DirectionProvider } from "@base-ui/react/direction-provider";
 import { ThemeProvider, type ThemeProviderProps, useTheme } from "next-themes";
 import { flushSync } from "react-dom";
 
@@ -39,7 +38,7 @@ interface ThemeOptions extends ThemeProviderProps {
 
 export interface RootProviderProps {
   /**
-   * `dir` option for Base UI
+   * @deprecated No effect, components read the direction from the page
    */
   dir?: "rtl" | "ltr";
 
@@ -96,7 +95,6 @@ function ThemeHotKey({
 
 export function RootProvider({
   children,
-  dir = "ltr",
   theme = {},
   search,
   i18n,
@@ -128,7 +126,7 @@ export function RootProvider({
     body = <I18nProvider {...i18n}>{body}</I18nProvider>;
   }
 
-  return <DirectionProvider direction={dir}>{body}</DirectionProvider>;
+  return body;
 }
 
 export {
