@@ -1,7 +1,7 @@
 import { Airplay, Moon, Sun } from "@lucide/solid";
 import type { ComponentProps } from "@solidjs/web";
 import { Button } from "@ui-sdk/solid/button";
-import { cva } from "class-variance-authority";
+import { cva } from "@/utils/cva";
 import { createSignal, For, omit, onSettled, Show } from "solid-js";
 
 import { setColorScheme, useTheme } from "@/provider/color-scheme";

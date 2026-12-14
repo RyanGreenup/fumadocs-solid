@@ -1,5 +1,5 @@
 import type { ComponentProps } from "@solidjs/web";
-import { cva } from "class-variance-authority";
+import { cva } from "@/utils/cva";
 
 import * as Base from "@/components/sidebar/base";
 import { cn } from "@/utils/cn";

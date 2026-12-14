@@ -105,6 +105,15 @@ const controlClass =
 const segmentClass =
   "relative inline-flex w-9 items-center justify-center outline-hidden transition-colors hover:bg-fd-accent/80 focus-visible:inset-ring-2 focus-visible:inset-ring-fd-ring disabled:pointer-events-none disabled:opacity-30 [&_svg]:size-4";
 
+// scale the image up or down to fit the slide, like the upstream viewer did
+function fitWidth(image: ImageProps): string | undefined {
+  const source = typeof image.src === "object" ? image.src : undefined;
+  const w = Number(image.width ?? source?.width);
+  const h = Number(image.height ?? source?.height);
+  if (!(w > 0 && h > 0)) return undefined;
+  return `min(100cqw, 100cqh * ${w} / ${h})`;
+}
+
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 3;
 const ZOOM_STEP = 0.5;
@@ -151,7 +160,10 @@ export function Lightbox(props: { children: JSX.Element }) {
       >
         {props.children}
         <DialogBackdrop class="fixed inset-0 z-50 bg-fd-background transition-opacity duration-300 data-starting-style:opacity-0 data-ending-style:opacity-0" />
-        <DialogContent class="not-prose group/lb fixed inset-0 z-50 m-0 flex size-full max-h-none max-w-none flex-col overscroll-contain border-0 bg-transparent p-0 text-fd-foreground shadow-none outline-hidden transition-opacity duration-300 data-starting-style:opacity-0 data-ending-style:opacity-0">
+        <DialogContent
+          // focus the viewer itself, as fumadocs did, not the zoom buttons
+          initialFocus="content"
+          class="not-prose group/lb fixed inset-0 z-50 m-0 flex size-full max-h-none max-w-none flex-col overscroll-contain border-0 bg-transparent p-0 text-fd-foreground shadow-none outline-hidden transition-opacity duration-300 data-starting-style:opacity-0 data-ending-style:opacity-0">
           <DialogTitle class="sr-only">{t("Image Viewer", { note: "aria-label" })}</DialogTitle>
           <div class="absolute end-3 top-[calc(0.75rem+env(safe-area-inset-top,0px))] z-2 flex gap-2">
             <div
@@ -209,7 +221,7 @@ export function Lightbox(props: { children: JSX.Element }) {
                       )}
                     >
                       <div
-                        class="grid size-full place-items-center overflow-auto"
+                        class="grid size-full place-items-center overflow-auto [container-type:size]"
                         style={{ "--fd-zoom": index() === page() - 1 ? zoom() : MIN_ZOOM }}
                       >
                         <Image
@@ -217,8 +229,12 @@ export function Lightbox(props: { children: JSX.Element }) {
                           loading="eager"
                           draggable="false"
                           {...item.image}
+                          style={{
+                            width: fitWidth(item.image),
+                            ...(typeof item.image.style === "object" ? item.image.style : {}),
+                          }}
                           class={cn(
-                            "max-h-full w-auto origin-center scale-(--fd-zoom) select-none object-contain transition-[scale] duration-200 md:rounded-lg",
+                            "h-auto max-h-full max-w-full origin-center scale-(--fd-zoom) select-none object-contain transition-[scale] duration-200 md:rounded-lg",
                             item.image.class,
                           )}
                         />

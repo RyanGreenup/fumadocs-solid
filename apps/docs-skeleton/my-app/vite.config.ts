@@ -66,6 +66,10 @@ export default defineConfig({
           elementAttributeNameCase: "html",
           stylePropertyNameCase: "css",
           rehypeCodeOptions: { tokens: "jsx" },
+          // keep components as tags in search records, as fumadocs' macro output does
+          remarkStructureOptions: {
+            filterElement: (node) => /^[A-Z]/.test(node.name ?? ""),
+          },
           recmaPlugins: [solidMdxTags],
           remarkPlugins: [
             remarkLLMs,

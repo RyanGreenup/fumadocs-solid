@@ -10,7 +10,7 @@ import {
   ScrollAreaThumb,
   ScrollAreaViewport,
 } from "@ui-sdk/solid/scroll-area";
-import { cva } from "class-variance-authority";
+import { cva } from "@/utils/cva";
 import { Link, usePathname } from "@/framework";
 import {
   CheckIcon,

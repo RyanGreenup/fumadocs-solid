@@ -1,0 +1,152 @@
+---
+title: Components
+description: The extra Fumadocs components, rendered together.
+---
+
+import { GraphView } from "../../src/components/graph-view";
+
+## Inline TOC
+
+<div id="demo-inline-toc">
+  <InlineTOC
+    items={[
+      { title: "Accordion", url: "#accordion", depth: 2 },
+      { title: "Banner", url: "#banner", depth: 2 },
+      { title: "Files", url: "#files", depth: 2 },
+      { title: "Nested item", url: "#steps", depth: 3 },
+    ]}
+  />
+</div>
+
+## Accordion
+
+<div id="demo-accordion">
+  <Accordions type="single">
+    <Accordion title="What is Fumadocs?">
+      A framework for building documentation websites.
+    </Accordion>
+    <Accordion title="Can I copy a link to this item?" id="copy-link-item">
+      Yes, items with an `id` show a copy link button.
+    </Accordion>
+    <Accordion title="Is it accessible?">
+      The trigger is a button inside a heading.
+    </Accordion>
+  </Accordions>
+</div>
+
+## Banner
+
+<div id="demo-banner">
+  <Banner changeLayout={false}>A normal banner</Banner>
+</div>
+
+<div id="demo-banner-rainbow">
+  <Banner id="demo-rainbow" variant="rainbow" changeLayout={false}>
+    A rainbow banner that can be closed
+  </Banner>
+</div>
+
+## Files
+
+<div id="demo-files">
+  <Files>
+    <Folder name="app" defaultOpen>
+      <File name="layout.tsx" />
+      <File name="page.tsx" />
+      <Folder name="docs">
+        <File name="page.tsx" />
+      </Folder>
+    </Folder>
+    <File name="package.json" />
+  </Files>
+</div>
+
+## Steps
+
+<div id="demo-steps">
+  <Steps>
+    <Step>
+      ### Install
+
+      Add the package.
+    </Step>
+    <Step>
+      ### Configure
+
+      Write the config file.
+    </Step>
+
+  </Steps>
+</div>
+
+## Tabs
+
+<div id="demo-tabs">
+  <Tabs items={["JavaScript", "Rust", "Long Name"]}>
+    <Tab>Hello from JavaScript</Tab>
+    <Tab>Hello from Rust</Tab>
+    <Tab>Hello from the third tab</Tab>
+  </Tabs>
+</div>
+
+## Type Table
+
+<div id="demo-type-table">
+  <TypeTable
+    id="props"
+    type={{
+      percentage: {
+        description:
+          "The percentage of scroll position to display the roll button",
+        type: "number",
+        default: "0.2",
+      },
+      onChange: {
+        description: "Called when the value changes",
+        type: "(value: number) => void",
+        typeDescription: "(value: number) => void",
+        parameters: [{ name: "value", description: "the new value" }],
+        returns: "nothing",
+        required: true,
+      },
+      legacy: {
+        type: "boolean",
+        deprecated: true,
+      },
+    }}
+  />
+</div>
+
+## Image Zoom
+
+<div id="demo-image-zoom">
+  <ImageZoom
+    alt="A gradient"
+    width={640}
+    height={240}
+    src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='240'%3E%3Cdefs%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%23ec4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='640' height='240' fill='url(%23g)'/%3E%3C/svg%3E"
+  />
+</div>
+
+## Graph View
+
+<div id="demo-graph">
+  <GraphView
+    graph={{
+      nodes: [
+        {
+          id: "/docs",
+          url: "/docs",
+          text: "Home",
+          description: "The start page",
+        },
+        { id: "/docs/test", url: "/docs/test", text: "Test" },
+        { id: "/docs/components", url: "/docs/components", text: "Components" },
+      ],
+      links: [
+        { source: "/docs", target: "/docs/test" },
+        { source: "/docs", target: "/docs/components" },
+      ],
+    }}
+  />
+</div>

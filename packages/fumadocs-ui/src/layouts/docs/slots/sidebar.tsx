@@ -1,4 +1,4 @@
-import { cva } from "class-variance-authority";
+import { cva } from "@/utils/cva";
 import { ChevronDown, Languages, PanelLeft } from "@lucide/solid";
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { createMemo, dynamicComponent, For, omit, Show } from "solid-js";

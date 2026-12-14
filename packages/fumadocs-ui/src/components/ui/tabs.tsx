@@ -169,6 +169,8 @@ export function Tabs(props: TabsProps) {
 
   return (
     <Root
+      // fumadocs' tabs move focus with the arrow keys and select on Enter or Space
+      activation="manual"
       {...omit(props, "groupId", "persist", "updateAnchor", "children", "onValueChange")}
       ref={mergeRefs<HTMLDivElement>(props.ref, (el) => {
         root = el;

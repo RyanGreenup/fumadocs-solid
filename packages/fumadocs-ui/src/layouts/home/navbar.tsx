@@ -6,7 +6,7 @@ import {
   NavigationMenuLink,
   NavigationMenuTrigger,
 } from "@ui-sdk/solid/navigation-menu";
-import { cva } from "class-variance-authority";
+import { cva } from "@/utils/cva";
 import { omit } from "solid-js";
 
 import { buttonVariants } from "@/components/ui/button";

@@ -205,7 +205,11 @@ export function SidebarDrawerContent(
   },
 ) {
   return (
-    <DrawerContent id="nd-sidebar-mobile" {...omit(props, "children")}>
+    <DrawerContent
+      id="nd-sidebar-mobile"
+      initialFocus='#nd-sidebar-mobile [aria-controls="nd-sidebar-mobile"]'
+      {...omit(props, "children")}
+    >
       <DrawerTitle class="sr-only">{t("Sidebar", { note: "aria-label" })}</DrawerTitle>
       {props.children}
     </DrawerContent>
