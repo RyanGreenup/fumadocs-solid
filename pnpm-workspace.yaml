@@ -109,6 +109,7 @@ catalog:
   "@tanstack/virtual-core": 3.19.11
   cn: ^0.5.2
   fuse.js: ^7.5.0
+  mermaid: ^12.4.1
 catalogs:
   # OpenTUI's Solid compiler and runtime must use the same version.
   tui:

@@ -16,6 +16,7 @@ import { datatableComponents } from "./datatable";
 import { diagramComponents } from "./diagram";
 import { flamegraphComponents } from "./flamegraph";
 import { kitComponents } from "./kit";
+import { mermaidComponents } from "./mermaid";
 import { timelineComponents } from "./timeline";
 
 export const mdxComponents = {
@@ -27,6 +28,7 @@ export const mdxComponents = {
   ...datatableComponents,
   ...flamegraphComponents,
   ...kitComponents,
+  ...mermaidComponents,
   ...timelineComponents,
   Accordion,
   Accordions,

@@ -36,6 +36,7 @@
     "force-graph": "^1.51.0",
     "fumadocs-core": "16.20.4",
     "fumadocs-ui": "workspace:*",
+    "mermaid": "catalog:",
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
