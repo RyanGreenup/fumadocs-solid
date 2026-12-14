@@ -1,6 +1,7 @@
 import type { AliasOptions, PluginOption, Rolldown } from "vite";
 
 import solid from "@solidjs/vite-plugin";
+import { transform } from "esbuild";
 import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { build, createLogger, normalizePath } from "vite";
@@ -26,33 +27,47 @@ function entryScript(chunk: Rolldown.OutputChunk, documentId: string): string {
       `External preview dependencies: ${dependencies.join(", ")}`,
     );
   }
-  return chunk.code;
+  if (!/<(?:!--|\/?script)/iu.test(chunk.code)) {
+    return chunk.code;
+  }
+
+  // Keep the HTML tokenizer out of the bundle without rewriting JS tokens.
+  // A DOM-created inline module retains the document URL and inline CSP policy.
+  const source = JSON.stringify(chunk.code).replaceAll("<", String.raw`\u003c`);
+  return `const module = document.createElement("script");
+module.type = "module";
+module.textContent = ${source};
+document.head.append(module);`;
 }
 
 function stylesheet({ fileName, source }: Rolldown.OutputAsset): string {
   if (!fileName.endsWith(".css")) {
     throw new Error(`Unexpected preview output: ${fileName}`);
   }
-  return typeof source === "string" ? source : new TextDecoder().decode(source);
+  const css =
+    typeof source === "string" ? source : new TextDecoder().decode(source);
+  const escaped = css.replaceAll(/<\/(?=style)/giu, String.raw`<\/`);
+  return `<style>${escaped}</style>`;
 }
 
 function inlineDocument(
   output: Rolldown.RolldownOutput["output"],
   documentId: string,
 ): string {
-  let script = "";
+  const entry = output.find((item) => item.type === "chunk");
+  if (entry?.isEntry !== true || entry.code === "") {
+    throw new Error("Expected a nonempty preview entry");
+  }
   const styles: string[] = [];
   for (const item of output) {
     if (item.type === "asset") {
       styles.push(stylesheet(item));
-    } else if (item.isEntry && script === "") {
-      script = entryScript(item, documentId);
-    } else {
+    } else if (item !== entry) {
       throw new Error(`Unexpected preview output: ${item.fileName}`);
     }
   }
-  if (script === "" || styles.length === 0) {
-    throw new Error("Expected preview JavaScript and CSS");
+  if (styles.length === 0) {
+    throw new Error("Expected preview CSS");
   }
   return `<!doctype html>
 <html lang="en">
@@ -60,11 +75,11 @@ function inlineDocument(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Docs preview</title>
-<style>${styles.join("\n").replaceAll(/<\/(?=style)/giu, String.raw`<\/`)}</style>
+${styles.join("\n")}
 </head>
 <body>
 <div id="preview"></div>
-<script type="module">${script.replaceAll(/<\/(?=script)/giu, String.raw`<\/`)}</script>
+<script type="module">${entryScript(entry, documentId)}</script>
 </body>
 </html>`;
 }
@@ -118,6 +133,27 @@ export async function render(
       },
       solidMdx({ preview: true }),
       options.plugins ?? [],
+      {
+        name: "solid-mdx:preserve-tagged-templates",
+        transform: {
+          order: "pre",
+          filter: { id: /\.(?:[jt]sx|mdx?)$/u, code: /<\/script/iu },
+          async handler(code, id) {
+            if (!code.includes("`")) {
+              return null; // oxlint-disable-line unicorn/no-null -- Rollup's skip result.
+            }
+            // Solid escapes closing script tags even in tagged templates, where
+            // the backslash is observable. Lower them before Solid prints JSX.
+            const lowered = await transform(code, {
+              sourcefile: id,
+              loader: id.endsWith(".tsx") ? "tsx" : "jsx",
+              jsx: "preserve",
+              supported: { "template-literal": false },
+            });
+            return lowered.code;
+          },
+        },
+      },
       solid({ extensions: [".mdx", ".md"] }),
     ],
     build: {

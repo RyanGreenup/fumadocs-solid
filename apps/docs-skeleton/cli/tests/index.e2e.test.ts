@@ -139,14 +139,16 @@ describe("cli", () => {
         join(dir, "counter.tsx"),
         `import { createSignal } from "solid-js";
 import "./draft.css";
+const markup = String.raw\`<!-- <ScRiPt> </sCrIpT>\`;
 export function Counter() {
   const [count, setCount] = createSignal(0);
-  return <button id="counter" onClick={() => setCount(n => n + 1)}>Count: {count()}</button>;
+  return <button id="counter" data-markup={markup} onClick={() => setCount(n => n + 1)}>Count: {count()}</button>;
 }`,
       );
       await writeFile(
         join(dir, "draft.css"),
-        '#counter { color: rgb(21, 43, 65); background-image: url("./icon.svg"); }',
+        `#counter { color: rgb(21, 43, 65); background-image: url("./icon.svg"); }
+         #counter::after { content: "</StYle>"; }`,
       );
       await writeFile(
         join(dir, "my draft.mdx"),
@@ -209,6 +211,12 @@ export function Counter() {
         ).toBe(24);
       }
       const button = page.locator("#counter");
+      expect(await button.getAttribute("data-markup")).toBe(
+        "<!-- <ScRiPt> </sCrIpT>",
+      );
+      expect(
+        await button.evaluate((el) => getComputedStyle(el, "::after").content),
+      ).toBe('"</StYle>"');
       expect(await button.evaluate((el) => getComputedStyle(el).color)).toBe(
         "rgb(21, 43, 65)",
       );
