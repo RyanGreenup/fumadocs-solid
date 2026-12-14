@@ -1,5 +1,5 @@
 export const appName = "Tanstack Start";
-export const docsRoute = "/docs";
+export { docsRoute } from "./docs-route.mjs";
 export const docsImageRoute = "/og/docs";
 
 // fill this with your actual GitHub info, for example:

@@ -1,6 +1,8 @@
 import type { EnvironmentModuleNode, Plugin } from "vite";
 
-import { createSolidMdxProcessor } from "./core";
+import { resolve } from "node:path";
+
+import { createSolidMdxProcessor, type ProcessDocument } from "./core";
 
 function documentPath(id: string): string | false {
   if (id.startsWith("\0")) {
@@ -36,12 +38,21 @@ function affectedDocuments(
   return affected;
 }
 
-/** Compile published documents to JSX before Vite runs the Solid plugin. */
-export function solidMdx(): Plugin {
-  const dev = createSolidMdxProcessor({ development: true });
-  const build = createSolidMdxProcessor();
+/** Compile documents to JSX before Vite runs the Solid plugin. */
+export function solidMdx({
+  preview = false,
+}: { preview?: boolean } = {}): Plugin {
+  let dev: ProcessDocument;
+  let build: ProcessDocument;
   return {
     name: "solid-mdx",
+    configResolved({ root }) {
+      const options = preview
+        ? { sourceLines: true, previewPublicDir: resolve(root, "public") }
+        : {};
+      dev = createSolidMdxProcessor({ ...options, development: true });
+      build = createSolidMdxProcessor(options);
+    },
     async hotUpdate({ modules, timestamp, type }) {
       const documents = affectedDocuments(modules);
       if (documents.size === 0 || type !== "update") {
@@ -86,7 +97,7 @@ export function solidMdx(): Plugin {
             this.addWatchFile(dependency);
           },
         });
-        if (typeof file.data.frontmatter?.title !== "string") {
+        if (!preview && typeof file.data.frontmatter?.title !== "string") {
           this.error(
             `${path}: Published pages require a string title in frontmatter.`,
           );

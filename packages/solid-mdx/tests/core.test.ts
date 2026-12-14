@@ -6,12 +6,14 @@ import { transform } from "esbuild";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { build } from "vite";
 import { describe, expect, it, vi } from "vitest";
 
 import type { SolidMdxModule } from "../src/runtime";
 
 import { createSolidMdxProcessor } from "../src/core";
 import { evaluate } from "../src/runtime";
+import { solidMdx } from "../src/vite";
 
 vi.setConfig({ testTimeout: 5000 });
 
@@ -29,7 +31,37 @@ async function renderFile(
   return { page, html };
 }
 
+it("requires a title when Vite builds a published document", async ({
+  onTestFinished,
+}) => {
+  const root = await mkdtemp(join(tmpdir(), "solid-mdx-published-"));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
+  const input = join(root, "untitled.mdx");
+  await writeFile(input, "## Draft");
+  await expect(
+    build({
+      root,
+      configFile: false,
+      logLevel: "silent",
+      plugins: [solidMdx()],
+      build: { write: false, rolldownOptions: { input } },
+    }),
+  ).rejects.toThrow("Published pages require a string title");
+});
+
 describe("createSolidMdxProcessor", () => {
+  it("preserves protocol-relative Markdown images in previews", async () => {
+    const process = createSolidMdxProcessor({
+      previewPublicDir: resolve("public"),
+    });
+    const file = await process("![Remote](//example.org/a.png)", {
+      path: "preview.mdx",
+    });
+    const { html } = await renderFile(file);
+    expect(html).toContain('src="//example.org/a.png"');
+    expect(html).toContain('alt="Remote"');
+  });
+
   it("keeps braces literal in Markdown and evaluates authored exports in MDX", async () => {
     const process = createSolidMdxProcessor();
     const markdown = await renderFile(
