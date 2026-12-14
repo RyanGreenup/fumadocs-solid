@@ -51,6 +51,8 @@ catalog:
   typescript-eslint: ^8.75.0
   vitest: ^5.1.2
   dependency-cruiser: ^18.9.1
+  "@ui-sdk/core": 0.1.0-beta.25
+  "@ui-sdk/react": 0.1.0-beta.25
 
 allowBuilds:
   lefthook: true
