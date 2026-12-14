@@ -2,13 +2,13 @@
 
 import type * as PageTree from "fumadocs-core/page-tree";
 
-import { useTranslations } from "@fuma-translate/react";
 import { usePathname } from "fumadocs-core/framework";
 import Link from "fumadocs-core/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type ComponentProps, useMemo } from "react";
 
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 import { isActive } from "@/utils/urls";
 import { useFooterItems } from "@/utils/use-footer-items";
 
@@ -58,7 +58,6 @@ export function Footer({ items, children, className, ...props }: FooterProps) {
 }
 
 function FooterItem({ item, index }: { item: Item; index: 0 | 1 }) {
-  const t = useTranslations({ note: "pagination" });
   const Icon = index === 0 ? ChevronLeft : ChevronRight;
 
   return (

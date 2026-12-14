@@ -3,10 +3,10 @@
 import type { TOCItemType } from "fumadocs-core/toc";
 import type { ComponentProps, ReactNode } from "react";
 
-import { useTranslations } from "@fuma-translate/react";
 import { ChevronDown } from "lucide-react";
 
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 
 import {
   Collapsible,
@@ -23,8 +23,6 @@ export interface InlineTocProps extends Omit<
 }
 
 export function InlineTOC({ items, className, ...props }: InlineTocProps) {
-  const t = useTranslations({ note: "inline table of contents" });
-
   return (
     <Collapsible
       {...props}

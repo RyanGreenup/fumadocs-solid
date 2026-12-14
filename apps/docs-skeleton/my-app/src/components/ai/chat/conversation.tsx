@@ -1,5 +1,4 @@
 "use client";
-import { useTranslations } from "@fuma-translate/react";
 import { ArrowDownIcon } from "lucide-react";
 import {
   createContext,
@@ -11,6 +10,7 @@ import {
 } from "react";
 
 import { cn } from "../../../lib/cn";
+import { t } from "../../../lib/t";
 
 interface Scroll {
   follow: boolean;
@@ -34,7 +34,6 @@ export function Conversation({
   className?: string;
   children: ReactNode;
 }) {
-  const t = useTranslations({ note: "AI chat" });
   const scrollRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const scroll = useRef<Scroll>({ follow: true, ready: false, lastTop: 0 });

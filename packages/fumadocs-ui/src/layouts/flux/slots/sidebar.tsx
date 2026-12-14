@@ -1,6 +1,5 @@
 "use client";
 
-import { useTranslations } from "@fuma-translate/react";
 import { cva } from "class-variance-authority";
 import { XIcon, SidebarIcon } from "lucide-react";
 import { type ComponentProps, type ReactNode, useRef } from "react";
@@ -15,6 +14,7 @@ import {
 import { cn } from "@/utils/cn";
 import { useHotKey } from "@/utils/hotkey";
 import { mergeRefs } from "@/utils/merge-refs";
+import { t } from "@/utils/t";
 
 import { useFluxLayout } from "..";
 
@@ -80,7 +80,6 @@ export function Sidebar({ footer, banner, components, ...rest }: SidebarProps) {
 
 export function SidebarTrigger(props: ComponentProps<"button">) {
   const { open, setOpen } = useSidebar();
-  const t = useTranslations({ note: "sidebar" });
 
   return (
     <button

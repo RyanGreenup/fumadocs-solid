@@ -1,6 +1,5 @@
 "use client";
 
-import { useTranslations } from "@fuma-translate/react";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -34,6 +33,7 @@ import {
 import { type LinkItemType, LinkItem } from "@/layouts/shared";
 import { cn } from "@/utils/cn";
 import { mergeRefs } from "@/utils/merge-refs";
+import { t } from "@/utils/t";
 import { useIsScrollTop } from "@/utils/use-is-scroll-top";
 
 import { useHomeLayout } from "..";
@@ -71,7 +71,6 @@ export function Header(props: ComponentProps<"header">) {
   const headerRef = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
   const [menuValue, setMenuValue] = useState<string | null>(null);
-  const t = useTranslations({ note: "home layout header" });
   const transparentMode = nav?.transparentMode ?? "none";
   const isTop = useIsScrollTop({ enabled: transparentMode === "top" }) ?? true;
   const isNavTransparent =

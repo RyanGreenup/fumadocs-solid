@@ -6,6 +6,7 @@ import { AstroProvider } from "fumadocs-core/framework/astro";
 import { type ComponentProps, useEffect, useEffectEvent } from "react";
 
 import { RootProvider as BaseProvider } from "@/provider/base";
+import { colorScheme } from "@/provider/color-scheme";
 
 export interface RootProviderProps extends ComponentProps<typeof BaseProvider> {
   /**
@@ -39,17 +40,12 @@ export function RootProvider({
   navigate,
   ...props
 }: RootProviderProps) {
-  // the client router of Astro replaces the attributes of `<html>`, keep the theme of `next-themes`
+  // the client router of Astro replaces the attributes of `<html>`, keep the color scheme on it
   const onBeforeSwap = useEffectEvent((next: HTMLElement) => {
-    const { enabled, attribute = "class" } = props.theme ?? {};
-    if (enabled === false) return;
+    if (props.theme?.enabled === false) return;
 
-    const current = document.documentElement;
-    for (const name of Array.isArray(attribute) ? attribute : [attribute]) {
-      const value = current.getAttribute(name);
-      if (value !== null) next.setAttribute(name, value);
-    }
-    next.style.colorScheme = current.style.colorScheme;
+    const value = document.documentElement.getAttribute(colorScheme.attribute);
+    if (value !== null) next.setAttribute(colorScheme.attribute, value);
   });
 
   useEffect(() => {

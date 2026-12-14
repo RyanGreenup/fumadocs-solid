@@ -1,5 +1,4 @@
 "use client";
-import { useTranslations } from "@fuma-translate/react";
 import { Check, Clipboard } from "lucide-react";
 import {
   type ComponentProps,
@@ -17,6 +16,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/utils/cn";
 import { mergeRefs } from "@/utils/merge-refs";
+import { t } from "@/utils/t";
 import { useCopyButton } from "@/utils/use-copy-button";
 
 export interface CodeBlockProps extends Omit<
@@ -167,7 +167,6 @@ function CopyButton({
 }: ComponentProps<"button"> & {
   containerRef: RefObject<HTMLElement | null>;
 }) {
-  const t = useTranslations({ note: "code block" });
   const [checked, onClick] = useCopyButton(() => {
     const pre = containerRef.current?.getElementsByTagName("pre").item(0);
     if (!pre) return;

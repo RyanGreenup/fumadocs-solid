@@ -1,5 +1,4 @@
 "use client";
-import { useTranslations } from "@fuma-translate/react";
 import { DrawerTrigger } from "@ui-sdk/react/drawer";
 import {
   ChevronsUpDown,
@@ -11,6 +10,7 @@ import { type ComponentProps } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 
 import { useGlassLayout } from "..";
 import { LayoutTabsDropdown } from "../layout-tabs";
@@ -25,7 +25,6 @@ export function Header({ className, ...props }: HeaderProps) {
     props: { tabs, aiChat },
     slots,
   } = useGlassLayout();
-  const t = useTranslations();
   const sidebar = slots.sidebar.use();
 
   return (

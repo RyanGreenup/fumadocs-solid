@@ -1,12 +1,15 @@
 "use client";
-import { useTranslations } from "@fuma-translate/react";
 import { cva } from "class-variance-authority";
 import { Airplay, Moon, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
 import { type ComponentProps, useSyncExternalStore } from "react";
-import { flushSync } from "react-dom";
 
+import {
+  type ColorSchemeValue,
+  setColorScheme,
+  useTheme,
+} from "@/provider/color-scheme";
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 
 const noop = () => () => {};
 
@@ -34,27 +37,20 @@ export function ThemeSwitch({
   mode = "light-dark",
   ...props
 }: ThemeSwitchProps) {
-  const { setTheme, theme, resolvedTheme } = useTheme();
+  const { theme, resolvedTheme } = useTheme();
   // `false` on the server and during hydration
   const mounted = useSyncExternalStore(
     noop,
     () => true,
     () => false,
   );
-  const t = useTranslations({ note: "theme switcher" });
   const themeAriaLabels = {
     light: t("Light", { note: "aria-label" }),
     dark: t("Dark", { note: "aria-label" }),
     system: t("System", { note: "aria-label" }),
   };
 
-  const handleThemeChange = (newTheme: string) => {
-    if (document?.startViewTransition) {
-      document.startViewTransition(() => flushSync(() => setTheme(newTheme)));
-    } else {
-      setTheme(newTheme);
-    }
-  };
+  const handleThemeChange = (next: ColorSchemeValue) => setColorScheme(next);
 
   const container = cn(
     "inline-flex items-center rounded-full border p-1 overflow-hidden *:rounded-full",

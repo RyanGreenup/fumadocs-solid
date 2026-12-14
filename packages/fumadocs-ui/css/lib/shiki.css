@@ -89,10 +89,12 @@
   }
 }
 
-.dark .shiki:not(.not-fumadocs-codeblock *) {
-  code span {
-    color: var(--shiki-dark);
-    font-style: var(--shiki-dark-font-style);
+.shiki:not(.not-fumadocs-codeblock *) {
+  @variant dark {
+    code span {
+      color: var(--shiki-dark);
+      font-style: var(--shiki-dark-font-style);
+    }
   }
 }
 
@@ -102,7 +104,9 @@ code.shiki:not(.not-fumadocs-code *) span {
   font-style: var(--shiki-light-font-style);
 }
 
-.dark code.shiki:not(.not-fumadocs-code *) span {
-  color: var(--shiki-dark);
-  font-style: var(--shiki-dark-font-style);
+code.shiki:not(.not-fumadocs-code *) span {
+  @variant dark {
+    color: var(--shiki-dark);
+    font-style: var(--shiki-dark-font-style);
+  }
 }

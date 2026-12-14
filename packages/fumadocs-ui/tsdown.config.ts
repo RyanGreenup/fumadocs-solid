@@ -1,5 +1,4 @@
 import { Scanner } from "@tailwindcss/oxide";
-import { compile, typegen } from "fuma-translate";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { x } from "tinyexec";
@@ -24,19 +23,12 @@ export default defineConfig({
   ],
   fixedExtension: false,
   unbundle: true,
-  ignoreWatch: ["src/.translations/**"],
   dts: {
     sourcemap: false,
   },
   css: {
     inject: true,
   },
-  plugins: [
-    {
-      name: "generate-translations",
-      buildStart: { order: "pre", handler: compileTranslations },
-    },
-  ],
   async onSuccess() {
     await compileInline();
     await x("tailwindcss", ["-i", "css/style.css", "-o", "./dist/style.css"], {
@@ -107,17 +99,4 @@ export async function compileInline() {
 
 function namesToFile(names: string[]) {
   return `@source inline(${JSON.stringify(names.join(" "))});`;
-}
-
-/** writes the typed keys and the key list of `useTranslations` to `src/.translations` */
-async function compileTranslations() {
-  const output = await compile({ input: ["src/**/*.ts", "src/**/*.tsx"] });
-  output.translationKeys.push("displayName");
-  await mkdir("src/.translations", { recursive: true });
-  await writeFile("src/.translations/index.ts", typegen(output), "utf8");
-  await writeFile(
-    "src/.translations/keys.json",
-    `${JSON.stringify(output.translationKeys, null, 2)}\n`,
-    "utf8",
-  );
 }

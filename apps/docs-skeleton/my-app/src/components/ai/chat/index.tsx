@@ -2,9 +2,12 @@
 import type { UseChatHelpers } from "@ai-sdk/react";
 import type { UIMessage } from "ai";
 
-import { Collapsible } from "@base-ui/react/collapsible";
-import { Tooltip } from "@base-ui/react/tooltip";
-import { useTranslations } from "@fuma-translate/react";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@ui-sdk/react/collapsible";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import Link from "fumadocs-core/link";
 import { useCopyButton } from "fumadocs-ui/utils/use-copy-button";
 import {
@@ -39,6 +42,7 @@ import {
 import type * as MarkdownModule from "./markdown";
 
 import { cn } from "../../../lib/cn";
+import { t } from "../../../lib/t";
 import { buttonVariants } from "../../ui/button";
 import { Conversation, Turn } from "./conversation";
 
@@ -167,7 +171,6 @@ export function AIChatPanel() {
 export function AIChatHeader() {
   const { setOpen } = useAIChat();
   const { chat, inputRef } = useChatState();
-  const t = useTranslations({ note: "AI chat" });
   const first = chat.messages.find((message) => message.role === "user");
   const title = first ? textOf(first) : t("Ask AI");
 
@@ -202,7 +205,6 @@ export function AIChatHeader() {
 export function AIChatMessages({ className }: { className?: string }) {
   const { chat, busy, renderPart, description, suggestions, send, inputRef } =
     useChatState();
-  const t = useTranslations({ note: "AI chat" });
   const last = chat.messages.at(-1);
   const turns: UIMessage[][] = [];
   let current: UIMessage[] | undefined;
@@ -299,7 +301,6 @@ const field = "col-start-1 row-start-1 px-1.5 py-1";
 export function AIChatInput({ className }: { className?: string }) {
   const { open } = useAIChat();
   const { chat, busy, send, inputRef } = useChatState();
-  const t = useTranslations({ note: "AI chat" });
   const [input, setInput] = useState("");
   const text = input.trim();
 
@@ -412,7 +413,6 @@ export function AIChatInput({ className }: { className?: string }) {
 /** a floating button that toggles the chat */
 export function AIChatTrigger({ className }: { className?: string }) {
   const { open, setOpen } = useAIChat();
-  const t = useTranslations({ note: "AI chat" });
 
   return (
     <button
@@ -438,7 +438,6 @@ export function AIChatSources({
 }: {
   sources: { url: string; title?: string | null; label?: string | null }[];
 }) {
-  const t = useTranslations({ note: "AI chat" });
   if (sources.length === 0) return null;
 
   return (
@@ -479,7 +478,6 @@ export function AIChatSearch({
   };
   live: boolean;
 }) {
-  const t = useTranslations({ note: "AI chat" });
   const done = part.state === "output-available";
   const running = live && !part.state.startsWith("output-");
   const links: ReactNode[] = [];
@@ -504,11 +502,11 @@ export function AIChatSearch({
   }
 
   return (
-    <Collapsible.Root
+    <Collapsible
       disabled={links.length === 0}
       className="motion-safe:animate-fd-fade-in"
     >
-      <Collapsible.Trigger className="group/trigger -ms-1 flex max-w-full items-center gap-2 rounded-md py-0.5 ps-1 pe-1.5 text-start text-sm text-fd-muted-foreground transition-colors not-data-disabled:hover:text-fd-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fd-ring">
+      <CollapsibleTrigger className="group/trigger -ms-1 flex max-w-full items-center gap-2 rounded-md py-0.5 ps-1 pe-1.5 text-start text-sm text-fd-muted-foreground transition-colors not-data-disabled:hover:text-fd-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fd-ring">
         <span className="flex w-4 shrink-0 justify-center [&_svg]:size-3.5">
           {running ? <Spinner /> : <SearchIcon />}
         </span>
@@ -531,14 +529,14 @@ export function AIChatSearch({
                 })}
           </span>
         )}
-        <ChevronRightIcon className="size-3.5 shrink-0 opacity-50 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-disabled/trigger:hidden group-data-panel-open/trigger:rotate-90 rtl:rotate-180 motion-reduce:transition-none" />
-      </Collapsible.Trigger>
-      <Collapsible.Panel className="h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-none">
+        <ChevronRightIcon className="size-3.5 shrink-0 opacity-50 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-disabled/trigger:hidden group-data-open/trigger:rotate-90 rtl:rotate-180 motion-reduce:transition-none" />
+      </CollapsibleTrigger>
+      <CollapsiblePanel className="h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-none">
         <div className="ms-[7.5px] mt-1.5 flex flex-col gap-1 border-s ps-4 pb-1 text-xs text-fd-muted-foreground">
           {links}
         </div>
-      </Collapsible.Panel>
-    </Collapsible.Root>
+      </CollapsiblePanel>
+    </Collapsible>
   );
 }
 
@@ -556,7 +554,6 @@ const Message = memo(function Message({
   renderPart: AIChatOptions["renderPart"];
   onRetry: () => unknown;
 }) {
-  const t = useTranslations({ note: "AI chat" });
   const text = textOf(message);
 
   if (message.role === "user") {
@@ -623,8 +620,6 @@ function isPending(message: UIMessage | undefined) {
 
 /** shown a beat late, so quick answers never flash it */
 function Thinking() {
-  const t = useTranslations({ note: "AI chat" });
-
   return (
     <div
       role="status"
@@ -638,8 +633,6 @@ function Thinking() {
 }
 
 function Failure({ reason, onRetry }: { reason: string; onRetry: () => void }) {
-  const t = useTranslations({ note: "AI chat" });
-
   return (
     <div
       role="alert"
@@ -675,9 +668,8 @@ function Action({
   ...props
 }: Omit<ComponentProps<"button">, "aria-label"> & { label: string }) {
   return (
-    <Tooltip.Root>
-      <Tooltip.Trigger
-        aria-label={label}
+    <Tooltip type="label">
+      <TooltipTrigger
         className={cn(
           buttonVariants({ variant: "ghost" }),
           "size-7 p-0 text-fd-muted-foreground [&_svg]:size-4",
@@ -685,19 +677,18 @@ function Action({
         )}
         {...props}
       />
-      <Tooltip.Portal>
-        <Tooltip.Positioner side="bottom" sideOffset={6} className="z-50">
-          <Tooltip.Popup className="origin-(--transform-origin) rounded-md border bg-fd-popover px-2 py-1 text-xs text-fd-popover-foreground shadow-md transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
-            {label}
-          </Tooltip.Popup>
-        </Tooltip.Positioner>
-      </Tooltip.Portal>
-    </Tooltip.Root>
+      <TooltipContent
+        side="bottom"
+        sideOffset={6}
+        className="z-50 rounded-md border bg-fd-popover px-2 py-1 text-xs text-fd-popover-foreground shadow-md transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none"
+      >
+        {label}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
 function CopyAction({ text, className }: { text: string; className?: string }) {
-  const t = useTranslations({ note: "AI chat" });
   const [checked, onClick] = useCopyButton(() =>
     navigator.clipboard.writeText(text),
   );

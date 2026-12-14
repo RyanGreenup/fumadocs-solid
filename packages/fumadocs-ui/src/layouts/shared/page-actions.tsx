@@ -1,5 +1,4 @@
 "use client";
-import { useTranslations } from "@fuma-translate/react";
 import { usePathname } from "fumadocs-core/framework";
 import {
   Check,
@@ -17,6 +16,7 @@ import {
   PopoverContent,
 } from "@/components/ui/popover";
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 import { useCopyButton } from "@/utils/use-copy-button";
 
 const cache = new Map<string, string>();
@@ -34,7 +34,6 @@ export function MarkdownCopyButton({
   markdownUrl: string;
 }) {
   const markdownUrl = withBasePath(_markdownUrl);
-  const t = useTranslations({ note: "page actions" });
   const [isLoading, setLoading] = useState(false);
   const [checked, onClick] = useCopyButton(async () => {
     const cached = cache.get(markdownUrl);
@@ -111,7 +110,6 @@ export function ViewOptionsPopover({
   pageUrl?: string;
 }) {
   const pathname = usePathname();
-  const t = useTranslations({ note: "page actions" });
   const items = useMemo(() => {
     const pageUrl =
       pageUrlProp ??

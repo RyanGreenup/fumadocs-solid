@@ -1,5 +1,4 @@
 "use client";
-import { useTranslations } from "@fuma-translate/react";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { ChevronDownIcon, TextIcon } from "lucide-react";
 import {
@@ -23,6 +22,7 @@ import {
 } from "@/components/ui/collapsible";
 import { useTreePath } from "@/contexts/tree";
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 
 import { useSpaciousLayout } from "../..";
 
@@ -59,7 +59,6 @@ type TOCContent = {
 export type TOCProps = TOCContent & { container?: ComponentProps<"div"> };
 
 export function TOC({ container, header, footer, ...props }: TOCProps) {
-  const t = useTranslations({ note: "table of contents" });
   const items = Base.useTOCItems();
   const {
     props: { aiChat },
@@ -114,7 +113,6 @@ export function TOCPopover({
   footer,
   ...props
 }: TOCPopoverProps) {
-  const t = useTranslations({ note: "table of contents" });
   const page = useTreePath().at(-1);
   const ref = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
@@ -193,7 +191,6 @@ export function TOCDropdown({
   footer,
   ...props
 }: TOCDropdownProps) {
-  const t = useTranslations({ note: "table of contents" });
   const [open, setOpen] = useState(false);
 
   return (

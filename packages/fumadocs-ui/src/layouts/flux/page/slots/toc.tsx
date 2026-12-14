@@ -1,6 +1,5 @@
 "use client";
 
-import { useTranslations } from "@fuma-translate/react";
 import { ChevronDown } from "lucide-react";
 import {
   type ComponentProps,
@@ -26,6 +25,7 @@ import {
 } from "@/components/ui/collapsible";
 import { useTreePath } from "@/contexts/tree";
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 
 const TocPopoverContext = createContext<{
   open: boolean;
@@ -118,7 +118,6 @@ function PageTOCPopoverPhysical({
   children,
   ...rest
 }: ComponentProps<"div">) {
-  const t = useTranslations({ note: "table of contents" });
   const ref = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
 
@@ -188,7 +187,6 @@ function PageTOCPopoverTrigger({
   className,
   ...props
 }: ComponentProps<"button">) {
-  const t = useTranslations({ note: "table of contents" });
   const { open } = use(TocPopoverContext)!;
   const items = Base.useItems();
   const selectedIdx = items.findIndex((item) => item.active);

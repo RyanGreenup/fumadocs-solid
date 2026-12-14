@@ -13,8 +13,6 @@
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.0",
-    "@base-ui/react": "^1.9.0",
-    "@fuma-translate/react": "^1.0.2",
     "@openrouter/ai-sdk-provider": "^3.1.0",
     "@pierre/highlights": "^0.6.0",
     "@tanstack/react-router": "1.170.46",

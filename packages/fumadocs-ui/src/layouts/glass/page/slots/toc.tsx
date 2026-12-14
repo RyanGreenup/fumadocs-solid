@@ -1,5 +1,4 @@
 "use client";
-import { useTranslations } from "@fuma-translate/react";
 import { useOnChange } from "fumadocs-core/utils/use-on-change";
 import { Text } from "lucide-react";
 import {
@@ -16,6 +15,7 @@ import {
 import * as Base from "@/components/toc";
 import { TOCItem, TOCScrollArea, useTOCItems } from "@/components/toc";
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 
 import { useGlassLayout } from "../..";
 
@@ -49,7 +49,6 @@ function useContext() {
 }
 
 export function TOC({ container, header, footer }: TOCProps) {
-  const t = useTranslations({ note: "table of contents" });
   const items = Base.useTOCItems();
   const {
     props: { aiChat },

@@ -1,5 +1,4 @@
 "use client";
-import { useTranslations } from "@fuma-translate/react";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { usePathname } from "fumadocs-core/framework";
 import Link from "fumadocs-core/link";
@@ -10,6 +9,7 @@ import { useSidebar } from "@/components/sidebar/base";
 import { useTabsGroups, useTreePath } from "@/contexts/tree";
 import { isLayoutTabActive, type LayoutTab } from "@/layouts/shared";
 import { cn } from "@/utils/cn";
+import { t } from "@/utils/t";
 
 export type SidebarTabWithProps = LayoutTab;
 
@@ -46,7 +46,6 @@ function Dropdown({
   options: LayoutTab[];
 } & ComponentProps<"button">) {
   const [open, setOpen] = useState(false);
-  const t = useTranslations({ note: "sidebar" });
   const { closeOnRedirect } = useSidebar();
   const pathname = usePathname();
   const path = useTreePath();
