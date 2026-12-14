@@ -1,5 +1,6 @@
-import { Check, LinkIcon } from "@lucide/solid";
 import type { ComponentProps, JSX } from "@solidjs/web";
+
+import { Check, LinkIcon } from "@lucide/solid";
 import { createAccordionController } from "@ui-sdk/solid/accordion";
 import { Button } from "@ui-sdk/solid/button";
 import { createMemo, createUniqueId, omit, onSettled, Show } from "solid-js";
@@ -19,7 +20,9 @@ import { useCopyButton } from "@/utils/use-copy-button";
 
 export function Accordions(props: ComponentProps<typeof Root>) {
   let root: HTMLDivElement;
-  const controller = createMemo(() => props.controller ?? createAccordionController());
+  const controller = createMemo(
+    () => props.controller ?? createAccordionController(),
+  );
 
   onSettled(() => {
     function openFromHash() {
@@ -49,7 +52,10 @@ export function Accordions(props: ComponentProps<typeof Root>) {
 }
 
 export function Accordion(
-  props: Omit<ComponentProps<typeof AccordionItem>, "value" | "title" | "children"> & {
+  props: Omit<
+    ComponentProps<typeof AccordionItem>,
+    "value" | "title" | "children"
+  > & {
     children?: JSX.Element;
     title: JSX.Element;
     value?: string;
@@ -60,17 +66,17 @@ export function Accordion(
   const value = createMemo(() => {
     if (props.value !== undefined) return props.value;
     const label = title();
-    return typeof label === "string" || typeof label === "number" ? String(label) : fallback;
+    return typeof label === "string" || typeof label === "number"
+      ? String(label)
+      : fallback;
   });
 
   return (
     <AccordionItem {...omit(props, "title", "id", "children")} value={value()}>
-      <div class="flex items-center">
-        <AccordionHeader id={props.id} data-accordion-value={value()} class="flex-1">
-          <AccordionTrigger>{title()}</AccordionTrigger>
-        </AccordionHeader>
+      <AccordionHeader id={props.id} data-accordion-value={value()}>
+        <AccordionTrigger>{title()}</AccordionTrigger>
         <Show when={props.id}>{(id) => <CopyButton id={id()} />}</Show>
-      </div>
+      </AccordionHeader>
       <AccordionContent hiddenUntilFound>
         <div class="px-4 pb-2 text-[0.9375rem] prose-no-margin [&[hidden]:not([hidden='until-found'])]:hidden">
           {props.children}
@@ -90,7 +96,10 @@ function CopyButton(props: { id: string }) {
   return (
     <Button
       aria-live="polite"
-      class={buttonVariants({ variant: "ghost", class: "text-fd-muted-foreground me-2" })}
+      class={buttonVariants({
+        variant: "ghost",
+        class: "text-fd-muted-foreground me-2",
+      })}
       onClick={onClick}
     >
       {checked() ? <Check class="size-3.5" /> : <LinkIcon class="size-3.5" />}
