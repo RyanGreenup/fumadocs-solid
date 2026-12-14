@@ -5,6 +5,7 @@ description:
   handoff before you ask anyone to retry.
 ---
 
+import confirmationDark from "../../data/order-confirmation-dark.svg";
 import confirmation from "../../data/order-confirmation.svg";
 
 <Callout type="warning" title="Do not place a second order">
@@ -18,14 +19,26 @@ Use the order number to trace the receipt. Select the confirmation to see where
 the bookshop prints each code.
 
 <figure class="not-prose my-6 space-y-4">
-  <ImageZoom
-    src={confirmation}
-    width={1120}
-    height={380}
-    class="rounded-lg"
-    alt="Harbour Books shows order BK-1042 on the right and payment reference TX-7491 below the message."
-    caption="Follow the order number across services, even when each service uses its own reference."
-  />
+  <div class="dark:hidden">
+    <ImageZoom
+      src={confirmation}
+      width={1120}
+      height={380}
+      class="rounded-lg"
+      alt="Harbour Books shows order BK-1042 on the right and payment reference TX-7491 below the message."
+      caption="Follow the order number across services, even when each service uses its own reference."
+    />
+  </div>
+  <div class="hidden dark:block">
+    <ImageZoom
+      src={confirmationDark}
+      width={1120}
+      height={380}
+      class="rounded-lg"
+      alt="Harbour Books shows order BK-1042 on the right and payment reference TX-7491 below the message."
+      caption="Follow the order number across services, even when each service uses its own reference."
+    />
+  </div>
   <figcaption>
     <dl class="grid gap-3 text-sm sm:grid-cols-2 sm:gap-6 [&_dt]:font-medium [&_dd]:mt-1 [&_dd]:text-fd-muted-foreground">
       <div>
@@ -52,6 +65,7 @@ the team that handles delivery.
 
 <Diagram
   title="Bookshop checkout"
+  direction="right"
   summary="One checkout starts two jobs: save the order and send the receipt."
   legend={{ blue: "Order", green: "Receipt" }}
 >
@@ -94,22 +108,22 @@ from Sales.
 
 <Carousel class="not-prose" label="Events for order BK-1042" perView={2}>
   <Slide caption="09:14:02 UTC · Sales">
-    <div class="flex flex-1 flex-col items-start gap-3">
-      <Badge variant="success">Checkout</Badge>
+    <div class="docs-event" data-tone="success">
+      <strong>Checkout</strong>
       <code>order.saved · BK-1042</code>
       <div>Checkout wrote the order to the database.</div>
     </div>
   </Slide>
   <Slide caption="09:14:03 UTC · Messaging">
-    <div class="flex flex-1 flex-col items-start gap-3">
-      <Badge variant="info">Queue</Badge>
+    <div class="docs-event" data-tone="info">
+      <strong>Queue</strong>
       <code>receipt.queued · BK-1042</code>
       <div>The queue accepted the request. The mailer can now take it.</div>
     </div>
   </Slide>
   <Slide caption="09:14:34 UTC · Messaging">
-    <div class="flex flex-1 flex-col items-start gap-3">
-      <Badge variant="warning">Mailer</Badge>
+    <div class="docs-event" data-tone="warning">
+      <strong>Mailer</strong>
       <code>provider.timeout · BK-1042</code>
       <div>
         The provider did not reply in time. It can still deliver the message.

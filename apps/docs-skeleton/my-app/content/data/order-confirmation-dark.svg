@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="380" viewBox="0 0 1120 380" role="img" aria-labelledby="title desc">
+  <title id="title">Harbour Books order confirmation</title>
+  <desc id="desc">Order BK-1042 costs $29.99. The payment reference is TX-7491. The shop will send a receipt by email.</desc>
+  <rect width="1120" height="380" rx="24" fill="#1b2942"/>
+  <path fill="#121d32" d="M42 30H1078V350H42z"/>
+  <g fill="#e3ecf8" font-family="system-ui, sans-serif">
+    <path fill="none" stroke="#6fd0b8" stroke-width="4" d="M79 65q18 0 29 10 11-10 29-10v35q-18 0-29 10-11-10-29-10zM108 75v35"/>
+    <text x="157" y="99" font-family="Georgia,serif" font-size="38" font-weight="bold">Harbour Books</text>
+    <text x="1038" y="95" font-size="21" text-anchor="end">12 Nov 2026 · 09:14 UTC</text>
+    <path stroke="#31435f" stroke-width="2" d="M80 134H1040M666 164V313"/>
+    <text x="80" y="195" font-size="29" font-weight="600">Thank you for your order.</text>
+    <text x="80" y="235" font-size="23">We will send your receipt by email.</text>
+    <g font-family="monospace" font-size="21">
+      <text x="80" y="302">Payment reference: TX-7491</text>
+      <text x="620" y="302" text-anchor="end">$29.99</text>
+    </g>
+    <rect x="704" y="163" width="336" height="150" rx="12" fill="#163a3a"/>
+    <text x="872" y="211" text-anchor="middle" font-size="20" font-weight="600" letter-spacing="3">ORDER NUMBER</text>
+    <text x="872" y="276" text-anchor="middle" font-family="monospace" font-size="55" font-weight="bold">BK-1042</text>
+  </g>
+</svg>

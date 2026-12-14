@@ -163,8 +163,8 @@ export function GraphView(props: GraphViewProps) {
       <div
         ref={canvas}
         aria-hidden="true"
-        // A dot grid gives the map a surface. force-graph wraps the label in a dark box (unlayered CSS, hence !) and a <body> with the page background.
-        class="h-88 bg-fd-card bg-[radial-gradient(var(--color-fd-border)_1px,transparent_1px)] bg-size-[20px_20px] [&_.float-tooltip-kap]:bg-transparent! [&_.float-tooltip-kap]:p-0! [&_.float-tooltip-kap_body]:bg-transparent"
+        // force-graph wraps the label in a dark box (unlayered CSS, hence !) and a <body> with the page background.
+        class="h-88 bg-fd-card [&_.float-tooltip-kap]:bg-transparent! [&_.float-tooltip-kap]:p-0! [&_.float-tooltip-kap_body]:bg-transparent"
       />
       {/* The canvas is not reachable by keyboard or screen reader, so the same pages are listed as links. */}
       <figcaption class="flex flex-wrap gap-x-4 gap-y-1 border-t bg-fd-background px-4 py-2.5 text-sm">
