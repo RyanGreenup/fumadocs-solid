@@ -1,9 +1,9 @@
 "use client";
 
+import { Dialog, DialogContent } from "@ui-sdk/react/dialog";
 import { cva } from "class-variance-authority";
 import { XIcon, SidebarIcon } from "lucide-react";
 import { type ComponentProps, type ReactNode, useRef } from "react";
-import { RemoveScroll } from "react-remove-scroll";
 
 import * as Base from "@/components/sidebar/base";
 import { createLinkItemRenderer } from "@/components/sidebar/link-item";
@@ -12,11 +12,11 @@ import {
   type SidebarPageTreeComponents,
 } from "@/components/sidebar/page-tree";
 import { cn } from "@/utils/cn";
-import { useHotKey } from "@/utils/hotkey";
 import { mergeRefs } from "@/utils/merge-refs";
 import { t } from "@/utils/t";
 
 import { useFluxLayout } from "..";
+import { NAVIGATION_PANEL } from "../navigation-panel";
 
 const itemVariants = cva(
   "relative flex flex-row items-center gap-2 rounded-lg p-2 text-start text-fd-muted-foreground wrap-anywhere [&_svg]:size-4 [&_svg]:shrink-0",
@@ -114,34 +114,21 @@ function SidebarContent({
   const ref = useRef<HTMLElement>(null);
   const { open, setOpen } = useSidebar();
 
-  useHotKey(
-    (e) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        e.preventDefault();
-      }
-    },
-    { enabled: open },
-  );
-
   return (
-    <RemoveScroll enabled={open}>
-      <div
-        className={cn(
-          "fixed inset-0 py-10 z-30 backdrop-blur-md bg-fd-background/60 transition-opacity duration-300 ease-[ease]",
-          !open && "pointer-events-none opacity-0",
-        )}
-        inert={!open}
-        onClick={() => {
-          setOpen(false);
-        }}
+    // the navigation panel holds the trigger, it stays usable and above the sidebar
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+      persistentElements={[NAVIGATION_PANEL]}
+    >
+      <DialogContent
+        inline
+        keepMounted
+        aria-label={t("Sidebar", { note: "aria-label" })}
+        className="group/flux-sidebar fixed inset-0 z-30 m-0 size-full max-h-none max-w-none border-0 p-0 py-10 shadow-none backdrop-blur-md bg-fd-background/60 transition-opacity duration-300 ease-[ease] data-starting-style:opacity-0 data-ending-style:opacity-0"
+        onClick={() => setOpen(false)}
       >
-        <div
-          className={cn(
-            "absolute top-0 min-h-0 inset-x-0 bottom-26 overflow-y-auto fd-scroll-container pr-(--removed-body-scroll-bar-size,0) py-16 mask-[linear-gradient(to_bottom,transparent,white_--spacing(14),white_calc(100%---spacing(14)),transparent)] transition-[translate,opacity] duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none lg:text-sm",
-            !open && "translate-y-[80%] opacity-0",
-          )}
-        >
+        <div className="absolute top-0 min-h-0 inset-x-0 bottom-26 overflow-y-auto fd-scroll-container py-16 mask-[linear-gradient(to_bottom,transparent,white_--spacing(14),white_calc(100%---spacing(14)),transparent)] transition-[translate,opacity] duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none lg:text-sm group-data-starting-style/flux-sidebar:translate-y-[80%] group-data-starting-style/flux-sidebar:opacity-0 group-data-ending-style/flux-sidebar:translate-y-[80%] group-data-ending-style/flux-sidebar:opacity-0">
           <aside
             id="nd-sidebar"
             ref={mergeRefs(ref, refProp)}
@@ -152,8 +139,8 @@ function SidebarContent({
             {children}
           </aside>
         </div>
-      </div>
-    </RemoveScroll>
+      </DialogContent>
+    </Dialog>
   );
 }
 
