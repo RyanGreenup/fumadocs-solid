@@ -60,6 +60,7 @@ catalog:
   "@ui-sdk/core": 0.1.0-beta.25
   "@ui-sdk/solid": 0.1.0-beta.25
   elkjs: ^0.12.2
+  echarts: ^6.1.0
   "@tanstack/table-core": 9.3.1
   "@tanstack/virtual-core": 3.19.11
   cn: ^0.5.2
