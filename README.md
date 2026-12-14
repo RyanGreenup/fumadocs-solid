@@ -1,53 +1,114 @@
-# Docs Skeleton
+# Fumadocs for Solid JS
 
-This workspace contains the documentation site and its command-line tools.
+This is a fork of Fumadocs adapted to Solid-JS (2.0) off React with some
+additional components for data analysis (datatables, chargs and diagrams
+largely).
 
-## Packages
+Writers should be able to jump in with built-in components without too much
+heartache, developers can still write there own but now they get to do it with
+fine-grained reactivity and no hooks.
 
-- `apps/docs-skeleton/docs` contains the [Fumadocs site](apps/docs-skeleton/docs/README.md).
-- `apps/docs-skeleton/cli` provides the `docs-skeleton-cli` command.
-- `packages/oxlint-config` provides shared oxlint and oxfmt settings.
-  Its `generate-artifacts` task writes the recommended-rule JSON under
-  `src/generated/`, which is gitignored; `build`, `lint`, `test` and
-  `check-types` depend on that task.
-- `packages/typescript_config` provides shared strict TypeScript presets.
-  See its README for Node, CommonJS, Next.js, Solid/Vite, and Strapi usage.
+## Run the site locally
 
-To add a package, follow the [workspace conventions](docs/aligning-a-package.md).
+Use [Node.js 26](https://nodejs.org/en/download) and
+[pnpm 12.11.2](https://pnpm.io/installation). Run all commands from the
+repository root.
 
-The shared presets inherit `@tsconfig/strictest` and require erasable syntax,
-type-only imports, and explicit exported declaration types. TypeScript checks
-without emitting; `tsdown` emits JavaScript and declarations using the `tsgo`
-generator. The Strapi preset keeps its independent CommonJS build settings.
+1. Install the dependencies and build the local packages that the site imports.
 
-## Commands
+   ```sh
+   pnpm install --frozen-lockfile
+   pnpm exec turbo run build --filter='docs^...'
+   ```
 
-```sh
-pnpm install
-pnpm run build
-pnpm run test
-pnpm run check
-pnpm --filter docs dev
+2. Start the development server.
+
+   ```sh
+   pnpm --filter docs dev
+   ```
+
+3. Open [Start your docs](http://localhost:3000/docs). Under **Add a page**,
+   choose **Preview** and expand **Guest order?** to see the help text.
+
+If Vite chooses another port, use the address it prints and append `/docs`. If
+Vite cannot find `solid-mdx` or `fumadocs-ui`, repeat the build in step 1.
+
+## Add your first page
+
+[MDX](https://mdxjs.com/) lets you use components inside Markdown. Save this
+example as `apps/docs-skeleton/docs/content/docs/receipts.mdx`:
+
+```mdx
+---
+title: Find a receipt
+description: Download a copy of an order receipt.
+---
+
+Open **Orders**, select the order number, and choose **Download receipt**.
+
+<Accordions>
+  <Accordion title="Guest order?">
+    Open your confirmation email and follow the receipt link.
+  </Accordion>
+</Accordions>
 ```
 
-`check` validates package scripts, the lockfile and catalog versions, then runs
-build, lint, type checks, unit tests, and the CLI end-to-end tests without running
-source-writing `format` or `fix` tasks. Dependency boundaries are checked last,
-because they resolve built and generated files. Run `pnpm run format`
-and `pnpm run fix` explicitly to apply changes before checking. Run
-`pnpm run test:e2e` to build the CLI and its dependencies before testing the
-built executable.
+Open [Find a receipt](http://localhost:3000/docs/receipts). The file path sets
+the URL. The `title` field supplies the sidebar label. Expand **Guest order?**
+to check the instructions.
 
-Run `pnpm run deps:cruise` to check dependency boundaries on their own. It runs
-dependency-cruiser in each workspace package with a `tsconfig.json`, using the
-shared `.dependency-cruiser.cjs` rules.
+To make the site your own, replace the
+[start page](apps/docs-skeleton/docs/content/docs/index.mdx) with your
+introduction. Set `appName` and `gitConfig` in
+[shared.ts](apps/docs-skeleton/docs/src/lib/shared.ts) to point readers to your
+project and its source.
 
-Turbo caches `test:coverage` output under each package's `coverage/` directory.
-Lint tasks also track the workspace `.gitignore`; the shared ESLint package
-tracks workspace manifests and Turbo configs because its Turbo rule reads them.
+## Choose an example
 
-## Shell completions
+Browse the
+[component guide](apps/docs-skeleton/docs/content/docs/component-guide/index.mdx)
+or start with a reader's question:
 
-`mise` enter hooks build the CLI, `bun link` it, and source `docs-skeleton-cli complete
-<shell>` for fish, bash and zsh. Set `cli_auto_setup = false` under `[vars]` in `mise.toml` to
-turn all of that off.
+- [Why did the bookshop lose money?](apps/docs-skeleton/docs/content/docs/component-guide/bookshop.mdx)
+  Combine charts and tables with data from SQLite queries.
+- [Where did the receipt go?](apps/docs-skeleton/docs/content/docs/component-guide/receipts.mdx)
+  Trace an order through a checkout system with diagrams.
+- [What kept the CPU busy?](apps/docs-skeleton/docs/content/docs/component-guide/profiles.mdx)
+  Compare two flame graphs to find which functions took more time.
+
+## Share an offline preview
+
+The command-line tool can find a page by URL and render it as a standalone HTML
+file. Only render files you trust. MDX can run JavaScript.
+
+```sh
+pnpm --filter @ryangreenup/docs-skeleton-cli build
+cli=apps/docs-skeleton/cli/dist/index.mjs
+page=$(node "$cli" resolve /docs/component-guide/commands)
+node "$cli" render "$page" > preview.html
+```
+
+Open `preview.html` in a browser. Switch between package managers to see the
+install command change without a network connection.
+
+## Get help and contribute
+
+[Open an issue](https://github.com/ryangreenup/fumadocs-solid/issues) with the
+page URL, the steps you took, and what you expected to see. For a rendering
+problem, include the smallest MDX example that shows it.
+
+To contribute a fix or an example, open a pull request. If you add a package,
+follow the [workspace conventions](docs/aligning-a-package.md). Run the browser
+tests before you submit a change:
+
+```sh
+pnpm --filter docs exec playwright install chromium
+pnpm --filter docs test
+pnpm run test:e2e
+```
+
+## License
+
+The [project manifest](package.json) specifies the
+[MIT License](https://opensource.org/license/mit). Keep the copyright and
+license notices when you redistribute the software.
