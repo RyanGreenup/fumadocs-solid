@@ -1,4 +1,5 @@
 import solid from "@solidjs/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
 import { playwright } from "@vitest/browser-playwright";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -46,14 +47,14 @@ declare module "vitest" {
 }
 
 export default defineConfig(async () => ({
-  plugins: [solidMdx(), solid({ extensions: [".mdx", ".md"] })],
+  plugins: [solidMdx(), tailwindcss(), solid({ extensions: [".mdx", ".md"] })],
   resolve: { tsconfigPaths: true },
   optimizeDeps: {
     exclude: ["@ui-sdk/core"],
     include: ["@lucide/solid", "fumadocs-ui > class-variance-authority", "cn"],
   },
   test: {
-    include: ["tests/mdx/preview.test.tsx"],
+    include: ["tests/mdx/preview.test.tsx", "tests/mdx/carousel.test.tsx"],
     provide: { compiled: await compileFixtures() },
     browser: {
       enabled: true,
