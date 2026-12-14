@@ -3,24 +3,13 @@ import { createFileRoute, Link } from "@tanstack/solid-router";
 import { HomeLayout } from "fumadocs-ui/layouts/home";
 import { For } from "solid-js";
 
-import { baseOptions } from "@/lib/layout.shared";
-import { appName, docsRoute } from "@/lib/shared";
-import homeCss from "@/styles/home.css?url";
-
-const componentGuide = "component-guide";
+import { baseOptions, componentGuide, homeLinks } from "@/lib/layout.shared";
+import { appName } from "@/lib/shared";
 
 const home = {
   tagline: "for SolidJS",
   description:
     "Write docs in MDX, add interactive examples, and publish with Solid 2 and TanStack Start.",
-  links: [
-    { text: "Docs", url: docsRoute },
-    { text: "Components", url: `${docsRoute}/${componentGuide}` },
-    {
-      text: "Examples",
-      url: `${docsRoute}/${componentGuide}#follow-a-question`,
-    },
-  ],
   guides: [
     {
       title: "Page patterns",
@@ -52,14 +41,13 @@ export const Route = createFileRoute("/")({
       { title: `${appName} ${home.tagline}` },
       { name: "description", content: home.description },
     ],
-    links: [{ rel: "stylesheet", href: homeCss }],
   }),
   component: Home,
 });
 
 function Home() {
   return (
-    <HomeLayout {...baseOptions()} class="home" links={home.links}>
+    <HomeLayout {...baseOptions()} class="home" links={homeLinks}>
       <section class="home-hero">
         <div class="home-width">
           <h1>

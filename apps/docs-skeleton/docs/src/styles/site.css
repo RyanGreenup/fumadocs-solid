@@ -1,0 +1,28 @@
+@import "./app.css";
+@import "./home.css";
+
+:root {
+  --landscape: url("/home/summit.png");
+
+  @variant dark {
+    --landscape: url("/home/summit-night.png");
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    --landscape: url("/home/summit.webp");
+
+    @variant dark {
+      --landscape: url("/home/summit-night.webp");
+    }
+  }
+}
+
+@media (min-height: 42rem) {
+  #nd-sidebar > [data-slot="scroll-area"] + div::before {
+    content: "";
+    height: min(12dvh, 7rem);
+    background: linear-gradient(transparent, var(--color-fd-primary) 85%);
+    opacity: 0.48;
+    mask: url("/home/ridgeline.png") center bottom / 100% 100% no-repeat;
+  }
+}

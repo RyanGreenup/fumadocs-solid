@@ -4,6 +4,9 @@
 @import "fumadocs-ui/css/preset.css";
 @import "@ryangreenup/diagram/css/diagram.css";
 @import "@ryangreenup/asciinema/css/asciinema.css";
+@import "@fontsource-variable/geist";
+@import "./theme.css";
+@import "./docs.css";
 
 /* The datatable and the flame graph are styled with Tailwind classes, so their sources are scanned too. */
 @source "../../../../../packages/datatable/src";
@@ -20,19 +23,14 @@ html {
   --dg-ink: var(--color-fd-foreground);
   --dg-muted: var(--color-fd-muted-foreground);
   --dg-line: var(--color-fd-border);
-  --dg-blue: #2a55c9;
-  --dg-green: #16856b;
-  --dg-orange: #c2620a;
-  --dg-violet: #6d4bc4;
-  --dg-red: #c0392b;
+  --dg-blue: var(--chart-1);
+  --dg-green: var(--chart-2);
+  --dg-orange: var(--chart-3);
+  --dg-violet: var(--chart-4);
+  --dg-red: var(--chart-5);
   --dg-grey: #6b7785;
 
   @variant dark {
-    --dg-blue: #7fa2ff;
-    --dg-green: #4cc2a4;
-    --dg-orange: #f0a050;
-    --dg-violet: #b09cf5;
-    --dg-red: #f08070;
     --dg-grey: #94a0af;
   }
 }
@@ -50,14 +48,13 @@ html {
   --muted-foreground: var(--color-fd-muted-foreground);
   --popover: var(--color-fd-popover);
   --popover-foreground: var(--color-fd-popover-foreground);
-  --chart-1: #2a55c9;
+  --chart-1: var(--color-fd-primary);
   --chart-2: #16856b;
   --chart-3: #c2620a;
   --chart-4: #6d4bc4;
   --chart-5: #c0392b;
 
   @variant dark {
-    --chart-1: #7fa2ff;
     --chart-2: #4cc2a4;
     --chart-3: #f0a050;
     --chart-4: #b09cf5;

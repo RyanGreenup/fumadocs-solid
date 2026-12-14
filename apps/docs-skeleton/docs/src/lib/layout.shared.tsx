@@ -1,21 +1,33 @@
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
 
-import { appName, gitConfig } from "./shared";
+import { Link } from "fumadocs-ui/framework";
+
+import { appName, docsRoute, gitConfig } from "./shared";
+
+export const componentGuide = "component-guide";
+
+export const homeLinks = [
+  { text: "Docs", url: docsRoute },
+  { text: "Components", url: `${docsRoute}/${componentGuide}` },
+  { text: "Examples", url: `${docsRoute}/${componentGuide}#follow-a-question` },
+];
 
 export function baseOptions(): BaseLayoutProps {
   return {
     nav: {
-      title: (
-        <span class="inline-flex items-center gap-2 text-lg font-bold tracking-tight">
-          <img
-            src="/home/mark.png"
-            alt=""
-            width="32"
-            height="32"
-            class="[image-rendering:pixelated]"
-          />
-          {appName}
-        </span>
+      title: (props) => (
+        <Link {...props} href="/">
+          <span class="inline-flex items-center gap-2 text-lg font-bold tracking-tight">
+            <img
+              src="/home/mark.png"
+              alt=""
+              width="32"
+              height="32"
+              class="[image-rendering:pixelated]"
+            />
+            {appName}
+          </span>
+        </Link>
       ),
     },
     githubUrl: `https://github.com/${gitConfig.user}/${gitConfig.repo}`,

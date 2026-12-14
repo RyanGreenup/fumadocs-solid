@@ -1,0 +1,74 @@
+@theme {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  --color-fd-background: #fff;
+  --color-fd-foreground: #101d36;
+  --color-fd-muted: #f4f7fc;
+  --color-fd-muted-foreground: #4b5b73;
+  --color-fd-primary: #185eea;
+  --color-fd-primary-foreground: #fff;
+  --color-fd-card: #f7f9fe;
+  --color-fd-popover: #fff;
+  --color-fd-border: #dce3ed;
+  --color-fd-secondary: #f0f4fb;
+  --color-fd-accent: #e6efff;
+  --color-fd-accent-foreground: #114cc5;
+  --color-fd-overlay: #071b424d;
+  --color-fd-card-foreground: var(--color-fd-foreground);
+  --color-fd-popover-foreground: var(--color-fd-foreground);
+  --color-fd-secondary-foreground: var(--color-fd-foreground);
+  --color-fd-ring: var(--color-fd-primary);
+
+  @variant dark {
+    --color-fd-background: #0c1323;
+    --color-fd-foreground: #f1f6ff;
+    --color-fd-muted: #142139;
+    --color-fd-muted-foreground: #b2c2db;
+    --color-fd-primary: #76adff;
+    --color-fd-primary-foreground: #081632;
+    --color-fd-card: #101c31;
+    --color-fd-popover: #142036;
+    --color-fd-border: #2a3954;
+    --color-fd-secondary: #192841;
+    --color-fd-accent: #1b345b;
+    --color-fd-accent-foreground: #aaccff;
+    --color-fd-overlay: #03091999;
+  }
+}
+
+a:focus-visible {
+  outline: 2px solid var(--color-fd-ring);
+  outline-offset: 3px;
+}
+
+[data-search-full] {
+  border-radius: 0.625rem;
+  padding: 0.5rem 0.625rem;
+  background: var(--color-fd-background);
+  box-shadow: 0 2px 4px #10234d08;
+}
+
+[data-search-full]:hover {
+  border-color: var(--color-fd-primary);
+  color: var(--color-fd-foreground);
+}
+
+[data-search-full] kbd {
+  background: var(--color-fd-muted);
+  font-size: 0.75rem;
+}
+
+[data-slot="dialog-content"]:has([data-fd-search-dialog-input]) {
+  border-radius: 1rem;
+  box-shadow: 0 24px 80px #03153638;
+}
+
+[data-fd-search-dialog-input] {
+  caret-color: var(--color-fd-primary);
+}
+
+#fd-search-list [data-highlighted] {
+  box-shadow: inset 3px 0 var(--color-fd-primary);
+}
