@@ -1,0 +1,15 @@
+{
+  "defaultRoot": "/var/home/ryan/Sync2/projects/astro-docs/src/s2/worktrees/fuma-soli",
+  "entries": [
+    {
+      "branch": "master.extra-components",
+      "createdAt": "2026-12-14T08:28:51.258Z",
+      "label": "master.extra-components",
+      "notes": "",
+      "parentBranch": "master",
+      "path": "/var/home/ryan/Sync2/projects/astro-docs/src/s2/worktrees/fuma-soli/master.extra-components",
+      "updatedAt": "2026-12-14T08:28:51.258Z"
+    }
+  ],
+  "version": 1
+}

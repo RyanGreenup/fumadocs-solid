@@ -246,7 +246,12 @@ export function SidebarDrawerContent({
   children?: ReactNode;
 }) {
   return (
-    <DrawerContent id="nd-sidebar-mobile" {...props}>
+    <DrawerContent
+      id="nd-sidebar-mobile"
+      // start on the drawer's own close trigger, as fumadocs did, not the first icon link
+      initialFocus='#nd-sidebar-mobile [aria-controls="nd-sidebar-mobile"]'
+      {...props}
+    >
       <DrawerTitle className="sr-only">
         {t("Sidebar", { note: "aria-label" })}
       </DrawerTitle>

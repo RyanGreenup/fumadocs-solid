@@ -35,6 +35,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 
 import type { SharedProps } from "@/contexts/search";
@@ -329,10 +330,19 @@ export function SearchDialogContent({
   children?: ReactNode;
 }) {
   const { search, onSearchChange, isLoading, onOpenChange } = useSearch();
+  const [returnFocus, setReturnFocus] = useState<HTMLElement | "none">("none");
 
   return (
     <DialogContent
+      // opened by the hotkey from <body>, close without moving focus onto the page
+      finalFocus={returnFocus}
       {...props}
+      onFocusCapture={(e) => {
+        props.onFocusCapture?.(e);
+        const from = e.relatedTarget;
+        if (from instanceof Node && e.currentTarget.contains(from)) return;
+        setReturnFocus(from instanceof HTMLElement ? from : "none");
+      }}
       // Command spends the first Escape clearing the query; search closes on the first one
       onKeyDownCapture={(e) => {
         props.onKeyDownCapture?.(e);

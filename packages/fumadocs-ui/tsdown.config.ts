@@ -20,6 +20,7 @@ export default defineConfig({
     "./src/layouts/**/slots/*",
     "./src/layouts/home/{navbar,not-found}.tsx",
     "./src/utils/use-*.{ts,tsx}",
+    "!./src/**/*.test.{ts,tsx}",
   ],
   fixedExtension: false,
   unbundle: true,
