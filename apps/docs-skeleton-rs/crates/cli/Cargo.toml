@@ -1,0 +1,25 @@
+[package]
+name = "cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "docs-skeleton"
+path = "src/main.rs"
+# The binary would document as `docs_skeleton` and collide with the library crate.
+doc = false
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+clap_complete.workspace = true
+docs_skeleton.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+workspace_checks.workspace = true
+
+[lints]
+workspace = true
