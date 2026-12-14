@@ -1,9 +1,10 @@
 # Docs Skeleton
 
-This workspace contains the command-line tools for the documentation site.
+This workspace contains the documentation site and its command-line tools.
 
 ## Packages
 
+- `apps/docs-skeleton/docs` contains the [Fumadocs site](apps/docs-skeleton/docs/README.md).
 - `apps/docs-skeleton/cli` provides the `docs-skeleton-cli` command.
 - `packages/oxlint-config` provides shared oxlint and oxfmt settings.
   Its `generate-artifacts` task writes the recommended-rule JSON under
@@ -26,6 +27,7 @@ pnpm install
 pnpm run build
 pnpm run test
 pnpm run check
+pnpm --filter docs dev
 ```
 
 `check` validates package scripts, the lockfile and catalog versions, then runs

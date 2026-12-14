@@ -10,6 +10,7 @@ Reference packages to copy from:
 | Package kind | Reference                 |
 | ------------ | ------------------------- |
 | Node CLI     | `apps/docs-skeleton/cli`  |
+| Docs site    | `apps/docs-skeleton/docs` |
 
 ### 1. Put the package inside the workspace
 
