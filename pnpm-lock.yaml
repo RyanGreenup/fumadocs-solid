@@ -176,6 +176,9 @@ catalogs:
     '@faker-js/faker':
       specifier: ^10.6.0
       version: 10.6.0
+    '@fontsource-variable/geist':
+      specifier: ^5.3.1
+      version: 5.3.1
     '@lucide/solid':
       specifier: ^1.87.0
       version: 1.91.0
@@ -444,6 +447,9 @@ importers:
 
   apps/docs-skeleton/docs:
     dependencies:
+      '@fontsource-variable/geist':
+        specifier: 'catalog:'
+        version: 5.3.1
       '@lucide/solid':
         specifier: 'catalog:'
         version: 1.91.0(solid-js@2.0.5)
@@ -1820,6 +1826,9 @@ packages:
   '@faker-js/faker@10.6.0':
     resolution: {integrity: sha512-3RQHgEtvL1Frl/d1cSreo7qhJ3Gk1OdNUai/CtZ8G+wYeRQnJih3s9xJ9/kgYekPQRdwgh0HXRPqMlzWGwivIQ==}
     engines: {node: ^20.19.0 || ^22.13.0 || ^23.5.0 || >=24.0.0, npm: '>=10'}
+
+  '@fontsource-variable/geist@5.3.1':
+    resolution: {integrity: sha512-s87HOQJ5W0CjbcUleorSPFCZHs/P8i/a3Pl/OWU6U0LAKJAY01HuwVe2JRshu0agZCQnuf8SYDZDp0RuBWN38w==}
 
   '@fumadocs/tailwind@0.1.5':
     resolution: {integrity: sha512-ohzmuLTfNNRvP6B/Xx31lWJ58xu40NcmI+6mc/jivYeOoofnmdxBKu5gCErTgOE/mUqyVv4GvYeqd9FhoLHphg==}
@@ -8194,6 +8203,8 @@ snapshots:
       '@noble/hashes': 1.8.2
 
   '@faker-js/faker@10.6.0': {}
+
+  '@fontsource-variable/geist@5.3.1': {}
 
   '@fumadocs/tailwind@0.1.5(tailwindcss@4.3.5)':
     optionalDependencies:
