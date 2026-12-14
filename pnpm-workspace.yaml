@@ -11,6 +11,7 @@ catalog:
   "@antfu/eslint-config": ^9.5.1
   "@bomb.sh/tab": ^0.0.22
   "@eslint/js": ^10.0.1
+  "@lucide/solid": ^1.87.0
   "@oxlint/migrate": ^1.97.0
   "@oxlint/plugins": ^1.97.0
   "@stylistic/eslint-plugin": ^5.10.0
@@ -53,7 +54,16 @@ catalog:
   vitest: ^5.1.2
   dependency-cruiser: ^18.9.1
   "@ui-sdk/core": 0.1.0-beta.25
-  "@ui-sdk/react": 0.1.0-beta.25
+  "@ui-sdk/solid": 0.1.0-beta.25
+catalogs:
+  # Solid 2.0 and the packages that track it release in lockstep.
+  solid2:
+    "@solidjs/compiler": ^2.0.4
+    "@solidjs/vite-plugin": ^3.0.1
+    "@solidjs/web": ^2.0.5
+    "@tanstack/solid-router": ^2.0.0-rc.11
+    "@tanstack/solid-start": 2.0.0-rc.12
+    solid-js: ^2.0.5
 
 allowBuilds:
   lefthook: true

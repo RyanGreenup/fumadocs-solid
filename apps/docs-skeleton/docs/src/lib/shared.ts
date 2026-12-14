@@ -1,5 +1,3 @@
-import { createGetUrl } from "fumadocs-core/source";
-
 export const appName = "Tanstack Start";
 export const docsRoute = "/docs";
 export const docsImageRoute = "/og/docs";
@@ -11,10 +9,9 @@ export const gitConfig = {
   branch: "main",
 };
 
-const getImageUrl = createGetUrl(docsImageRoute);
-
 export function getPageImageUrl(page: { slugs: string[]; locale?: string }) {
   const segments = [...page.slugs, "image.webp"];
 
-  return { segments, url: getImageUrl(segments, page.locale) };
+  const prefix = page.locale ? `/${page.locale}` : "";
+  return { segments, url: `${prefix}${docsImageRoute}/${segments.join("/")}` };
 }

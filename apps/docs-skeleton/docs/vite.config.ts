@@ -1,6 +1,12 @@
+import solid from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
-import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import react from "@vitejs/plugin-react";
+import { tanstackStart } from "@tanstack/solid-start/plugin/vite";
+import type { Program } from "estree-jsx";
+import { visit as visitJs } from "estree-util-visit";
+import { remarkLLMs } from "fumadocs-core/mdx-plugins/remark-llms";
+import type { Root } from "mdast";
+import { visit } from "unist-util-visit";
+import type { VFile } from "vfile";
 import { fumadocsMdx } from "fumadocs-mdx/vite";
 import { nitro } from "nitro/vite";
 import { defineConfig, type Plugin } from "vite";
@@ -32,19 +38,56 @@ function nitroServiceWasmConditions(): Plugin {
 }
 
 export default defineConfig({
+  optimizeDeps: {
+    exclude: ["@ui-sdk/core"],
+    // Vite discovers dependencies of linked JSX late enough to interrupt hydration.
+    include: [
+      "fumadocs-ui > class-variance-authority",
+      "fumadocs-core/page-tree",
+      "fumadocs-ui > hast-util-from-dom",
+      "fumadocs-ui > micromark",
+      "fumadocs-ui > micromark-extension-gfm-table",
+      "fumadocs-ui > property-information",
+      "fumadocs-ui > scroll-into-view-if-needed",
+    ],
+  },
   server: {
     port: 3000,
   },
+  ssr: { noExternal: ["fumadocs-ui"] },
   plugins: [
-    fumadocsMdx(),
+    fumadocsMdx({
+      macro: false,
+      updateViteConfig: false,
+      globalOptions: {
+        mdxOptions: {
+          jsx: true,
+          jsxImportSource: "@solidjs/web",
+          elementAttributeNameCase: "html",
+          stylePropertyNameCase: "css",
+          rehypeCodeOptions: { tokens: "jsx" },
+          recmaPlugins: [solidMdxTags],
+          remarkPlugins: [
+            remarkLLMs,
+            () => (tree: Root, file: VFile) => {
+              const refs: { href: string }[] = [];
+              visit(tree, "link", (node) => {
+                refs.push({ href: node.url });
+              });
+              file.data.extractedReferences = refs;
+            },
+          ],
+          valueToExport: ["extractedReferences"],
+        },
+      },
+    }),
     tailwindcss(),
     tanstackStart({
       prerender: {
         enabled: true,
       },
     }),
-    react(),
-    // please see https://tanstack.com/start/latest/docs/framework/react/guide/hosting#nitro for guides on hosting
+    solid({ ssr: true, extensions: [".mdx", ".md"] }),
     nitro({
       preset: "vercel",
     }),
@@ -57,3 +100,44 @@ export default defineConfig({
     },
   },
 });
+
+// MDX emits `p: "p"` in its default component map. Solid calls each component
+// as a function, so compile these defaults as `p: props => <p {...props} />`.
+function solidMdxTags() {
+  return (tree: Program) => {
+    visitJs(tree, (node) => {
+      if (
+        node.type !== "VariableDeclarator" ||
+        node.id.type !== "Identifier" ||
+        node.id.name !== "_components" ||
+        node.init?.type !== "ObjectExpression"
+      )
+        return;
+      for (const prop of node.init.properties) {
+        if (
+          prop.type !== "Property" ||
+          prop.value.type !== "Literal" ||
+          typeof prop.value.value !== "string"
+        )
+          continue;
+        const props = { type: "Identifier", name: "props" } as const;
+        prop.value = {
+          type: "ArrowFunctionExpression",
+          params: [props],
+          expression: true,
+          body: {
+            type: "JSXElement",
+            children: [],
+            closingElement: null,
+            openingElement: {
+              type: "JSXOpeningElement",
+              selfClosing: true,
+              name: { type: "JSXIdentifier", name: prop.value.value },
+              attributes: [{ type: "JSXSpreadAttribute", argument: props }],
+            },
+          },
+        };
+      }
+    });
+  };
+}

@@ -1,14 +1,10 @@
 # docs
 
-This is a Tanstack Start application generated with
-[Create Fumadocs](https://github.com/fuma-nama/fumadocs).
+This app uses TanStack Start, Solid 2, and the local `fumadocs-ui` package.
 
-Run development server:
+From the workspace root, build the UI package before you start Vite:
 
 ```bash
-npm run dev
-# or
-pnpm dev
-# or
-yarn dev
+pnpm --filter fumadocs-ui build
+pnpm --filter docs dev
 ```

@@ -1,9 +1,9 @@
-import { redirect } from "@tanstack/react-router";
+import { redirect } from "@tanstack/solid-router";
 import {
   createMiddleware,
   createCsrfMiddleware,
   createStart,
-} from "@tanstack/react-start";
+} from "@tanstack/solid-start";
 import { isMarkdownPreferred } from "fumadocs-core/negotiation";
 
 import { docsRoute } from "@/lib/shared";

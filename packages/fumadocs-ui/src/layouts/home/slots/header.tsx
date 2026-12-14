@@ -1,28 +1,20 @@
-"use client";
+import type { ComponentProps, JSX } from "@solidjs/web";
 
+import { ChevronDown, Languages } from "@lucide/solid";
 import {
   NavigationMenu,
-  NavigationMenuContent,
-  NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuList,
-  NavigationMenuTrigger,
   NavigationMenuViewport,
-} from "@ui-sdk/react/navigation-menu";
-import { cva } from "class-variance-authority";
-import Link from "fumadocs-core/link";
-import { ChevronDown, Languages } from "lucide-react";
+} from "@ui-sdk/solid/navigation-menu";
+import { Separator } from "@ui-sdk/solid/separator";
 import {
-  type ComponentProps,
-  createContext,
-  Fragment,
-  use,
-  useEffect,
-  useEffectEvent,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+  createEffect,
+  createSignal,
+  dynamicComponent,
+  For,
+  omit,
+} from "solid-js";
 
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -30,346 +22,280 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { Link } from "@/framework";
 import { type LinkItemType, LinkItem } from "@/layouts/shared";
 import { cn } from "@/utils/cn";
-import { mergeRefs } from "@/utils/merge-refs";
 import { t } from "@/utils/t";
 import { useIsScrollTop } from "@/utils/use-is-scroll-top";
 
 import { useHomeLayout } from "..";
+import {
+  NavbarMenu,
+  NavbarMenuContent,
+  NavbarMenuLink,
+  NavbarMenuTrigger,
+  navItemVariants,
+} from "../navbar";
 
-export const navItemVariants = cva("[&_svg]:size-4", {
-  variants: {
-    variant: {
-      main: "inline-flex items-center gap-1 p-2 text-fd-muted-foreground transition-colors hover:text-fd-accent-foreground data-[active=true]:text-fd-primary",
-      button: buttonVariants({
-        variant: "secondary",
-        className: "gap-1.5",
-      }),
-      icon: buttonVariants({
-        variant: "ghost",
-        size: "icon",
-      }),
-    },
-  },
-  defaultVariants: {
-    variant: "main",
-  },
-});
-
-const MobileNavigationMenuContext = createContext<{
-  setOpen: (v: boolean) => void;
-} | null>(null);
+export { navItemVariants };
 
 export function Header(props: ComponentProps<"header">) {
-  const {
-    navItems,
-    menuItems,
-    slots,
-    props: { nav },
-  } = useHomeLayout();
-  const headerRef = useRef<HTMLElement>(null);
-  const [open, setOpen] = useState(false);
-  const [menuValue, setMenuValue] = useState<string | null>(null);
-  const transparentMode = nav?.transparentMode ?? "none";
-  const isTop = useIsScrollTop({ enabled: transparentMode === "top" }) ?? true;
-  const isNavTransparent =
-    transparentMode === "top" ? isTop : transparentMode === "always";
-
-  const onClick = useEffectEvent((e: Event) => {
-    const element = headerRef.current;
-    if (!open || !element) return;
-    if (element !== e.target && !element.contains(e.target as HTMLElement)) {
-      setOpen(false);
-    }
-  });
-
-  useEffect(() => {
-    window.addEventListener("click", onClick);
-
-    return () => {
-      window.removeEventListener("click", onClick);
-    };
-  }, []);
-
-  const list = (
-    <NavigationMenuList
-      // defaults to <ul>, but its children (nav title, link groups, controls) are not <li> —
-      // render a <div> for valid list semantics, like the Radix UI variant does with `asChild`
-      render={<div />}
-      className="flex h-14 w-full mx-auto max-w-(--fd-layout-width) items-center px-4"
-    >
-      {slots.navTitle && (
-        <slots.navTitle className="inline-flex items-center gap-2.5 font-semibold" />
-      )}
-      {nav?.children}
-      <ul className="flex flex-row items-center gap-2 px-6 max-sm:hidden">
-        {navItems
-          .filter((item) => !isSecondary(item))
-          .map((item, i) => (
-            <NavigationMenuLinkItem key={i} item={item} className="text-sm" />
-          ))}
-      </ul>
-      <div className="flex flex-row items-center justify-end gap-1.5 flex-1 max-lg:hidden">
-        {slots.searchTrigger && (
-          <slots.searchTrigger.full
-            hideIfDisabled
-            className="w-full rounded-full ps-2.5 max-w-[240px]"
-          />
-        )}
-        {slots.themeSwitch && <slots.themeSwitch />}
-        {slots.languageSelect && (
-          <slots.languageSelect.root>
-            <Languages className="size-5" />
-          </slots.languageSelect.root>
-        )}
-        <ul className="flex flex-row gap-2 items-center empty:hidden">
-          {navItems.filter(isSecondary).map((item, i) => (
-            <NavigationMenuLinkItem
-              key={i}
-              className={cn(
-                item.type === "icon" && "-mx-1 first:ms-0 last:me-0",
-              )}
-              item={item}
-            />
-          ))}
-        </ul>
-      </div>
-      <div className="flex flex-row items-center ms-auto -me-1.5 lg:hidden">
-        {slots.searchTrigger && (
-          <slots.searchTrigger.sm hideIfDisabled className="p-2" />
-        )}
-        <CollapsibleTrigger
-          aria-label={t("Toggle Menu", { note: "aria-label" })}
-          className={cn(
-            buttonVariants({
-              size: "icon",
-              variant: "ghost",
-            }),
-          )}
-          onPointerEnter={
-            nav?.enableHoverToOpen
-              ? () => {
-                  setOpen(true);
-                }
-              : undefined
-          }
-        >
-          <ChevronDown
-            className={cn("transition-transform", open && "rotate-180")}
-          />
-        </CollapsibleTrigger>
-      </div>
-    </NavigationMenuList>
+  const layout = useHomeLayout();
+  const { slots } = layout;
+  const NavTitle = dynamicComponent(() => slots.navTitle);
+  const Search = dynamicComponent(
+    () => slots.searchTrigger && slots.searchTrigger.full,
   );
+  const SmallSearch = dynamicComponent(
+    () => slots.searchTrigger && slots.searchTrigger.sm,
+  );
+  const Theme = dynamicComponent(() => slots.themeSwitch);
+  const Language = dynamicComponent(
+    () => slots.languageSelect && slots.languageSelect.root,
+  );
+  const LanguageText = dynamicComponent(
+    () => slots.languageSelect && slots.languageSelect.text,
+  );
+  let header!: HTMLElement;
+  const [open, setOpen] = createSignal(false);
+  const [menuValue, setMenuValue] = createSignal<string | null>(null);
+  const close = () => {
+    setOpen(false);
+  };
+  const isTop = useIsScrollTop({
+    get enabled() {
+      return layout.props.nav?.transparentMode === "top";
+    },
+  });
+  const transparent = () => {
+    const mode = layout.props.nav?.transparentMode;
+    return mode === "top" ? (isTop() ?? true) : mode === "always";
+  };
+
+  createEffect(open, (visible) => {
+    if (!visible) return;
+    const outside = (event: MouseEvent) => {
+      if (!event.composedPath().includes(header)) close();
+    };
+    window.addEventListener("click", outside);
+    return () => window.removeEventListener("click", outside);
+  });
 
   return (
     <Collapsible
-      open={open}
+      open={open()}
       onOpenChange={setOpen}
-      render={
+      render={(part) => (
         <header
           id="nd-nav"
-          {...props}
-          ref={mergeRefs(headerRef, props.ref)}
-          className={cn("sticky h-14 top-0 z-40", props.className)}
+          {...omit(props, "children", "ref")}
+          {...part}
+          ref={[
+            (node) => {
+              header = node;
+            },
+            props.ref,
+            part.ref,
+          ]}
+          class={cn("sticky h-14 top-0 z-40", props.class)}
+        />
+      )}
+    >
+      <NavigationMenu
+        aria-label="Main"
+        value={menuValue()}
+        onValueChange={setMenuValue}
+        class={cn(
+          "block backdrop-blur-lg border-b transition-[box-shadow,background-color,border-radius]",
+          open() && "max-lg:shadow-lg max-lg:rounded-b-2xl",
+          (open() || !transparent() || menuValue() !== null) &&
+            "bg-fd-background/80",
+        )}
+      >
+        <NavigationMenuList
+          render={(part) => <div {...part} />}
+          class="flex h-14 w-full mx-auto max-w-(--fd-layout-width) items-center px-4"
         >
-          <NavigationMenu
-            aria-label="Main"
-            value={menuValue}
-            onValueChange={setMenuValue}
-            className={cn(
-              "block backdrop-blur-lg border-b transition-[box-shadow,background-color,border-radius]",
-              open && "max-lg:shadow-lg max-lg:rounded-b-2xl",
-              (open || !isNavTransparent || menuValue !== null) &&
-                "bg-fd-background/80",
-            )}
-          >
-            {list}
-            <CollapsibleContent className="mx-auto max-w-(--fd-layout-width) lg:hidden">
-              <div className="flex flex-col pt-2 p-4 sm:flex-row sm:items-center sm:justify-end">
-                <MobileNavigationMenuContext
-                  value={useMemo(() => ({ setOpen }), [])}
-                >
-                  {menuItems
-                    .filter((item) => !isSecondary(item))
-                    .map((item, i) => (
-                      <MobileNavigationMenuLinkItem
-                        key={i}
-                        item={item}
-                        className="sm:hidden"
-                      />
-                    ))}
-                  <div className="-ms-1.5 flex flex-row items-center gap-2 max-sm:mt-2">
-                    {menuItems.filter(isSecondary).map((item, i) => (
-                      <MobileNavigationMenuLinkItem
-                        key={i}
-                        item={item}
-                        className={cn(
-                          item.type === "icon" && "-mx-1 first:ms-0",
-                        )}
-                      />
-                    ))}
-                    <div role="separator" className="flex-1" />
-                    {slots.languageSelect && (
-                      <slots.languageSelect.root>
-                        <Languages className="size-5" />
-                        {slots.languageSelect.text && (
-                          <slots.languageSelect.text />
-                        )}
-                        <ChevronDown className="size-3 text-fd-muted-foreground" />
-                      </slots.languageSelect.root>
-                    )}
-                    {slots.themeSwitch && <slots.themeSwitch />}
-                  </div>
-                </MobileNavigationMenuContext>
-              </div>
-            </CollapsibleContent>
-            <NavigationMenuViewport
-              side="bottom"
-              anchor="#nd-nav"
-              sideOffset={0}
-              collisionPadding={5}
-              className="z-40 relative box-border border h-(--viewport-height) w-(--anchor-width) max-w-(--available-width) overflow-hidden rounded-xl bg-fd-popover/80 text-fd-popover-foreground backdrop-blur-md shadow-lg transition-[opacity,width,height] duration-(--duration) ease-(--easing) data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:opacity-0"
-              style={{
-                ["--duration" as string]: "0.35s",
-                ["--easing" as string]: "cubic-bezier(0.22, 1, 0.36, 1)",
-              }}
+          <NavTitle class="inline-flex items-center gap-2.5 font-semibold" />
+          {layout.props.nav?.children}
+          <ul class="flex flex-row items-center gap-2 px-6 max-sm:hidden">
+            <For each={layout.navItems.filter((item) => !isSecondary(item))}>
+              {(item) => renderNavItem(item, "text-sm")}
+            </For>
+          </ul>
+          <div class="flex flex-row items-center justify-end gap-1.5 flex-1 max-lg:hidden">
+            <Search
+              hideIfDisabled
+              class="w-full rounded-full ps-2.5 max-w-[240px]"
             />
-          </NavigationMenu>
-        </header>
-      }
-    />
+            <Theme />
+            <Language>
+              <Languages class="size-5" />
+            </Language>
+            <ul class="flex flex-row gap-2 items-center empty:hidden">
+              <For each={layout.navItems.filter(isSecondary)}>
+                {(item) =>
+                  renderNavItem(
+                    item,
+                    item.type === "icon"
+                      ? "-mx-1 first:ms-0 last:me-0"
+                      : undefined,
+                  )
+                }
+              </For>
+            </ul>
+          </div>
+          <div class="flex flex-row items-center ms-auto -me-1.5 lg:hidden">
+            <SmallSearch hideIfDisabled class="p-2" />
+            <CollapsibleTrigger
+              aria-label={t("Toggle Menu", { note: "aria-label" })}
+              class={buttonVariants({ size: "icon", variant: "ghost" })}
+              onPointerEnter={() => {
+                if (layout.props.nav?.enableHoverToOpen) setOpen(true);
+              }}
+            >
+              <ChevronDown
+                class={cn("transition-transform", open() && "rotate-180")}
+              />
+            </CollapsibleTrigger>
+          </div>
+        </NavigationMenuList>
+        <CollapsibleContent class="mx-auto max-w-(--fd-layout-width) lg:hidden">
+          <div class="flex flex-col pt-2 p-4 sm:flex-row sm:items-center sm:justify-end">
+            <For each={layout.menuItems.filter((item) => !isSecondary(item))}>
+              {(item) => renderMobileItem(item, close, "sm:hidden")}
+            </For>
+            <div class="-ms-1.5 flex flex-row items-center gap-2 max-sm:mt-2">
+              <For each={layout.menuItems.filter(isSecondary)}>
+                {(item) =>
+                  renderMobileItem(
+                    item,
+                    close,
+                    item.type === "icon" ? "-mx-1 first:ms-0" : undefined,
+                  )
+                }
+              </For>
+              <Separator class="flex-1" />
+              <Language>
+                <Languages class="size-5" />
+                <LanguageText />
+                <ChevronDown class="size-3 text-fd-muted-foreground" />
+              </Language>
+              <Theme />
+            </div>
+          </div>
+        </CollapsibleContent>
+        <NavigationMenuViewport
+          side="bottom"
+          anchor="#nd-nav"
+          sideOffset={0}
+          collisionPadding={5}
+          class="z-40 relative box-border border h-(--viewport-height) w-(--anchor-width) max-w-(--available-width) overflow-hidden rounded-xl bg-fd-popover/80 text-fd-popover-foreground backdrop-blur-md shadow-lg transition-[opacity,width,height] duration-(--duration) ease-(--easing) data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:opacity-0"
+          style={{
+            "--duration": "0.35s",
+            "--easing": "cubic-bezier(0.22, 1, 0.36, 1)",
+          }}
+        />
+      </NavigationMenu>
+    </Collapsible>
   );
 }
 
 function isSecondary(item: LinkItemType): boolean {
-  if ("secondary" in item && item.secondary != null) return item.secondary;
-
-  return item.type === "icon";
+  return "secondary" in item && item.secondary != null
+    ? item.secondary
+    : item.type === "icon";
 }
 
-function NavigationMenuLinkItem({
-  item,
-  className,
-  ...props
-}: {
-  item: LinkItemType;
-  className?: string;
-}) {
-  if (item.type === "custom") return item.children;
-
+function renderNavItem(item: LinkItemType, classes?: string) {
+  if (item.type === "custom") return <>{item.children}</>;
   if (item.type === "menu") {
-    const children = item.items.map((child, j) => {
-      if (child.type === "custom") {
-        return <Fragment key={j}>{child.children}</Fragment>;
-      }
-
-      const {
-        banner = child.icon ? (
-          <div className="w-fit rounded-md border bg-fd-muted p-1 [&_svg]:size-4">
-            {child.icon}
-          </div>
-        ) : null,
-        ...rest
-      } = child.menu ?? {};
-
-      return (
-        <NavigationMenuLink
-          key={`${j}-${child.url}`}
-          render={
-            <Link
-              href={child.url}
-              external={child.external}
-              {...rest}
-              className={cn(
-                "flex flex-col gap-2 rounded-lg border bg-fd-card p-3 transition-colors hover:bg-fd-accent/80 hover:text-fd-accent-foreground",
-                rest.className,
-              )}
-            >
-              {rest.children ?? (
-                <>
-                  {banner}
-                  <p className="text-base font-medium">{child.text}</p>
-                  <p className="text-sm text-fd-muted-foreground empty:hidden">
-                    {child.description}
-                  </p>
-                </>
-              )}
-            </Link>
-          }
-        />
-      );
-    });
-
     return (
-      <NavigationMenuItem className={cn("list-none", className)} {...props}>
-        <NavigationMenuTrigger className={cn(navItemVariants(), "rounded-md")}>
-          {item.url ? (
-            <Link href={item.url} external={item.external}>
-              {item.text}
-            </Link>
-          ) : (
-            item.text
-          )}
-        </NavigationMenuTrigger>
-        <NavigationMenuContent
-          className={cn(
-            "absolute top-0 start-0 w-full p-3",
-            "transition-[opacity,transform,translate] duration-(--duration) ease-(--easing)",
-            "data-starting-style:opacity-0 data-ending-style:opacity-0",
-            "data-starting-style:data-[motion=from-start]:-translate-x-1/2",
-            "data-starting-style:data-[motion=from-end]:translate-x-1/2",
-            "data-ending-style:data-[motion=to-end]:translate-x-1/2",
-            "data-ending-style:data-[motion=to-start]:-translate-x-1/2",
-            "grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3",
-          )}
-        >
-          {children}
-        </NavigationMenuContent>
-      </NavigationMenuItem>
+      <NavbarMenu class={classes}>
+        {item.url ? (
+          <NavbarMenuTrigger
+            render={(part) => (
+              <Link {...part} href={item.url} external={item.external} />
+            )}
+          >
+            {item.text}
+          </NavbarMenuTrigger>
+        ) : (
+          <NavbarMenuTrigger>{item.text}</NavbarMenuTrigger>
+        )}
+        <NavbarMenuContent>
+          <For each={item.items}>
+            {(child) => {
+              if (child.type === "custom") return <>{child.children}</>;
+              return (
+                <NavbarMenuLink
+                  external={child.external}
+                  {...omit(child.menu ?? {}, "banner", "children", "href")}
+                  href={
+                    typeof child.menu?.href === "string"
+                      ? child.menu.href
+                      : child.url
+                  }
+                >
+                  {child.menu?.children ?? (
+                    <>
+                      {child.menu?.banner !== undefined
+                        ? child.menu.banner
+                        : child.icon && (
+                            <div class="w-fit rounded-md border bg-fd-muted p-1 [&_svg]:size-4">
+                              {child.icon}
+                            </div>
+                          )}
+                      <p class="text-base font-medium">{child.text}</p>
+                      <p class="text-sm text-fd-muted-foreground empty:hidden">
+                        {child.description}
+                      </p>
+                    </>
+                  )}
+                </NavbarMenuLink>
+              );
+            }}
+          </For>
+        </NavbarMenuContent>
+      </NavbarMenu>
     );
   }
 
   return (
-    <NavigationMenuItem className={cn("list-none", className)} {...props}>
+    <NavbarMenu class={classes}>
       <NavigationMenuLink
-        render={
-          <LinkItem
-            item={item}
-            aria-label={item.type === "icon" ? item.label : undefined}
-            className={cn(navItemVariants({ variant: item.type }))}
-          >
-            {item.type === "icon" ? item.icon : item.text}
-          </LinkItem>
-        }
-      />
-    </NavigationMenuItem>
+        render={(part) => <LinkItem {...part} item={item} />}
+        aria-label={item.type === "icon" ? item.label : undefined}
+        class={navItemVariants({ variant: item.type })}
+      >
+        {item.type === "icon" ? item.icon : item.text}
+      </NavigationMenuLink>
+    </NavbarMenu>
   );
 }
 
-function MobileNavigationMenuLinkItem({
-  item,
-  ...props
-}: {
-  item: LinkItemType;
-  className?: string;
-}) {
-  const { setOpen } = use(MobileNavigationMenuContext)!;
+const mobileLinks = {
+  main: "inline-flex items-center gap-2 py-1.5 transition-colors hover:text-fd-muted-foreground data-[active=true]:font-medium data-[active=true]:text-fd-primary [&_svg]:size-4",
+  icon: buttonVariants({ size: "icon", variant: "ghost" }),
+  button: buttonVariants({
+    variant: "secondary",
+    class: "gap-1.5 [&_svg]:size-4",
+  }),
+};
 
+function renderMobileItem(
+  item: LinkItemType,
+  close: () => void,
+  classes?: string,
+): JSX.Element {
   if (item.type === "custom")
-    return <div className={cn("grid", props.className)}>{item.children}</div>;
-
+    return <div class={cn("grid", classes)}>{item.children}</div>;
   if (item.type === "menu") {
     return (
-      <div className={cn("mb-4 flex flex-col", props.className)}>
-        <p className="mb-1 text-sm text-fd-muted-foreground">
+      <div class={cn("mb-4 flex flex-col", classes)}>
+        <p class="mb-1 text-sm text-fd-muted-foreground">
           {item.url ? (
-            <Link
-              href={item.url}
-              external={item.external}
-              onClick={() => setOpen(false)}
-            >
+            <Link href={item.url} external={item.external} onClick={close}>
               {item.icon}
               {item.text}
             </Link>
@@ -380,35 +306,19 @@ function MobileNavigationMenuLinkItem({
             </>
           )}
         </p>
-        {item.items.map((child, i) => (
-          <MobileNavigationMenuLinkItem key={i} item={child} />
-        ))}
+        <For each={item.items}>{(child) => renderMobileItem(child, close)}</For>
       </div>
     );
   }
-
   return (
     <LinkItem
       item={item}
-      className={cn(
-        {
-          main: "inline-flex items-center gap-2 py-1.5 transition-colors hover:text-fd-muted-foreground data-[active=true]:font-medium data-[active=true]:text-fd-primary [&_svg]:size-4",
-          icon: buttonVariants({
-            size: "icon",
-            variant: "ghost",
-          }),
-          button: buttonVariants({
-            variant: "secondary",
-            className: "gap-1.5 [&_svg]:size-4",
-          }),
-        }[item.type ?? "main"],
-        props.className,
-      )}
+      class={cn(mobileLinks[item.type ?? "main"], classes)}
       aria-label={item.type === "icon" ? item.label : undefined}
-      onClick={() => setOpen(false)}
+      onClick={close}
     >
       {item.icon}
-      {item.type === "icon" ? undefined : item.text}
+      {item.type !== "icon" && item.text}
     </LinkItem>
   );
 }

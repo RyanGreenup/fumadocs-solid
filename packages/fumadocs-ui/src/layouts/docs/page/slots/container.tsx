@@ -1,29 +1,27 @@
-"use client";
-
-import type { ComponentProps } from "react";
+import type { ComponentProps } from "@solidjs/web";
 
 import { cn } from "@/utils/cn";
 
 import { useDocsPage } from "..";
 
 export function Container(props: ComponentProps<"article">) {
-  const { full } = useDocsPage();
+  const page = useDocsPage();
 
   return (
     <main
-      className="grid [grid-area:main] justify-items-center"
+      class="grid [grid-area:main] justify-items-center"
       data-layout-main=""
     >
       <article
         data-layout-content=""
-        data-full={full}
+        data-full={String(page.full)}
         {...props}
         id="nd-page"
-        className={cn(
+        class={cn(
           "flex flex-col min-w-0 w-full max-w-[900px] px-4 py-6 gap-4 md:px-6 md:pt-8 xl:px-8 xl:pt-14",
           "md:in-data-[sidebar-collapsed=true]:pt-16 xl:in-data-[sidebar-collapsed=true]:pt-14",
-          full && "max-w-[1168px]",
-          props.className,
+          page.full && "max-w-[1168px]",
+          props.class,
         )}
       >
         {props.children}

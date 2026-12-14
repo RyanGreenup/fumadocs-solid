@@ -1,17 +1,12 @@
-"use client";
+import { Airplay, Moon, Sun } from "@lucide/solid";
+import type { ComponentProps } from "@solidjs/web";
+import { Button } from "@ui-sdk/solid/button";
 import { cva } from "class-variance-authority";
-import { Airplay, Moon, Sun } from "lucide-react";
-import { type ComponentProps, useSyncExternalStore } from "react";
+import { createSignal, For, omit, onSettled, Show } from "solid-js";
 
-import {
-  type ColorSchemeValue,
-  setColorScheme,
-  useTheme,
-} from "@/provider/color-scheme";
+import { setColorScheme, useTheme } from "@/provider/color-scheme";
 import { cn } from "@/utils/cn";
 import { t } from "@/utils/t";
-
-const noop = () => () => {};
 
 const itemVariants = cva("size-6.5 p-1.5 text-fd-muted-foreground", {
   variants: {
@@ -23,90 +18,62 @@ const itemVariants = cva("size-6.5 p-1.5 text-fd-muted-foreground", {
 });
 
 const themes = [
-  ["light", Sun] as const,
-  ["dark", Moon] as const,
-  ["system", Airplay] as const,
-];
+  ["light", Sun, t("Light", { note: "aria-label" })],
+  ["dark", Moon, t("Dark", { note: "aria-label" })],
+  ["system", Airplay, t("System", { note: "aria-label" })],
+] as const;
 
 export interface ThemeSwitchProps extends ComponentProps<"div"> {
   mode?: "light-dark" | "light-dark-system";
 }
 
-export function ThemeSwitch({
-  className,
-  mode = "light-dark",
-  ...props
-}: ThemeSwitchProps) {
-  const { theme, resolvedTheme } = useTheme();
-  // `false` on the server and during hydration
-  const mounted = useSyncExternalStore(
-    noop,
-    () => true,
-    () => false,
-  );
-  const themeAriaLabels = {
-    light: t("Light", { note: "aria-label" }),
-    dark: t("Dark", { note: "aria-label" }),
-    system: t("System", { note: "aria-label" }),
-  };
-
-  const handleThemeChange = (next: ColorSchemeValue) => setColorScheme(next);
-
-  const container = cn(
-    "inline-flex items-center rounded-full border p-1 overflow-hidden *:rounded-full",
-    className,
-  );
-
-  if (mode === "light-dark") {
-    const value = mounted ? resolvedTheme : null;
-
-    return (
-      <button
-        className={container}
-        aria-label={t("Toggle Theme", { note: "aria-label" })}
-        onClick={() => handleThemeChange(value === "light" ? "dark" : "light")}
-        data-theme-toggle=""
-      >
-        {themes.map(([key, Icon]) => {
-          if (key === "system") return;
-
-          return (
-            <Icon
-              key={key}
-              fill="currentColor"
-              className={cn(itemVariants({ active: value === key }))}
-            />
-          );
-        })}
-      </button>
+export function ThemeSwitch(props: ThemeSwitchProps) {
+  const theme = useTheme();
+  const [mounted, setMounted] = createSignal(false);
+  onSettled(() => {
+    setMounted(true);
+  });
+  const container = () =>
+    cn(
+      "inline-flex items-center rounded-full border p-1 overflow-hidden *:rounded-full",
+      props.class,
     );
-  }
-
-  const value = mounted ? theme : null;
 
   return (
-    <div className={container} data-theme-toggle="" {...props}>
-      <button
-        aria-label={themeAriaLabels.light}
-        className={cn(itemVariants({ active: value === "light" }))}
-        onClick={() => handleThemeChange("light")}
-      >
-        <Sun className="size-full" fill="currentColor" />
-      </button>
-      <button
-        aria-label={themeAriaLabels.dark}
-        className={cn(itemVariants({ active: value === "dark" }))}
-        onClick={() => handleThemeChange("dark")}
-      >
-        <Moon className="size-full" fill="currentColor" />
-      </button>
-      <button
-        aria-label={themeAriaLabels.system}
-        className={cn(itemVariants({ active: value === "system" }))}
-        onClick={() => handleThemeChange("system")}
-      >
-        <Airplay className="size-full" fill="currentColor" />
-      </button>
-    </div>
+    <Show
+      when={props.mode === "light-dark-system"}
+      fallback={
+        <Button
+          class={container()}
+          aria-label={t("Toggle Theme", { note: "aria-label" })}
+          onClick={() => setColorScheme(theme.resolvedTheme === "light" ? "dark" : "light")}
+          data-theme-toggle=""
+        >
+          <Sun
+            fill="currentColor"
+            class={itemVariants({ active: mounted() && theme.resolvedTheme === "light" })}
+          />
+          <Moon
+            fill="currentColor"
+            class={itemVariants({ active: mounted() && theme.resolvedTheme === "dark" })}
+          />
+        </Button>
+      }
+    >
+      <div {...omit(props, "mode", "children")} class={container()} data-theme-toggle="">
+        <For each={themes}>
+          {([key, Icon, label]) => (
+            <Button
+              aria-label={label}
+              aria-pressed={mounted() && theme.theme === key ? "true" : "false"}
+              class={itemVariants({ active: mounted() && theme.theme === key })}
+              onClick={() => setColorScheme(key)}
+            >
+              <Icon class="size-full" fill="currentColor" />
+            </Button>
+          )}
+        </For>
+      </div>
+    </Show>
   );
 }

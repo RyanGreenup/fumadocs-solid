@@ -1,8 +1,8 @@
-"use client";
+import type { ComponentProps } from "@solidjs/web";
 
-import { Button } from "@ui-sdk/react/button";
-import { X } from "lucide-react";
-import { type HTMLAttributes, useEffect, useState } from "react";
+import { X } from "@lucide/solid";
+import { Button } from "@ui-sdk/solid/button";
+import { createEffect, createMemo, createSignal, omit, Show } from "solid-js";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/utils/cn";
@@ -10,137 +10,146 @@ import { t } from "@/utils/t";
 
 type BannerVariant = "rainbow" | "normal";
 
-export function Banner({
-  id,
-  variant = "normal",
-  changeLayout = true,
-  height = "3rem",
-  rainbowColors = [
-    "rgba(0,149,255,0.56)",
-    "rgba(231,77,255,0.77)",
-    "rgba(255,0,0,0.73)",
-    "rgba(131,255,166,0.66)",
-  ],
-  ...props
-}: HTMLAttributes<HTMLDivElement> & {
-  /**
-   * @defaultValue 3rem
-   */
-  height?: string;
+const defaultColors = [
+  "rgba(0,149,255,0.56)",
+  "rgba(231,77,255,0.77)",
+  "rgba(255,0,0,0.73)",
+  "rgba(131,255,166,0.66)",
+];
 
-  /**
-   * @defaultValue 'normal'
-   */
-  variant?: BannerVariant;
+export function Banner(
+  props: ComponentProps<"div"> & {
+    /**
+     * @defaultValue 3rem
+     */
+    height?: string;
 
-  /**
-   * For rainbow variant only, customize the colors
-   */
-  rainbowColors?: string[];
+    /**
+     * @defaultValue 'normal'
+     */
+    variant?: BannerVariant;
 
-  /**
-   * Change Fumadocs layout styles
-   *
-   * @defaultValue true
-   */
-  changeLayout?: boolean;
-}) {
-  const [open, setOpen] = useState(true);
-  const globalKey = id ? `nd-banner-${encodeBase32(id)}` : null;
+    /**
+     * For rainbow variant only, customize the colors
+     */
+    rainbowColors?: string[];
 
-  useEffect(() => {
+    /**
+     * Change Fumadocs layout styles
+     *
+     * @defaultValue true
+     */
+    changeLayout?: boolean;
+  },
+) {
+  const [open, setOpen] = createSignal(true);
+  const key = createMemo(() =>
+    props.id ? `nd-banner-${encodeBase32(props.id)}` : undefined,
+  );
+  const height = createMemo(() => props.height ?? "3rem");
+
+  createEffect(key, (id) => {
+    let closed = false;
     try {
-      if (globalKey && localStorage.getItem(globalKey) === "true")
-        setOpen(false);
+      closed = !!id && localStorage.getItem(id) === "true";
     } catch {
-      // blocked storage, the banner shows again
+      // Blocked storage leaves the banner visible.
     }
-  }, [globalKey]);
+    setOpen(!closed);
+    if (id) document.documentElement.classList.remove(id);
+  });
 
   function onClose() {
     setOpen(false);
+    const id = key();
     try {
-      if (globalKey) localStorage.setItem(globalKey, "true");
+      if (id) localStorage.setItem(id, "true");
     } catch {
-      // blocked storage, the banner shows again after reloading
+      // Blocked storage lets the banner return on reload.
     }
   }
 
-  if (!open) return null;
-
   return (
-    <div
-      id={id}
-      {...props}
-      className={cn(
-        "sticky top-0 z-40 flex flex-row items-center justify-center px-4 text-center text-sm font-medium",
-        variant === "normal" && "bg-fd-secondary",
-        variant === "rainbow" && "bg-fd-background",
-        !open && "hidden",
-        props.className,
-      )}
-      style={{
-        height,
-      }}
-    >
-      {changeLayout && open ? (
-        <style>
-          {globalKey
-            ? `:root:not(.${globalKey}) { --fd-banner-height: ${height}; }`
-            : `:root { --fd-banner-height: ${height}; }`}
-        </style>
-      ) : null}
-      {globalKey ? (
-        <style>{`.${globalKey} #${id} { display: none; }`}</style>
-      ) : null}
-      {globalKey ? (
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `try { if (localStorage.getItem('${globalKey}') === 'true') document.documentElement.classList.add('${globalKey}'); } catch {}`,
-          }}
-        />
-      ) : null}
-
-      {variant === "rainbow"
-        ? flow({
-            colors: rainbowColors,
-          })
-        : null}
-      {props.children}
-      {id ? (
-        <Button
-          aria-label={t("Close Banner", { note: "aria-label" })}
-          onClick={onClose}
-          className={cn(
-            buttonVariants({
+    <Show when={open()}>
+      <div
+        {...omit(
+          props,
+          "height",
+          "variant",
+          "rainbowColors",
+          "changeLayout",
+          "children",
+        )}
+        data-banner={key()}
+        class={cn(
+          "sticky top-0 z-40 flex flex-row items-center justify-center px-4 text-center text-sm font-medium",
+          props.variant === "rainbow" ? "bg-fd-background" : "bg-fd-secondary",
+          props.class,
+        )}
+        style={{ height: height() }}
+      >
+        <Show when={props.changeLayout !== false}>
+          <style nonce={props.nonce}>
+            {`:root${key() ? `:not(.${key()})` : ""} { --fd-banner-height: ${height()}; }`}
+          </style>
+        </Show>
+        <Show when={key()}>
+          {(id) => (
+            <>
+              <style
+                nonce={props.nonce}
+              >{`.${id()} [data-banner=${id()}] { display: none; }`}</style>
+              <script
+                nonce={props.nonce}
+                innerHTML={`try { if (localStorage.getItem('${id()}') === 'true') document.documentElement.classList.add('${id()}'); } catch {}`}
+              />
+            </>
+          )}
+        </Show>
+        <Show when={props.variant === "rainbow"}>
+          <Flow colors={props.rainbowColors ?? defaultColors} />
+        </Show>
+        {props.children}
+        <Show when={props.id}>
+          <Button
+            aria-label={t("Close Banner", { note: "aria-label" })}
+            onClick={onClose}
+            class={buttonVariants({
               variant: "ghost",
-              className:
+              class:
                 "absolute inset-e-2 top-1/2 -translate-y-1/2 text-fd-muted-foreground/50",
               size: "icon-sm",
-            }),
-          )}
-        >
-          <X />
-        </Button>
-      ) : null}
-    </div>
+            })}
+          >
+            <X />
+          </Button>
+        </Show>
+      </div>
+    </Show>
   );
 }
 
 const maskImage =
   "linear-gradient(to bottom,white,transparent), radial-gradient(circle at top center, white, transparent)";
 
-function flow({ colors }: { colors: string[] }) {
+function Flow(props: { colors: string[] }) {
+  const gradient = createMemo(() => {
+    const colors = props.colors;
+    const stops = colors.map(
+      (color, index) => `${color} ${(index * 50) / colors.length}%`,
+    );
+    return `repeating-linear-gradient(70deg, ${stops.join(", ")}, ${colors[0]} 50%)`;
+  });
   return (
     <>
       <div
-        className="absolute inset-0 -z-1"
+        class="absolute inset-0 -z-1"
         style={{
-          maskImage,
-          maskComposite: "intersect",
+          "mask-image": maskImage,
+          "mask-composite": "intersect",
           animation: "fd-moving-banner 20s linear infinite",
-          backgroundImage: `repeating-linear-gradient(70deg, ${[...colors, colors[0]].map((color, i) => `${color} ${(i * 50) / colors.length}%`).join(", ")})`,
-          backgroundSize: "200% 100%",
+          "background-image": gradient(),
+          "background-size": "200% 100%",
           filter: "saturate(2)",
         }}
       />

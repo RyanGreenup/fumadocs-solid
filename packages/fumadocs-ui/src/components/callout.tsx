@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode, CSSProperties } from "react";
+import type { ComponentProps, JSX } from "@solidjs/web";
 
 import {
   CircleCheck,
@@ -6,7 +6,8 @@ import {
   Info,
   Lightbulb,
   TriangleAlert,
-} from "lucide-react";
+} from "@lucide/solid";
+import { createMemo, dynamicComponent, omit, Show } from "solid-js";
 
 import { cn } from "@/utils/cn";
 
@@ -16,107 +17,84 @@ export type CalloutType =
   | "error"
   | "success"
   | "warning"
+  | "tip"
   | "idea";
 
-const iconClass = "size-5 -me-0.5 fill-(--callout-color) text-fd-card";
+const icons = {
+  info: Info,
+  warning: TriangleAlert,
+  error: CircleX,
+  success: CircleCheck,
+  idea: Lightbulb,
+};
 
-export function Callout({
-  children,
-  title,
-  ...props
-}: { title?: ReactNode } & Omit<CalloutContainerProps, "title">) {
+export function Callout(
+  props: { title?: JSX.Element } & Omit<CalloutContainerProps, "title">,
+) {
   return (
-    <CalloutContainer {...props}>
-      {title && <CalloutTitle>{title}</CalloutTitle>}
-      <CalloutDescription>{children}</CalloutDescription>
+    <CalloutContainer {...omit(props, "title", "children")}>
+      <Show when={props.title}>
+        {(title) => <CalloutTitle>{title()}</CalloutTitle>}
+      </Show>
+      <CalloutDescription>{props.children}</CalloutDescription>
     </CalloutContainer>
   );
 }
 
 export interface CalloutContainerProps extends ComponentProps<"div"> {
-  /**
-   * @defaultValue info
-   */
   type?: CalloutType;
-
-  /**
-   * Force an icon
-   */
-  icon?: ReactNode;
+  icon?: JSX.Element;
 }
 
-function resolveAlias(type: CalloutType) {
-  if (type === "warn") return "warning";
-  if ((type as unknown) === "tip") return "info";
-  return type;
-}
-
-export function CalloutContainer({
-  type: inputType = "info",
-  icon,
-  children,
-  className,
-  style,
-  ...props
-}: CalloutContainerProps) {
-  const type = resolveAlias(inputType);
+export function CalloutContainer(props: CalloutContainerProps) {
+  const type = createMemo(() => {
+    if (props.type === "warn") return "warning";
+    if (props.type === "tip") return "info";
+    return props.type ?? "info";
+  });
+  const Icon = dynamicComponent(() => icons[type()]);
+  const style = () => {
+    const color = `var(--color-fd-${type()}, var(--color-fd-muted))`;
+    return typeof props.style === "string"
+      ? `--callout-color:${color};${props.style}`
+      : { "--callout-color": color, ...props.style };
+  };
 
   return (
     <div
-      className={cn(
+      {...omit(props, "type", "icon", "class", "style", "children")}
+      class={cn(
         "flex gap-2 my-4 rounded-xl border bg-fd-card p-3 ps-1 text-sm text-fd-card-foreground",
-        className,
+        props.class,
       )}
-      style={
-        {
-          "--callout-color": `var(--color-fd-${type}, var(--color-fd-muted))`,
-          ...style,
-        } as CSSProperties
-      }
-      {...props}
+      style={style()}
     >
-      <div role="none" className="w-0.5 bg-(--callout-color)/50 rounded-sm" />
-      {icon ??
-        {
-          info: <Info className={iconClass} />,
-          warning: <TriangleAlert className={iconClass} />,
-          error: <CircleX className={iconClass} />,
-          success: <CircleCheck className={iconClass} />,
-          idea: (
-            <Lightbulb className="size-5 -me-0.5 fill-(--callout-color) text-(--callout-color)" />
-          ),
-        }[type]}
-      <div className="flex flex-col gap-2 min-w-0 flex-1">{children}</div>
+      <div role="none" class="w-0.5 bg-(--callout-color)/50 rounded-sm" />
+      {props.icon ?? (
+        <Icon
+          class={cn(
+            "size-5 -me-0.5 fill-(--callout-color)",
+            type() === "idea" ? "text-(--callout-color)" : "text-fd-card",
+          )}
+        />
+      )}
+      <div class="flex flex-col gap-2 min-w-0 flex-1">{props.children}</div>
     </div>
   );
 }
 
-export function CalloutTitle({
-  children,
-  className,
-  ...props
-}: ComponentProps<"p">) {
-  return (
-    <p className={cn("font-medium my-0!", className)} {...props}>
-      {children}
-    </p>
-  );
+export function CalloutTitle(props: ComponentProps<"p">) {
+  return <p {...props} class={cn("font-medium my-0!", props.class)} />;
 }
 
-export function CalloutDescription({
-  children,
-  className,
-  ...props
-}: ComponentProps<"p">) {
+export function CalloutDescription(props: ComponentProps<"div">) {
   return (
     <div
-      className={cn(
-        "text-fd-muted-foreground prose-no-margin empty:hidden",
-        className,
-      )}
       {...props}
-    >
-      {children}
-    </div>
+      class={cn(
+        "text-fd-muted-foreground prose-no-margin empty:hidden",
+        props.class,
+      )}
+    />
   );
 }

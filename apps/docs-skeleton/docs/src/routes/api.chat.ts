@@ -1,5 +1,5 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/solid-router";
 import {
   convertToModelMessages,
   createUIMessageStreamResponse,
@@ -22,9 +22,9 @@ interface CustomDocument extends DocumentData {
   description: string;
   content: string;
 }
-const searchServer = createSearchServer();
+let searchServer: Document<CustomDocument> | undefined;
 
-async function createSearchServer() {
+function createSearchServer() {
   const search = new Document<CustomDocument>({
     document: {
       id: "url",
@@ -33,33 +33,16 @@ async function createSearchServer() {
     },
   });
 
-  const docs = await chunkedAll(
-    source.getPages().map(async (page) => {
-      if (!("getText" in page.data)) return null;
-
-      return {
-        title: page.data.title,
-        description: page.data.description,
-        url: page.url,
-        content: await page.data.getText("processed"),
-      } as CustomDocument;
-    }),
-  );
-
-  for (const doc of docs) {
-    if (doc) search.add(doc);
+  for (const page of source.getPages()) {
+    search.add({
+      title: page.data.title,
+      description: page.data.description ?? "",
+      url: page.url,
+      content: page.data.markdown,
+    });
   }
 
   return search;
-}
-
-async function chunkedAll<O>(promises: Promise<O>[]): Promise<O[]> {
-  const SIZE = 50;
-  const out: O[] = [];
-  for (let i = 0; i < promises.length; i += SIZE) {
-    out.push(...(await Promise.all(promises.slice(i, i + SIZE))));
-  }
-  return out;
 }
 
 const openrouter = createOpenRouter({
@@ -121,8 +104,8 @@ const searchTool = tool({
     limit: z.number().int().min(1).max(100).default(10),
   }),
   async execute({ query, limit }): Promise<InferToolOutput<SearchTool>> {
-    const search = await searchServer;
-    return await search.searchAsync(query, {
+    searchServer ??= createSearchServer();
+    return searchServer.searchAsync(query, {
       limit,
       merge: true,
       enrich: true,

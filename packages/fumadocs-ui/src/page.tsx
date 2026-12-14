@@ -1,13 +1,12 @@
-"use client";
-import type { ComponentProps } from "react";
+import type { ComponentProps } from "@solidjs/web";
+
+import { omit, Show } from "solid-js";
 
 import { cn } from "@/utils/cn";
 
 import { useIsDocsLayout } from "./layouts/docs/client";
 import * as Docs from "./layouts/docs/page";
 import * as Notebook from "./layouts/notebook/page";
-
-// TODO: remove this compat layer on v17
 
 export {
   DocsDescription,
@@ -49,37 +48,33 @@ export interface DocsPageProps extends Docs.DocsPageProps {
 export function withArticle(props: ComponentProps<"main">) {
   return (
     <main
-      {...props}
-      className={cn(
-        "w-full max-w-[1400px] mx-auto px-4 py-12",
-        props.className,
-      )}
+      {...omit(props, "children")}
+      class={cn("w-full max-w-[1400px] mx-auto px-4 py-12", props.class)}
     >
-      <article className="prose">{props.children}</article>
+      <article class="prose">{props.children}</article>
     </main>
   );
 }
 
-export function DocsPage({
-  lastUpdate,
-  editOnGithub,
-  children,
-  ...props
-}: DocsPageProps) {
+export function DocsPage(props: DocsPageProps) {
   const { DocsPage, EditOnGitHub, PageLastUpdate } = useIsDocsLayout()
     ? Docs
     : Notebook;
 
   return (
-    <DocsPage {...props}>
-      {children}
-      <div className="flex flex-row flex-wrap items-center justify-between gap-4 empty:hidden">
-        {editOnGithub && (
-          <EditOnGitHub
-            href={`https://github.com/${editOnGithub.owner}/${editOnGithub.repo}/blob/${editOnGithub.sha ?? "main"}/${encodeURI(editOnGithub.path.startsWith("/") ? editOnGithub.path.slice(1) : editOnGithub.path)}`}
-          />
+    <DocsPage {...omit(props, "lastUpdate", "editOnGithub", "children")}>
+      {props.children}
+      <div class="flex flex-row flex-wrap items-center justify-between gap-4 empty:hidden">
+        <Show when={props.editOnGithub}>
+          {(edit) => (
+            <EditOnGitHub
+              href={`https://github.com/${edit().owner}/${edit().repo}/blob/${edit().sha ?? "main"}/${encodeURI(edit().path.replace(/^\//, ""))}`}
+            />
+          )}
+        </Show>
+        {props.lastUpdate != null && (
+          <PageLastUpdate date={new Date(props.lastUpdate)} />
         )}
-        {lastUpdate && <PageLastUpdate date={new Date(lastUpdate)} />}
       </div>
     </DocsPage>
   );

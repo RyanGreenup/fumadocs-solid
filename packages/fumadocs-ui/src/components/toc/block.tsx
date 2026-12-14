@@ -1,12 +1,13 @@
-"use client";
-import type { TOCItemType } from "fumadocs-core/toc";
-import type { ComponentProps } from "react";
+import type { ComponentProps } from "@solidjs/web";
+
+import { omit, Show } from "solid-js";
 
 import { cn } from "@/utils/cn";
 
 import type { TOCItemInfo, TOCTrackLayout } from "./toc";
 
-import { TOCItem as BaseItem, type TOCItemProps, TOCTrack } from ".";
+import { TOCTrack, useTOCItems } from ".";
+import { createItem } from "./item";
 
 export { TOCEmpty } from "./default";
 
@@ -17,6 +18,7 @@ const layoutBlock: TOCTrackLayout = (block, spy) => {
   // measured on resize only, so active changes never read layout
   const positions = new Map<string, [top: number, bottom: number]>();
   let height = 0;
+  let frame: number | undefined;
 
   const update = (items: TOCItemInfo[]) => {
     let top = -1;
@@ -35,8 +37,8 @@ const layoutBlock: TOCTrackLayout = (block, spy) => {
     }
     block.style.clipPath = `inset(${top}px 0 ${height - bottom}px round 8px)`;
     // place the block instantly at first, only animate the changes after
-    if (!block.hasAttribute("data-ready"))
-      requestAnimationFrame(() => block.setAttribute("data-ready", ""));
+    if (frame === undefined)
+      frame = requestAnimationFrame(() => block.setAttribute("data-ready", ""));
   };
 
   const observer = new ResizeObserver(() => {
@@ -56,52 +58,29 @@ const layoutBlock: TOCTrackLayout = (block, spy) => {
   observer.observe(container);
   const unsubscribe = spy.subscribe(() => update(spy.infos()));
   return () => {
+    if (frame !== undefined) cancelAnimationFrame(frame);
     observer.disconnect();
     unsubscribe();
   };
 };
 
-export function TOCItems({ className, children, ...props }: TOCItemsProps) {
+export function TOCItems(props: TOCItemsProps) {
   return (
-    <div className={cn("relative flex flex-col", className)} {...props}>
-      <TOCTrack
-        layout={layoutBlock}
-        className="absolute inset-0 bg-linear-to-r from-fd-primary/10 [clip-path:inset(0_0_100%)] data-ready:transition-[clip-path] duration-300 ease-out"
-      />
-      {children}
+    <div
+      {...omit(props, "children")}
+      class={cn("relative flex flex-col", props.class)}
+    >
+      <Show when={useTOCItems()} keyed>
+        {(_items) => (
+          <TOCTrack
+            layout={layoutBlock}
+            class="absolute inset-0 bg-linear-to-r from-fd-primary/10 [clip-path:inset(0_0_100%)] data-ready:transition-[clip-path] duration-300 ease-out"
+          />
+        )}
+      </Show>
+      {props.children}
     </div>
   );
 }
 
-function getItemOffset(depth: number): number {
-  if (depth <= 2) return 8;
-  if (depth === 3) return 20;
-  return 32;
-}
-
-export function TOCItem({
-  item,
-  ...props
-}: Omit<TOCItemProps, "href"> & { item: TOCItemType }) {
-  return (
-    <BaseItem
-      href={item.url}
-      {...props}
-      className={cn(
-        "group prose relative py-1 pe-2 text-[0.8125rem]/5 scroll-m-4 text-fd-muted-foreground hover:text-fd-accent-foreground transition-colors wrap-anywhere data-[active=true]:text-fd-primary",
-        props.className,
-      )}
-      style={{
-        paddingInlineStart: getItemOffset(item.depth),
-        ...props.style,
-      }}
-    >
-      {item._step !== undefined && (
-        <span className="inline-flex size-4 me-1.5 items-center justify-center rounded-full align-text-bottom bg-fd-muted text-fd-muted-foreground font-mono font-medium text-[10px] transition-colors group-data-[active=true]:bg-fd-primary group-data-[active=true]:text-fd-primary-foreground">
-          {item._step}
-        </span>
-      )}
-      {item.title}
-    </BaseItem>
-  );
-}
+export const TOCItem = createItem("block");

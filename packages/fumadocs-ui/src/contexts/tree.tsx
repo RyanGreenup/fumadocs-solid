@@ -1,10 +1,18 @@
-"use client";
-import { searchPath } from "fumadocs-core/breadcrumb";
-import { usePathname } from "fumadocs-core/framework";
+import type { JSX } from "@solidjs/web";
+
 import * as PageTree from "fumadocs-core/page-tree";
-import { type ReactNode, useMemo, useRef, createContext, use } from "react";
+import {
+  type Accessor,
+  createContext,
+  createMemo,
+  merge,
+  useContext,
+} from "solid-js";
 
 import type { LayoutTab } from "@/layouts/shared";
+
+import { searchPath } from "@/breadcrumb";
+import { usePathname } from "@/framework";
 
 type MakeRequired<O, K extends keyof O> = Omit<O, K> & Pick<Required<O>, K>;
 
@@ -14,52 +22,55 @@ interface TreeContextType {
 }
 
 const TreeContext = createContext<TreeContextType | null>(null);
-const PathContext = createContext<PageTree.Node[]>([]);
+const PathContext = createContext<Accessor<PageTree.Node[]>>(() => []);
 
-export function TreeContextProvider({
-  tree: rawTree,
-  children,
-}: {
+export function TreeContextProvider(props: {
   tree: PageTree.Root;
-  children: ReactNode;
+  children: JSX.Element;
 }) {
-  const nextIdRef = useRef(0);
+  let nextId = 0;
   const pathname = usePathname();
 
-  // I found that object-typed props passed from a RSC will be re-constructed, hence breaking all hooks' dependencies
-  // using the id here to make sure this never happens
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const tree = useMemo(() => rawTree, [rawTree.$id]);
-  const path = useMemo(() => {
+  const path = createMemo(() => {
+    const tree = props.tree;
+    const url = pathname();
     return (
-      searchPath(tree.children, pathname) ??
-      (tree.fallback ? searchPath(tree.fallback.children, pathname) : null) ??
+      searchPath(tree.children, url) ??
+      (tree.fallback && searchPath(tree.fallback.children, url)) ??
       []
     );
-  }, [tree, pathname]);
-
-  const root =
-    path.findLast((item) => item.type === "folder" && item.root) ?? tree;
-  root.$id ??= String(nextIdRef.current++);
+  });
+  const root = createMemo(() => {
+    const node =
+      path().findLast(
+        (item): item is PageTree.Folder =>
+          item.type === "folder" && !!item.root,
+      ) ?? props.tree;
+    node.$id ??= String(nextId++);
+    return node as TreeContextType["root"];
+  });
+  const context: TreeContextType = {
+    get root() {
+      return root();
+    },
+    get full() {
+      return props.tree;
+    },
+  };
 
   return (
-    <TreeContext
-      value={useMemo(
-        () => ({ root, full: tree }) as TreeContextType,
-        [root, tree],
-      )}
-    >
-      <PathContext value={path}>{children}</PathContext>
+    <TreeContext value={context}>
+      <PathContext value={path}>{props.children}</PathContext>
     </TreeContext>
   );
 }
 
 export function useTreePath(): PageTree.Node[] {
-  return use(PathContext);
+  return useContext(PathContext)();
 }
 
 export function useTreeContext(): TreeContextType {
-  const ctx = use(TreeContext);
+  const ctx = useContext(TreeContext);
 
   if (!ctx)
     throw new Error("You must wrap this component under <DocsLayout />");
@@ -79,35 +90,32 @@ export interface TabsGroup {
  * Tabs not bound to the page tree are appended to the group of `root: true` folders.
  */
 export function useTabsGroups(tabs: LayoutTab[]): TabsGroup[] {
-  const { full: tree } = useTreeContext();
-  const path = use(PathContext);
+  const tree = useTreeContext().full;
+  const path = useTreePath();
+  const out: TabsGroup[] = [];
+  const last = path.at(-1);
+  const page = last?.type === "page" ? last : undefined;
+  // The fallback tree shares the same scope as the main tree.
+  let scope = tree.fallback
+    ? [...tree.children, ...tree.fallback.children]
+    : tree.children;
 
-  return useMemo(() => {
-    const out: TabsGroup[] = [];
-    const last = path[path.length - 1];
-    const page = last?.type === "page" ? last : undefined;
-    // the fallback tree shares the same scope as the main tree
-    let scope = tree.fallback
-      ? [...tree.children, ...tree.fallback.children]
-      : tree.children;
+  for (const node of path) {
+    if (node.type !== "folder" || !node.root) continue;
+    const group: TabsGroup = { active: node, options: [] };
+    collectTabs(scope, node, page, tabs, group.options);
+    if (group.options.length > 0) out.push(group);
+    scope = node.children;
+  }
 
-    for (const node of path) {
-      if (node.type !== "folder" || !node.root) continue;
-      const group: TabsGroup = { active: node, options: [] };
-      collectTabs(scope, node, page, tabs, group.options);
-      if (group.options.length > 0) out.push(group);
-      scope = node.children;
-    }
+  const custom = tabs.filter((tab) => !tab.$folder);
+  if (custom.length > 0) {
+    const group = out.findLast((group) => group.active?.root === true);
+    if (group) group.options.push(...custom);
+    else out.push({ options: custom });
+  }
 
-    const custom = tabs.filter((tab) => !tab.$folder);
-    if (custom.length > 0) {
-      const group = out.findLast((group) => group.active?.root === true);
-      if (group) group.options.push(...custom);
-      else out.push({ options: custom });
-    }
-
-    return out;
-  }, [tabs, tree, path]);
+  return out;
 }
 
 /** collect the tabs of root folders with the same type as `active` within a scope */
@@ -123,12 +131,13 @@ function collectTabs(
     if (node.root === active.root) {
       const tab = tabs.find(
         (tab) =>
-          tab.$folder && (tab.$folder === node || tab.$folder.$id === node.$id),
+          tab.$folder === node ||
+          (node.$id !== undefined && tab.$folder?.$id === node.$id),
       );
       if (!tab) continue;
 
       const projection = page && PageTree.findProjection(active, node, page);
-      out.push(projection ? { ...tab, url: projection.url } : tab);
+      out.push(projection ? merge(tab, { url: projection.url }) : tab);
     } else if (!node.root) {
       // any other root folder starts a new scope
       collectTabs(node.children, active, page, tabs, out);

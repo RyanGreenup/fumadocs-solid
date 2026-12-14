@@ -1,24 +1,19 @@
-"use client";
-import { useSyncExternalStore } from "react";
+import { createEffect, createSignal } from "solid-js";
 
-const subscribe = (onChange: () => void) => {
-  window.addEventListener("scroll", onChange, { passive: true });
-  return () => window.removeEventListener("scroll", onChange);
-};
-const noop = () => () => {};
-const getServerSnapshot = () => undefined;
-
-/**
- * @returns `undefined` on the server, during hydration, or when disabled.
- */
-export function useIsScrollTop({
-  enabled = true,
-}: {
-  enabled?: boolean;
-}): boolean | undefined {
-  return useSyncExternalStore(
-    enabled ? subscribe : noop,
-    () => (enabled ? window.scrollY < 10 : undefined),
-    getServerSnapshot,
+export function useIsScrollTop(options: { enabled?: boolean }) {
+  const [atTop, setAtTop] = createSignal<boolean>();
+  createEffect(
+    () => options.enabled !== false,
+    (enabled) => {
+      if (!enabled) {
+        setAtTop(undefined);
+        return;
+      }
+      const update = () => setAtTop(window.scrollY < 10);
+      update();
+      window.addEventListener("scroll", update, { passive: true });
+      return () => window.removeEventListener("scroll", update);
+    },
   );
+  return atTop;
 }

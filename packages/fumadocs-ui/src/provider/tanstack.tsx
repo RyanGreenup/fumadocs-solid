@@ -1,25 +1,52 @@
-"use client";
-import type { Framework } from "fumadocs-core/framework";
-import type { ComponentProps } from "react";
+import { Link, useLocation, useRouter } from "@tanstack/solid-router";
+import { createMemo, omit } from "solid-js";
 
-import { TanstackProvider } from "fumadocs-core/framework/tanstack";
+import { FrameworkContext, type Framework, type LinkProps } from "@/framework";
 
-import { RootProvider as BaseProvider } from "@/provider/base";
+import {
+  RootProvider as BaseProvider,
+  type RootProviderProps as BaseProps,
+} from "./base";
 
-export interface RootProviderProps extends ComponentProps<typeof BaseProvider> {
-  /**
-   * Custom framework components to override Tanstack Router defaults
-   */
-  components?: {
-    Link?: Framework["Link"];
-    Image?: Framework["Image"];
-  };
+export interface RootProviderProps extends BaseProps {
+  components?: Pick<Framework, "Link" | "Image">;
 }
 
-export function RootProvider({ components, ...props }: RootProviderProps) {
+function RouterLink(props: LinkProps) {
+  const router = useRouter();
+  const target = createMemo(() => {
+    const [path, hash] = (props.href ?? "").split(/#(.*)/s);
+    const [to, search] = path.split(/\?(.*)/s);
+    return {
+      to,
+      hash,
+      search: search ? router.options.parseSearch(search) : undefined,
+    };
+  });
   return (
-    <TanstackProvider Link={components?.Link} Image={components?.Image}>
-      <BaseProvider {...props}>{props.children}</BaseProvider>
-    </TanstackProvider>
+    <Link
+      {...omit(props, "href", "prefetch", "external", "target")}
+      target={typeof props.target === "string" ? props.target : undefined}
+      {...target()}
+      preload={props.prefetch === false ? false : "intent"}
+    />
+  );
+}
+
+export function RootProvider(props: RootProviderProps) {
+  const router = useRouter();
+  const framework: Framework = {
+    pathname: useLocation({ select: (location) => location.pathname }),
+    router: {
+      push: (href) => void router.navigate({ href }),
+      replace: (href) => void router.navigate({ href, replace: true }),
+    },
+    Link: props.components?.Link ?? RouterLink,
+    Image: props.components?.Image,
+  };
+  return (
+    <FrameworkContext value={framework}>
+      <BaseProvider {...omit(props, "components")} />
+    </FrameworkContext>
   );
 }

@@ -1,14 +1,15 @@
-"use client";
 import type { TOCItemType } from "fumadocs-core/toc";
 
-import { EditIcon, SidebarIcon } from "lucide-react";
+import { SidebarIcon } from "@lucide/solid";
+import { dynamic, type ComponentProps } from "@solidjs/web";
 import {
-  type ComponentProps,
+  type Component,
   createContext,
-  type FC,
-  use,
-  useSyncExternalStore,
-} from "react";
+  omit,
+  useContext,
+  createMemo,
+  Show,
+} from "solid-js";
 
 import { SidebarCollapseTrigger, useSidebar } from "@/components/sidebar/base";
 import { buttonVariants } from "@/components/ui/button";
@@ -34,13 +35,13 @@ import {
 
 interface DocsPageSlots {
   toc: {
-    provider: FC<TOCProviderProps>;
-    main: FC<TOCProps>;
-    popover: FC<TOCPopoverProps>;
-    dropdown: FC<TOCDropdownProps>;
+    provider: Component<TOCProviderProps>;
+    main: Component<TOCProps>;
+    popover: Component<TOCPopoverProps>;
+    dropdown: Component<TOCDropdownProps>;
   };
-  footer: FC<FooterProps>;
-  breadcrumb: FC<BreadcrumbProps>;
+  footer: Component<FooterProps>;
+  breadcrumb: Component<BreadcrumbProps>;
 }
 
 export interface DocsPageProps extends ComponentProps<"article"> {
@@ -62,212 +63,181 @@ export interface DocsPageProps extends ComponentProps<"article"> {
 const PageContext = createContext<{
   full: boolean;
   slots: DocsPageSlots;
-} | null>(null);
+}>();
 
 export function useDocsPage() {
-  const context = use(PageContext);
-  if (!context)
-    throw new Error(
-      "Please use page components under <DocsPage /> (`fumadocs-ui/layouts/spacious/page`).",
-    );
-  return context;
+  return useContext(PageContext);
 }
 
-export function DocsPage({
-  full = false,
-  toc = [],
-  tableOfContent: { enabled: tocEnabled = !full, single, ...tocProps } = {},
-  tableOfContentPopover: {
-    enabled: tocPopoverEnabled,
-    ...tocPopoverProps
-  } = {},
-  breadcrumb: { enabled: breadcrumbEnabled = true, ...breadcrumb } = {},
-  footer: { enabled: footerEnabled = true, ...footer } = {},
-  slots: customSlots = {},
-  className,
-  children,
-  ...props
-}: DocsPageProps) {
-  tocPopoverEnabled ??= Boolean(
-    toc.length > 0 || tocPopoverProps.header || tocPopoverProps.footer,
-  );
+const empty: never[] = [];
+
+const defaultTOC = {
+  provider: TOCProvider,
+  main: TOC,
+  popover: TOCPopover,
+  dropdown: TOCDropdown,
+};
+
+export function DocsPage(props: DocsPageProps) {
   const slots: DocsPageSlots = {
-    breadcrumb: customSlots.breadcrumb ?? Breadcrumb,
-    footer: customSlots.footer ?? Footer,
-    toc: customSlots.toc ?? {
-      provider: TOCProvider,
-      main: TOC,
-      popover: TOCPopover,
-      dropdown: TOCDropdown,
+    get breadcrumb() {
+      return props.slots?.breadcrumb ?? Breadcrumb;
+    },
+    get footer() {
+      return props.slots?.footer ?? Footer;
+    },
+    get toc() {
+      return props.slots?.toc ?? defaultTOC;
     },
   };
+  const page = {
+    get full() {
+      return props.full ?? false;
+    },
+    slots,
+  };
+  const Provider = dynamic(() => slots.toc.provider);
+  const MainTOC = dynamic(() => slots.toc.main);
+  const Popover = dynamic(() => slots.toc.popover);
+  const Dropdown = dynamic(() => slots.toc.dropdown);
+  const PageBreadcrumb = dynamic(() => slots.breadcrumb);
+  const PageFooter = dynamic(() => slots.footer);
+  const tocEnabled = () => props.tableOfContent?.enabled ?? !page.full;
+  const popoverEnabled = () =>
+    props.tableOfContentPopover?.enabled ??
+    Boolean(
+      props.toc?.length ||
+      props.tableOfContentPopover?.header ||
+      props.tableOfContentPopover?.footer,
+    );
+  const container = omit(
+    props,
+    "toc",
+    "tableOfContent",
+    "tableOfContentPopover",
+    "full",
+    "slots",
+    "breadcrumb",
+    "footer",
+    "children",
+  );
   const layout = useSpaciousLayout();
-  const { aiChat } = layout.props;
-  const hasFolders =
-    useBreadcrumbItems(breadcrumb).length > 0 && breadcrumbEnabled;
+  const Actions = dynamic(() => layout.slots.actions);
+  const hasFolders = createMemo(
+    () =>
+      props.breadcrumb?.enabled !== false &&
+      useBreadcrumbItems(props.breadcrumb).length > 0,
+  );
 
   return (
-    <PageContext value={{ full, slots }}>
-      <slots.toc.provider
-        single={single}
-        toc={tocEnabled || tocPopoverEnabled ? toc : []}
+    <PageContext value={page}>
+      <Provider
+        single={props.tableOfContent?.single}
+        toc={tocEnabled() || popoverEnabled() ? (props.toc ?? empty) : empty}
       >
-        <div className="sticky top-[calc(var(--fd-banner-height,0px)+var(--fd-header-height))] z-30 [grid-area:toc-popover] self-start md:hidden">
-          {tocPopoverEnabled && <slots.toc.popover {...tocPopoverProps} />}
-          <div className="absolute inset-x-2 top-full h-[calc(var(--fd-layout-height)-var(--fd-header-height)-100%)] rounded-t-2xl border-x border-t outline-8 outline-fd-card [clip-path:inset(0_-8px_-8px)] bg-origin-border bg-linear-to-b from-fd-background to-transparent to-[16px] pointer-events-none" />
+        <div class="sticky top-[calc(var(--fd-banner-height,0px)+var(--fd-header-height))] z-30 [grid-area:toc-popover] self-start md:hidden">
+          {popoverEnabled() && (
+            <Popover {...omit(props.tableOfContentPopover ?? {}, "enabled")} />
+          )}
+          <div class="absolute inset-x-2 top-full h-[calc(var(--fd-layout-height)-var(--fd-header-height)-100%)] rounded-t-2xl border-x border-t outline-8 outline-fd-card [clip-path:inset(0_-8px_-8px)] bg-origin-border bg-linear-to-b from-fd-background to-transparent to-[16px] pointer-events-none" />
         </div>
         <main
           id="nd-page-panel"
-          className="@container flex flex-col min-w-0 [grid-area:main] mx-2 bg-fd-background md:ms-0 md:my-2 md:border"
+          class="@container flex flex-col min-w-0 [grid-area:main] mx-2 bg-fd-background md:ms-0 md:my-2 md:border"
         >
           <header
-            className={cn(
+            class={cn(
               "sticky top-[calc(var(--fd-banner-height,0px)+--spacing(2)+1px)] z-10 flex items-center gap-1.5 h-(--fd-header-height) ps-6 pe-4 bg-linear-to-b from-fd-background to-transparent pointer-events-none *:pointer-events-auto max-md:hidden",
               // the panel's frame stays in view while the window scrolls: its border is drawn on the background over the page, its outer shadow covers the page outside of it
               "before:absolute before:-inset-x-px before:-top-px before:h-[calc(var(--fd-layout-height)---spacing(4))] before:rounded-2xl before:shadow-[inset_0_0_0_1px_var(--color-fd-border),inset_0_0_0_1px_var(--color-fd-background),var(--shadow-sm),0_0_0_--spacing(4)_var(--color-fd-card)]",
               // shorter fade for an empty header start
-              hasFolders || tocPopoverEnabled ? "from-50%" : "to-40%",
+              hasFolders() || popoverEnabled() ? "from-50%" : "to-40%",
             )}
           >
             <ExpandSidebar />
-            {breadcrumbEnabled && <slots.breadcrumb {...breadcrumb} />}
-            {tocPopoverEnabled && (
+            {props.breadcrumb?.enabled !== false && (
+              <PageBreadcrumb {...omit(props.breadcrumb ?? {}, "enabled")} />
+            )}
+            {popoverEnabled() && (
               <div
-                className={cn(
+                class={cn(
                   "flex items-center gap-1.5 min-w-0 transition-[opacity,visibility] duration-300 motion-reduce:transition-none",
                   // in place of the hidden TOC
-                  tocEnabled &&
-                    !(aiChat?.open && aiChat.panel) &&
+                  tocEnabled() &&
+                    !(
+                      layout.props.aiChat?.open &&
+                      "panel" in layout.props.aiChat
+                    ) &&
                     "invisible opacity-0 @max-5xl:visible @max-5xl:opacity-100 @max-5xl:transition-none",
                 )}
               >
-                {hasFolders && (
-                  <span className="text-sm text-fd-muted-foreground/50">/</span>
+                {hasFolders() && (
+                  <span class="text-sm text-fd-muted-foreground/50">/</span>
                 )}
-                <slots.toc.dropdown {...tocPopoverProps} />
+                <Dropdown
+                  {...omit(props.tableOfContentPopover ?? {}, "enabled")}
+                />
               </div>
             )}
-            <layout.slots.actions className="ms-auto" />
+            <Actions class="ms-auto" />
           </header>
-          <div className="flex flex-1 items-start px-4 md:px-[max(--spacing(6),calc((100%-var(--fd-page-width)-var(--fd-toc-width))/2))]">
+          <div class="flex flex-1 items-start px-4 md:px-[max(--spacing(6),calc((100%-var(--fd-page-width)-var(--fd-toc-width))/2))]">
             <article
-              data-full={full}
-              className={cn(
+              {...container}
+              data-full={page.full}
+              class={cn(
                 "flex flex-col gap-4 w-full min-w-0 max-w-(--fd-page-width) pt-6 pb-8",
-                full && "layout:[--fd-page-width:1200px]",
-                className,
+                page.full && "layout:[--fd-page-width:1200px]",
+                props.class,
               )}
-              {...props}
               id="nd-page"
             >
-              {breadcrumbEnabled && (
-                <slots.breadcrumb
-                  {...breadcrumb}
-                  className={cn("md:hidden", breadcrumb.className)}
+              {props.breadcrumb?.enabled !== false && (
+                <PageBreadcrumb
+                  {...omit(props.breadcrumb ?? {}, "enabled")}
+                  class={cn("md:hidden", props.breadcrumb?.class)}
                 />
               )}
-              {children}
-              {footerEnabled && <slots.footer {...footer} />}
+              {props.children}
+              {props.footer?.enabled !== false && (
+                <PageFooter {...omit(props.footer ?? {}, "enabled")} />
+              )}
             </article>
-            {tocEnabled && <slots.toc.main {...tocProps} />}
+            {tocEnabled() && (
+              <MainTOC
+                {...omit(props.tableOfContent ?? {}, "enabled", "single")}
+              />
+            )}
           </div>
         </main>
-      </slots.toc.provider>
+      </Provider>
     </PageContext>
   );
 }
 
 function ExpandSidebar() {
-  const { collapsed } = useSidebar();
-  if (!collapsed) return;
-
+  const sidebar = useSidebar();
   return (
-    <SidebarCollapseTrigger
-      className={cn(
-        buttonVariants({ variant: "ghost", size: "icon-sm" }),
-        "-ms-2 size-8 text-fd-muted-foreground",
-      )}
-    >
-      <SidebarIcon />
-    </SidebarCollapseTrigger>
+    <Show when={sidebar.collapsed}>
+      <SidebarCollapseTrigger
+        class={cn(
+          buttonVariants({ variant: "ghost", size: "icon-sm" }),
+          "-ms-2 size-8 text-fd-muted-foreground",
+        )}
+      >
+        <SidebarIcon />
+      </SidebarCollapseTrigger>
+    </Show>
   );
 }
 
-export function EditOnGitHub(props: ComponentProps<"a">) {
-  return (
-    <a
-      target="_blank"
-      rel="noreferrer noopener"
-      {...props}
-      className={cn(
-        buttonVariants({ variant: "secondary", size: "sm" }),
-        "gap-1.5 not-prose",
-        props.className,
-      )}
-    >
-      {props.children ?? (
-        <>
-          <EditIcon className="size-3.5" />
-          {t("Edit on GitHub")}
-        </>
-      )}
-    </a>
-  );
-}
-
-/**
- * Add typography styles
- */
-export function DocsBody({ className, ...props }: ComponentProps<"div">) {
-  return <div {...props} className={cn("prose flex-1", className)} />;
-}
-
-export function DocsDescription({
-  children,
-  className,
-  ...props
-}: ComponentProps<"p">) {
-  if (children === undefined) return null;
-
-  return (
-    <p
-      {...props}
-      className={cn("mb-8 text-lg text-fd-muted-foreground", className)}
-    >
-      {children}
-    </p>
-  );
-}
-
-export function DocsTitle({ className, ...props }: ComponentProps<"h1">) {
-  return (
-    <h1 {...props} className={cn("text-[1.75em] font-semibold", className)} />
-  );
-}
-
-const subscribe = () => () => {};
-
-export function PageLastUpdate({
-  date: value,
-  ...props
-}: Omit<ComponentProps<"p">, "children"> & { date: Date }) {
-  // in the client timezone
-  const date = useSyncExternalStore(
-    subscribe,
-    () => value.toLocaleDateString(),
-    () => "",
-  );
-
-  return (
-    <p
-      {...props}
-      className={cn("text-sm text-fd-muted-foreground", props.className)}
-    >
-      {t("Last updated on")} {date}
-    </p>
-  );
-}
-
+export {
+  DocsBody,
+  DocsDescription,
+  DocsTitle,
+  EditOnGitHub,
+  PageLastUpdate,
+} from "@/layouts/notebook/page/parts";
 export {
   type BreadcrumbProps,
   Breadcrumb as PageBreadcrumb,
@@ -277,4 +247,3 @@ export {
   MarkdownCopyButton,
   ViewOptionsPopover,
 } from "@/layouts/shared/page-actions";
-import { t } from "@/utils/t";

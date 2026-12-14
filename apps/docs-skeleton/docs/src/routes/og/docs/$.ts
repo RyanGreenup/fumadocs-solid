@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/solid-router";
 import { generateOGImage } from "fumadocs-ui/og/takumi";
 
 import { appName } from "@/lib/shared";
