@@ -4,8 +4,9 @@
 @import "fumadocs-ui/css/preset.css";
 @import "@ryangreenup/diagram/css/diagram.css";
 
-/* The datatable is styled with Tailwind classes, so its source is scanned too. */
+/* The datatable and the flame graph are styled with Tailwind classes, so their sources are scanned too. */
 @source "../../../../../packages/datatable/src";
+@source "../../../../../packages/flamechart/src";
 
 html {
   scrollbar-gutter: stable;
@@ -44,6 +45,7 @@ html {
 :root {
   --background: var(--color-fd-background);
   --border: var(--color-fd-border);
+  --muted: var(--color-fd-muted);
   --muted-foreground: var(--color-fd-muted-foreground);
   --popover: var(--color-fd-popover);
   --popover-foreground: var(--color-fd-popover-foreground);
