@@ -1,3 +1,10 @@
+/* The default 268px column crowds the page on a laptop. */
+@media (min-width: 48rem) {
+  #nd-docs-layout {
+    --fd-sidebar-width: 15.5rem;
+  }
+}
+
 #nd-sidebar {
   --color-fd-muted: inherit;
   --color-fd-secondary: inherit;
@@ -101,7 +108,7 @@
 }
 
 .docs-actions button {
-  border-radius: 0.625rem;
+  border-radius: var(--radius-lg);
   padding: 0.4375rem 0.625rem;
   box-shadow: 0 1px 3px #10234d0a;
 }
@@ -112,10 +119,10 @@
 }
 
 .docs-title {
-  font-size: clamp(2rem, 3vw, 2.625rem);
+  font-size: clamp(2rem, 3vw, 2.5rem);
   line-height: 1.15;
-  font-weight: 720;
-  letter-spacing: -0.045em;
+  font-weight: 700;
+  letter-spacing: -0.035em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
@@ -126,8 +133,8 @@
 }
 
 .prose :is(h2, h3, h4):not(.not-prose *) {
-  letter-spacing: -0.032em;
-  font-weight: 660;
+  letter-spacing: -0.025em;
+  font-weight: 650;
   text-wrap: pretty;
 }
 
@@ -150,8 +157,32 @@
 
 .prose figure.shiki,
 .prose [data-slot="tabs"] {
-  border-radius: 0.875rem;
   box-shadow: 0 2px 4px #10234d06;
+}
+
+/* A rounded panel inside the rounded tab frame reads as two boxes: rule it off instead. */
+.prose [data-slot="tabs-panel"] {
+  border-radius: 0;
+  border-top: 1px solid var(--color-fd-border);
+}
+
+/* Command tabs match a titled code block: a tinted strip over one flat body. */
+.prose [data-slot="tabs"]:has(> [data-slot="tabs-panel"] > figure.shiki) {
+  overflow: hidden;
+}
+
+.prose
+  [data-slot="tabs"]:has(> [data-slot="tabs-panel"] > figure.shiki)
+  > [data-slot="tabs-list"] {
+  background: var(--color-fd-secondary);
+}
+
+.prose [data-slot="tabs-panel"] > figure.shiki {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .prose figure.shiki > .border-b,
@@ -169,9 +200,15 @@
 .prose [data-card]:has(> h3),
 .docs-pager a {
   background: var(--color-fd-background);
-  border-radius: 0.875rem;
+  border-radius: var(--radius-xl);
   box-shadow: 0 2px 4px #10234d06;
   padding: 1.125rem;
+
+  /* A border alone does not lift a card off the dark page. */
+  @variant dark {
+    background: var(--color-fd-card);
+    box-shadow: none;
+  }
 }
 
 .prose [data-card] > h3,
@@ -195,4 +232,21 @@
 
 .docs-pager {
   margin-block: 2rem 3rem;
+}
+
+/*
+ * Terminal recordings sit on the same surface as code blocks. The player reads
+ * these once and only understands hex, so they repeat the card and text tokens.
+ */
+.fd-asciinema .ap-wrapper .ap-player.asciinema-player-theme-fumadocs {
+  --term-color-foreground: #101d36;
+  --term-color-background: #f7f9fe;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: 0 2px 4px #10234d06;
+
+  @variant dark {
+    --term-color-foreground: #f1f6ff;
+    --term-color-background: #121d32;
+  }
 }

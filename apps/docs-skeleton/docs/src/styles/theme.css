@@ -1,5 +1,11 @@
 @theme {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* One radius scale: controls use lg, panels and cards xl, dialogs 2xl. */
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
 }
 
 :root {
@@ -21,19 +27,20 @@
   --color-fd-secondary-foreground: var(--color-fd-foreground);
   --color-fd-ring: var(--color-fd-primary);
 
+  /* Each dark surface is a clear step above the last: page, card, muted, secondary. */
   @variant dark {
-    --color-fd-background: #0c1323;
+    --color-fd-background: #0a111f;
     --color-fd-foreground: #f1f6ff;
-    --color-fd-muted: #142139;
-    --color-fd-muted-foreground: #b2c2db;
+    --color-fd-muted: #18263f;
+    --color-fd-muted-foreground: #a6b6d1;
     --color-fd-primary: #76adff;
     --color-fd-primary-foreground: #081632;
-    --color-fd-card: #101c31;
-    --color-fd-popover: #142036;
-    --color-fd-border: #2a3954;
-    --color-fd-secondary: #192841;
-    --color-fd-accent: #1b345b;
-    --color-fd-accent-foreground: #aaccff;
+    --color-fd-card: #121d32;
+    --color-fd-popover: #15213a;
+    --color-fd-border: #31435f;
+    --color-fd-secondary: #1d2d4b;
+    --color-fd-accent: #1f3c69;
+    --color-fd-accent-foreground: #b4d2ff;
     --color-fd-overlay: #03091999;
   }
 }
@@ -44,7 +51,7 @@ a:focus-visible {
 }
 
 [data-search-full] {
-  border-radius: 0.625rem;
+  border-radius: var(--radius-lg);
   padding: 0.5rem 0.625rem;
   background: var(--color-fd-background);
   box-shadow: 0 2px 4px #10234d08;
@@ -61,7 +68,7 @@ a:focus-visible {
 }
 
 [data-slot="dialog-content"]:has([data-fd-search-dialog-input]) {
-  border-radius: 1rem;
+  border-radius: var(--radius-2xl);
   box-shadow: 0 24px 80px #03153638;
 }
 
