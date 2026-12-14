@@ -103,7 +103,6 @@ catalog:
   electron: ^45.6.2
   electron-builder: ^26.18.1
   electron-vite: ^6.0.0
-  elkjs: ^0.12.2
 catalogs:
   # OpenTUI's Solid compiler and runtime must use the same version.
   tui:
