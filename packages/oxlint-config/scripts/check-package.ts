@@ -94,7 +94,7 @@ if (!isRecord(publicApi)) {
 }
 if (
   Object.keys(publicApi).toSorted().join(",") !==
-  "base,cliCfg,electron,playwright,react,solid,tanstackRouter,vite"
+  "base,cliCfg,electron,playwright,solid,tanstackRouter,vanillaExtractSolid,vite"
 ) {
   throw new Error(
     `Unexpected public API: ${Object.keys(publicApi).toSorted().join(",")}`,

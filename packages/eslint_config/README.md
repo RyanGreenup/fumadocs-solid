@@ -40,11 +40,9 @@ import { defineConfig } from "@ryangreenup/eslint-config";
 export default defineConfig();
 ```
 
-`defineConfig(options, ...userConfigs)` forwards `options` to antfu, so
-framework toggles (`solid: true`, `react: true`) and extra `ignores` work as
-documented there. Passing `tsconfigPath` turns on type-aware rules and switches
-the TypeScript project service on, so every linted file must belong to a
-tsconfig.
+`defineConfig(options, ...userConfigs)` forwards configuration such as
+`solid: true` and `ignores` to antfu. If you pass `tsconfigPath`, each file that
+you lint must belong to a TypeScript project.
 
 Trailing arguments are plain flat-config objects, appended last, which makes
 them the place to relax a rule for one package:

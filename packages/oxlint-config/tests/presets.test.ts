@@ -4,7 +4,6 @@ import {
   base,
   electron,
   playwright,
-  react,
   solid,
   tanstackRouter,
   vanillaExtractSolid,
@@ -21,7 +20,6 @@ describe("public presets", () => {
       "cliCfg",
       "electron",
       "playwright",
-      "react",
       "solid",
       "tanstackRouter",
       "vanillaExtractSolid",
@@ -34,36 +32,6 @@ describe("public presets", () => {
     expect(solid.jsPlugins).toContainEqual({
       name: "solid-js-custom",
       specifier: "@ryangreenup/oxlint-config/plugins/solid-ref-pattern",
-    });
-  }, 5000);
-
-  it("provides strict React linting without dropping the base plugins", () => {
-    expect(react.extends).toContain(base);
-    expect(react.extends).toHaveLength(1);
-    expect([
-      react.plugins?.includes("jsx-a11y"),
-      react.plugins?.includes("react"),
-    ]).toStrictEqual([true, true]);
-    expect(react).toMatchObject({
-      options: {
-        reportUnusedDisableDirectives: "error",
-        typeAware: true,
-        typeCheck: true,
-      },
-    });
-    expect(react.rules).toMatchObject({
-      "react/exhaustive-deps": "error",
-      "react/jsx-filename-extension": [
-        "error",
-        { extensions: [".jsx", ".tsx"] },
-      ],
-      "react/jsx-no-target-blank": "error",
-      "react/no-danger": "error",
-      "react/no-unknown-property": "error",
-      "react/no-unsafe": "error",
-      "react/only-export-components": ["warn", { allowConstantExport: true }],
-      "react/react-in-jsx-scope": "off",
-      "react/rules-of-hooks": "error",
     });
   }, 5000);
 
