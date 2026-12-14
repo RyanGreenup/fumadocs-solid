@@ -54,7 +54,11 @@ export default defineConfig(async () => ({
     include: ["@lucide/solid", "fumadocs-ui > class-variance-authority", "cn"],
   },
   test: {
-    include: ["tests/mdx/preview.test.tsx", "tests/mdx/carousel.test.tsx"],
+    include: [
+      "tests/mdx/preview.test.tsx",
+      "tests/mdx/carousel.test.tsx",
+      "tests/mdx/kit.test.tsx",
+    ],
     provide: { compiled: await compileFixtures() },
     browser: {
       enabled: true,

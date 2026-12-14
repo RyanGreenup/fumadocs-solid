@@ -14,6 +14,7 @@ import { chartComponents } from "./chart";
 import { datatableComponents } from "./datatable";
 import { diagramComponents } from "./diagram";
 import { flamegraphComponents } from "./flamegraph";
+import { kitComponents } from "./kit";
 
 export const mdxComponents = {
   ...defaultMdxComponents,
@@ -22,6 +23,7 @@ export const mdxComponents = {
   ...chartComponents,
   ...datatableComponents,
   ...flamegraphComponents,
+  ...kitComponents,
   Accordion,
   Accordions,
   Banner,
