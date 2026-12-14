@@ -1,6 +1,19 @@
-import { ChevronRight, CircleAlert, Hash, SearchIcon } from "@lucide/solid";
 import type { ComponentProps, JSX } from "@solidjs/web";
-import { Command, CommandInput, CommandItem, CommandList } from "@ui-sdk/solid/command";
+import type { SortedResult } from "fumadocs-core/search";
+import type {
+  SearchResult,
+  SearchResultItem,
+  SearchResultRecord,
+  SearchResultTable,
+} from "fumadocs-core/search/client";
+
+import { ChevronRight, CircleAlert, Hash, SearchIcon } from "@lucide/solid";
+import {
+  Command,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@ui-sdk/solid/command";
 import {
   Dialog,
   DialogBackdrop,
@@ -9,13 +22,6 @@ import {
   DialogTitle,
 } from "@ui-sdk/solid/dialog";
 import { Toggle, ToggleGroup } from "@ui-sdk/solid/toggle";
-import type { SortedResult } from "fumadocs-core/search";
-import type {
-  SearchResult,
-  SearchResultItem,
-  SearchResultRecord,
-  SearchResultTable,
-} from "fumadocs-core/search/client";
 import {
   createContext,
   createEffect,
@@ -29,11 +35,13 @@ import {
   useContext,
 } from "solid-js";
 
-import { buttonVariants } from "@/components/ui/button";
 import type { SharedProps } from "@/contexts/search";
+
+import { buttonVariants } from "@/components/ui/button";
 import { useRouter } from "@/framework";
 import { type Components, toJsx } from "@/hast";
 import { cn } from "@/utils/cn";
+import { mergeRefs } from "@/utils/merge-refs";
 import { t } from "@/utils/t";
 
 export type { SharedProps };
@@ -90,7 +98,9 @@ const TagsListContext = createContext<{
 }>();
 
 const mdComponents = {
-  mark: (props) => <span class="text-fd-primary underline">{props.children}</span>,
+  mark: (props) => (
+    <span class="text-fd-primary underline">{props.children}</span>
+  ),
   a: (props) => <span>{props.children}</span>,
   p: (props) => <p class="min-w-0">{props.children}</p>,
   custom(props) {
@@ -115,7 +125,9 @@ const mdComponents = {
             )
           }
         </For>
-        <Show when={props.children}>{(children) => <span class="ps-1">{children()}</span>}</Show>
+        <Show when={props.children}>
+          {(children) => <span class="ps-1">{children()}</span>}
+        </Show>
       </span>
     );
   },
@@ -175,7 +187,8 @@ function Highlight(props: ComponentProps<"div">) {
         "gi",
       );
       let highlight = CSS.highlights.get("fd-search");
-      if (!highlight) CSS.highlights.set("fd-search", (highlight = new window.Highlight()));
+      if (!highlight)
+        CSS.highlights.set("fd-search", (highlight = new window.Highlight()));
       const walker = document.createTreeWalker(
         element,
         NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
@@ -251,10 +264,18 @@ export function SearchDialog(props: SearchDialogProps) {
 }
 
 export function SearchDialogHeader(props: ComponentProps<"div">) {
-  return <div {...props} class={cn("flex flex-row items-center gap-2 p-3", props.class)} />;
+  return (
+    <div
+      {...props}
+      class={cn("flex flex-row items-center gap-2 p-3", props.class)}
+    />
+  );
 }
 
-function partClass<T>(value: JSX.ClassValue | ((state: T) => JSX.ClassValue), state: T) {
+function partClass<T>(
+  value: JSX.ClassValue | ((state: T) => JSX.ClassValue),
+  state: T,
+) {
   return typeof value === "function" ? value(state) : value;
 }
 
@@ -301,10 +322,17 @@ export function SearchDialogClose(
 }
 
 export function SearchDialogFooter(props: ComponentProps<"div">) {
-  return <div {...props} class={cn("bg-fd-secondary/50 p-3 empty:hidden", props.class)} />;
+  return (
+    <div
+      {...props}
+      class={cn("bg-fd-secondary/50 p-3 empty:hidden", props.class)}
+    />
+  );
 }
 
-export function SearchDialogOverlay(props: ComponentProps<typeof DialogBackdrop>) {
+export function SearchDialogOverlay(
+  props: ComponentProps<typeof DialogBackdrop>,
+) {
   return (
     <DialogBackdrop
       {...props}
@@ -324,12 +352,23 @@ export function SearchDialogContent(
     onKeyDownCapture?: (event: KeyboardEvent) => void;
   },
 ) {
-  const [returnFocus, setReturnFocus] = createSignal<HTMLElement | "none">("none");
+  const [returnFocus, setReturnFocus] = createSignal<HTMLElement | "none">(
+    "none",
+  );
+  function onFocusIn(this: HTMLElement, event: FocusEvent) {
+    const from = event.relatedTarget;
+    if (from instanceof Node && this.contains(from)) return;
+    setReturnFocus(from instanceof HTMLElement ? from : "none");
+  }
   return (
     <DialogContent
       // opened by the hotkey from <body>, close without moving focus onto the page
       finalFocus={returnFocus()}
-      {...omit(props, "children", "onKeyDownCapture")}
+      {...omit(props, "children", "onKeyDownCapture", "ref")}
+      // the content mounts on open, so listen from its ref
+      ref={mergeRefs<HTMLDivElement>(props.ref, (el) => {
+        el.addEventListener("focusin", onFocusIn);
+      })}
       class={(state) =>
         cn(
           "fixed m-0 p-0 left-1/2 top-4 md:top-[max(--spacing(4),calc(50%-250px))] z-50 w-[calc(100%-1rem)] max-w-screen-sm -translate-x-1/2 rounded-xl border bg-fd-popover text-fd-popover-foreground shadow-2xl overflow-hidden data-closed:animate-fd-dialog-out data-open:animate-fd-dialog-in focus-visible:outline-hidden",
@@ -338,7 +377,9 @@ export function SearchDialogContent(
       }
     >
       <DialogTitle class="sr-only">{t("Search")}</DialogTitle>
-      <SearchCommand onKeyDownCapture={props.onKeyDownCapture} onEnter={setReturnFocus}>{props.children}</SearchCommand>
+      <SearchCommand onKeyDownCapture={props.onKeyDownCapture}>
+        {props.children}
+      </SearchCommand>
     </DialogContent>
   );
 }
@@ -346,31 +387,21 @@ export function SearchDialogContent(
 function SearchCommand(props: {
   children?: JSX.Element;
   onKeyDownCapture?: (event: KeyboardEvent) => void;
-  onEnter: (from: HTMLElement | "none") => void;
 }) {
   let element!: HTMLDivElement;
   const search = useSearch();
   // Command normally uses the first Escape to clear the query.
   function onKeyDown(event: KeyboardEvent) {
     props.onKeyDownCapture?.(event);
-    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing)
+      return;
     event.preventDefault();
     event.stopPropagation();
     search.onOpenChange(false);
   }
-  function onFocusIn(event: FocusEvent) {
-    const from = event.relatedTarget;
-    // ignore moves within the dialog, including off the dialog element itself
-    if (from instanceof Node && element.parentElement?.contains(from)) return;
-    props.onEnter(from instanceof HTMLElement ? from : "none");
-  }
   onSettled(() => {
     element.addEventListener("keydown", onKeyDown, true);
-    element.addEventListener("focusin", onFocusIn);
-    return () => {
-      element.removeEventListener("keydown", onKeyDown, true);
-      element.removeEventListener("focusin", onFocusIn);
-    };
+    return () => element.removeEventListener("keydown", onKeyDown, true);
   });
 
   return (
@@ -392,7 +423,10 @@ function SearchCommand(props: {
 
 function NoResults() {
   return (
-    <div role="status" class="py-12 text-center text-sm text-fd-muted-foreground">
+    <div
+      role="status"
+      class="py-12 text-center text-sm text-fd-muted-foreground"
+    >
       {t("No results found")}
     </div>
   );
@@ -409,16 +443,21 @@ export function SearchDialogList(
 ) {
   const search = useSearch();
   const items = createMemo(() =>
-    props.items === undefined ? (search.data?.items ?? props.defaultItems ?? null) : props.items,
+    props.items === undefined
+      ? (search.data?.items ?? props.defaultItems ?? null)
+      : props.items,
   );
   const Empty = dynamicComponent(() => props.Empty ?? NoResults);
-  const Item = dynamicComponent<ItemRenderer>(() => props.Item ?? SearchDialogListItem);
+  const Item = dynamicComponent<ItemRenderer>(
+    () => props.Item ?? SearchDialogListItem,
+  );
   const Table = dynamicComponent(() => props.Table ?? SearchDialogListTable);
   let element!: HTMLDivElement;
   onSettled(() => {
     const observer = new ResizeObserver(() => {
       let height = 0;
-      for (const child of element.children) height += (child as HTMLElement).offsetHeight;
+      for (const child of element.children)
+        height += (child as HTMLElement).offsetHeight;
       element.style.setProperty("--fd-animated-height", `${height}px`);
     });
     for (const child of element.children) observer.observe(child);
@@ -442,26 +481,37 @@ export function SearchDialogList(
     >
       <p
         role="status"
-        class={cn("truncate text-sm not-empty:p-3", items() && "not-empty:border-b")}
+        class={cn(
+          "truncate text-sm not-empty:p-3",
+          items() && "not-empty:border-b",
+        )}
       >
         <Show when={search.error}>
           <CircleAlert class="inline size-5 me-2 align-top text-fd-error" />
           <Show when={search.data} fallback={t("Search failed")}>
             {(data) => (
               <>
-                Search failed, showing results for <span class="font-medium">{data().query}</span>
+                Search failed, showing results for{" "}
+                <span class="font-medium">{data().query}</span>
               </>
             )}
           </Show>
         </Show>
       </p>
       <div
-        class={cn("w-full flex flex-col overflow-y-auto max-h-[460px] p-1", !items() && "hidden")}
+        class={cn(
+          "w-full flex flex-col overflow-y-auto max-h-[460px] p-1",
+          !items() && "hidden",
+        )}
       >
         <Show when={items()?.length === 0}>
           <Empty />
         </Show>
-        <CommandList id="fd-search-list" aria-label={t("Search")} class="flex flex-col">
+        <CommandList
+          id="fd-search-list"
+          aria-label={t("Search")}
+          class="flex flex-col"
+        >
           <For each={items()}>
             {(item) =>
               item.type === "table" ? (
@@ -504,14 +554,23 @@ export function SearchDialogListTable(props: TableProps) {
           )}
         </Show>
         <For each={props.table.rows}>
-          {(row) => <Item item={row} table={props.table} onClick={() => props.onSelect(row)} />}
+          {(row) => (
+            <Item
+              item={row}
+              table={props.table}
+              onClick={() => props.onSelect(row)}
+            />
+          )}
         </For>
       </div>
     </div>
   );
 }
 
-type ListItemProps = Omit<ComponentProps<typeof CommandItem>, "value" | "onClick"> & {
+type ListItemProps = Omit<
+  ComponentProps<typeof CommandItem>,
+  "value" | "onClick"
+> & {
   onClick?: () => void;
   table?: SearchResultTable;
   renderMarkdown?: (v: string) => JSX.Element;
@@ -527,11 +586,19 @@ function ResultContent(props: ListItemProps) {
     if (!("hastContent" in item)) return item.content;
     return toJsx(
       item.hastContent,
-      !props.table ? renderOptions : props.table.header ? rowRenderOptions : tableRenderOptions,
+      !props.table
+        ? renderOptions
+        : props.table.header
+          ? rowRenderOptions
+          : tableRenderOptions,
     );
   };
   return (
-    <Show when={props.item.type !== "action" && props.item} fallback={content()} keyed>
+    <Show
+      when={props.item.type !== "action" && props.item}
+      fallback={content()}
+      keyed
+    >
       {(item) => (
         <Show
           when={!props.table}
@@ -558,7 +625,10 @@ function ResultContent(props: ListItemProps) {
             </For>
           </div>
           {item.type !== "page" && (
-            <div role="none" class="absolute inset-s-3 inset-y-0 w-px bg-fd-border" />
+            <div
+              role="none"
+              class="absolute inset-s-3 inset-y-0 w-px bg-fd-border"
+            />
           )}
           {item.type === "heading" && (
             <Hash class="absolute inset-s-6 top-2.5 size-4 text-fd-muted-foreground" />
@@ -599,9 +669,9 @@ export function SearchDialogListItem(props: ListItemProps) {
       }
     >
       {(state) =>
-        (typeof props.children === "function" ? props.children(state) : props.children) ?? (
-          <ResultContent {...props} />
-        )
+        (typeof props.children === "function"
+          ? props.children(state)
+          : props.children) ?? <ResultContent {...props} />
       }
     </CommandItem>
   );
@@ -652,7 +722,9 @@ export function TagsList(props: TagsListProps) {
   );
 }
 
-export function TagsListItem(props: ComponentProps<"button"> & { value: string }) {
+export function TagsListItem(
+  props: ComponentProps<"button"> & { value: string },
+) {
   const tags = useTagsList();
   return (
     <Toggle

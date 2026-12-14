@@ -1,5 +1,11 @@
-import { forceCollide, forceLink, forceManyBody, type SimulationLinkDatum } from "d3-force";
 import type { LinkObject, NodeObject } from "force-graph";
+
+import {
+  forceCollide,
+  forceLink,
+  forceManyBody,
+  type SimulationLinkDatum,
+} from "d3-force";
 import { useRouter } from "fumadocs-ui/framework";
 import { createEffect } from "solid-js";
 
@@ -83,8 +89,10 @@ export function GraphView(props: GraphViewProps) {
             if (!node) return;
             active.add(node);
             for (const link of graph.graphData().links) {
-              if (link.source === node && typeof link.target === "object") active.add(link.target);
-              if (link.target === node && typeof link.source === "object") active.add(link.source);
+              if (link.source === node && typeof link.target === "object")
+                active.add(link.target);
+              if (link.target === node && typeof link.source === "object")
+                active.add(link.source);
             }
           });
         const resize = new ResizeObserver(() =>
@@ -107,7 +115,8 @@ export function GraphView(props: GraphViewProps) {
   return (
     <div
       ref={container}
-      class="relative border h-[600px] rounded-xl overflow-hidden bg-fd-background [--node-color:var(--color-purple-300)]"
+      // force-graph wraps the label in a dark box (unlayered CSS, hence !) and a <body> with the page background
+      class="relative border h-[600px] rounded-xl overflow-hidden bg-fd-background [--node-color:var(--color-purple-300)] [&_.float-tooltip-kap]:bg-transparent! [&_.float-tooltip-kap]:p-0! [&_.float-tooltip-kap_body]:bg-transparent"
     />
   );
 }
