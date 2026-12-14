@@ -1,14 +1,7 @@
-import type React from "react";
-import type {
-  AnchorHTMLAttributes,
-  FC,
-  HTMLAttributes,
-  ImgHTMLAttributes,
-  TableHTMLAttributes,
-} from "react";
+import type { ComponentProps } from "@solidjs/web";
+import type { LoaderConfig, LoaderOutput, Page } from "fumadocs-core/source";
 
-import { Image as FrameworkImage } from "fumadocs-core/framework";
-import Link from "fumadocs-core/link";
+import { type Component, omit } from "solid-js";
 
 import {
   Callout,
@@ -19,6 +12,7 @@ import {
 import { Card, Cards } from "@/components/card";
 import {
   CodeBlock,
+  type CodeBlockProps,
   CodeBlockTab,
   CodeBlockTabs,
   CodeBlockTabsList,
@@ -26,84 +20,118 @@ import {
   Pre,
 } from "@/components/codeblock";
 import { Heading } from "@/components/heading";
+import { Image as FrameworkImage, Link } from "@/framework";
 import { cn } from "@/utils/cn";
 
-/**
- * global types for MDX.js
- */
-declare module "mdx/types.js" {
-  // Augment the MDX types to make it understand React.
-  // eslint-disable-next-line @typescript-eslint/no-namespace
-  namespace JSX {
-    type Element = React.JSX.Element;
-    type ElementClass = React.JSX.ElementClass;
-    type ElementType = React.JSX.ElementType;
-    type IntrinsicElements = React.JSX.IntrinsicElements;
-  }
+// MDX can emit either HTML attributes or camel-cased JSX properties.
+type MdxAttributes = { className?: string; tabIndex?: number };
+
+function mdx<P extends object>(Tag: Component<P>) {
+  return function MdxComponent(props: P & MdxAttributes) {
+    if (!("className" in props || "tabIndex" in props))
+      return <Tag {...props} />;
+    const attrs = omit(props, "className", "tabIndex") as P;
+    return <Tag class={props.className} tabindex={props.tabIndex} {...attrs} />;
+  };
 }
 
-function Image(props: ImgHTMLAttributes<HTMLImageElement>) {
+type MdxImageProps = Omit<ComponentProps<typeof FrameworkImage>, "src"> & {
+  src?:
+    | ComponentProps<"img">["src"]
+    | ComponentProps<typeof FrameworkImage>["src"];
+  srcSet?: string;
+};
+
+function Image(props: MdxImageProps) {
   return (
     <FrameworkImage
       sizes="(max-width: 768px) 100vw, (max-width: 1200px) 70vw, 900px"
-      {...props}
-      className={cn("rounded-lg", props.className)}
+      srcset={props.srcSet}
+      {...omit(props, "srcSet")}
+      src={props.src === false ? undefined : (props.src ?? undefined)}
+      class={cn("rounded-lg", props.class)}
     />
   );
 }
 
-function Table(props: TableHTMLAttributes<HTMLTableElement>) {
+function Table(props: ComponentProps<"table">) {
   return (
-    <div className="relative overflow-auto prose-no-margin my-6" tabIndex={0}>
+    <div class="relative overflow-auto prose-no-margin my-6" tabindex={0}>
       <table {...props} />
     </div>
   );
 }
 
+function heading(as: "h1" | "h2" | "h3" | "h4" | "h5" | "h6") {
+  return mdx((props: ComponentProps<"h1">) => <Heading as={as} {...props} />);
+}
+
+type MdxPreProps = Omit<ComponentProps<"pre">, "title"> &
+  Pick<
+    CodeBlockProps,
+    | "title"
+    | "icon"
+    | "allowCopy"
+    | "keepBackground"
+    | "Actions"
+    | "viewportProps"
+  >;
+
 const defaultMdxComponents = {
-  CodeBlockTab,
-  CodeBlockTabs,
-  CodeBlockTabsList,
-  CodeBlockTabsTrigger,
-  pre: (props: HTMLAttributes<HTMLPreElement>) => (
-    <CodeBlock {...props}>
-      <Pre>{props.children}</Pre>
+  CodeBlockTab: mdx(CodeBlockTab),
+  CodeBlockTabs: mdx(CodeBlockTabs),
+  CodeBlockTabsList: mdx(CodeBlockTabsList),
+  CodeBlockTabsTrigger: mdx(CodeBlockTabsTrigger),
+  pre: mdx((props: MdxPreProps) => (
+    <CodeBlock {...(omit(props, "children", "ref") as CodeBlockProps)}>
+      <Pre ref={props.ref}>{props.children}</Pre>
     </CodeBlock>
+  )),
+  Card: mdx(Card),
+  Cards: mdx(Cards),
+  a: mdx(
+    (
+      props: ComponentProps<"a"> & { external?: boolean; prefetch?: boolean },
+    ) => (
+      <Link
+        {...props}
+        href={
+          props.href === false || props.href == null
+            ? undefined
+            : String(props.href)
+        }
+      />
+    ),
   ),
-  Card,
-  Cards,
-  a: Link as FC<AnchorHTMLAttributes<HTMLAnchorElement>>,
-  img: Image,
-  h1: (props: HTMLAttributes<HTMLHeadingElement>) => (
-    <Heading as="h1" {...props} />
-  ),
-  h2: (props: HTMLAttributes<HTMLHeadingElement>) => (
-    <Heading as="h2" {...props} />
-  ),
-  h3: (props: HTMLAttributes<HTMLHeadingElement>) => (
-    <Heading as="h3" {...props} />
-  ),
-  h4: (props: HTMLAttributes<HTMLHeadingElement>) => (
-    <Heading as="h4" {...props} />
-  ),
-  h5: (props: HTMLAttributes<HTMLHeadingElement>) => (
-    <Heading as="h5" {...props} />
-  ),
-  h6: (props: HTMLAttributes<HTMLHeadingElement>) => (
-    <Heading as="h6" {...props} />
-  ),
-  table: Table,
-  Callout,
-  CalloutContainer,
-  CalloutTitle,
-  CalloutDescription,
+  img: mdx(Image),
+  h1: heading("h1"),
+  h2: heading("h2"),
+  h3: heading("h3"),
+  h4: heading("h4"),
+  h5: heading("h5"),
+  h6: heading("h6"),
+  table: mdx(Table),
+  Callout: mdx(Callout),
+  CalloutContainer: mdx(CalloutContainer),
+  CalloutTitle: mdx(CalloutTitle),
+  CalloutDescription: mdx(CalloutDescription),
 };
 
-export const createRelativeLink: typeof import("./mdx.server").createRelativeLink =
-  () => {
-    throw new Error(
-      "`createRelativeLink` is only supported in Node.js environment",
+export function createRelativeLink<C extends LoaderConfig>(
+  source: LoaderOutput<C>,
+  page: Page | C["page"],
+  OverrideLink: Component<ComponentProps<"a">> = defaultMdxComponents.a,
+): Component<ComponentProps<"a">> {
+  return function RelativeLink(props) {
+    return (
+      <OverrideLink
+        {...props}
+        href={
+          props.href ? source.resolveHref(String(props.href), page) : props.href
+        }
+      />
     );
   };
+}
 
 export { defaultMdxComponents as default };

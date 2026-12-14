@@ -5,19 +5,17 @@ declare global {
 }
 globalThis.__UI_SDK_STRICT__ = true;
 
-HTMLElement.prototype.showPopover = function () {};
-HTMLElement.prototype.hidePopover = function () {};
-Element.prototype.getAnimations = () => [];
 Element.prototype.scrollIntoView = function () {};
-Element.prototype.checkVisibility = () => true;
-Element.prototype.getClientRects = () => [] as unknown as DOMRectList;
-document.elementFromPoint = () => null;
-document.elementsFromPoint = () => [];
 globalThis.ResizeObserver ??= class {
   observe() {}
   unobserve() {}
   disconnect() {}
 };
+
+// ui-sdk's recommended stubs for popups in jsdom
+HTMLElement.prototype.showPopover ??= function () {};
+HTMLElement.prototype.hidePopover ??= function () {};
+Element.prototype.getAnimations ??= () => [];
 document.head.append(
   Object.assign(document.createElement("style"), {
     textContent: "[popover] { display: block !important }",

@@ -1,8 +1,7 @@
-"use client";
+import type { ComponentProps, JSX } from "@solidjs/web";
 
-import { cva } from "class-variance-authority";
-import { FileIcon, FolderIcon, FolderOpen } from "lucide-react";
-import { type HTMLAttributes, type ReactNode, useState } from "react";
+import { FileIcon, FolderIcon, FolderOpen } from "@lucide/solid";
+import { omit } from "solid-js";
 
 import { cn } from "@/utils/cn";
 
@@ -12,71 +11,57 @@ import {
   CollapsibleTrigger,
 } from "./ui/collapsible";
 
-const itemVariants = cva(
-  "flex flex-row items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-fd-accent hover:text-fd-accent-foreground [&_svg]:size-4",
-);
+const itemClass =
+  "flex flex-row items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-fd-accent hover:text-fd-accent-foreground [&_svg]:size-4";
 
-export function Files({
-  className,
-  ...props
-}: HTMLAttributes<HTMLDivElement>): React.ReactElement {
+export function Files(props: ComponentProps<"div">) {
   return (
     <div
-      className={cn("not-prose rounded-md border bg-fd-card p-2", className)}
       {...props}
-    >
-      {props.children}
-    </div>
+      class={cn("not-prose rounded-md border bg-fd-card p-2", props.class)}
+    />
   );
 }
 
-export interface FileProps extends HTMLAttributes<HTMLDivElement> {
+export interface FileProps extends ComponentProps<"div"> {
   name: string;
-  icon?: ReactNode;
+  icon?: JSX.Element;
 }
 
-export interface FolderProps extends HTMLAttributes<HTMLDivElement> {
+export interface FolderProps extends ComponentProps<"div"> {
   name: string;
-
   disabled?: boolean;
-
-  /**
-   * Open folder by default
-   *
-   * @defaultValue false
-   */
   defaultOpen?: boolean;
 }
 
-export function File({
-  name,
-  icon = <FileIcon />,
-  className,
-  ...rest
-}: FileProps): React.ReactElement {
+export function File(props: FileProps) {
   return (
-    <div className={cn(itemVariants({ className }))} {...rest}>
-      {icon}
-      {name}
+    <div
+      {...omit(props, "name", "icon", "children")}
+      class={cn(itemClass, props.class)}
+    >
+      {props.icon === undefined ? <FileIcon /> : props.icon}
+      {props.name}
     </div>
   );
 }
 
-export function Folder({
-  name,
-  defaultOpen = false,
-  ...props
-}: FolderProps): React.ReactElement {
-  const [open, setOpen] = useState(defaultOpen);
-
+export function Folder(props: FolderProps) {
   return (
-    <Collapsible open={open} onOpenChange={setOpen} {...props}>
-      <CollapsibleTrigger className={cn(itemVariants({ className: "w-full" }))}>
-        {open ? <FolderOpen /> : <FolderIcon />}
-        {name}
+    <Collapsible
+      {...omit(props, "name", "children")}
+      style={props.style === false ? undefined : props.style}
+    >
+      <CollapsibleTrigger class={cn(itemClass, "w-full")}>
+        {(state) => (
+          <>
+            {state.open ? <FolderOpen /> : <FolderIcon />}
+            {props.name}
+          </>
+        )}
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div className="ms-2 flex flex-col border-l ps-2">{props.children}</div>
+        <div class="ms-2 flex flex-col border-l ps-2">{props.children}</div>
       </CollapsibleContent>
     </Collapsible>
   );

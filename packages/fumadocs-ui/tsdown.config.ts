@@ -1,17 +1,14 @@
+import { transformAsync } from "@solidjs/compiler";
+import { compile } from "@tailwindcss/node";
 import { Scanner } from "@tailwindcss/oxide";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { x } from "tinyexec";
-import { defineConfig } from "tsdown";
+import { defineConfig, type UserConfig } from "tsdown";
 
-export default defineConfig({
+const shared: UserConfig = {
   format: "esm",
   target: "es2023",
-  platform: "browser",
-  // rolldown inlines it on browser platform, leave it to the app's bundler
-  define: {
-    "process.env.NODE_ENV": "process.env.NODE_ENV",
-  },
+  platform: "neutral",
   entry: [
     "./src/*.{ts,tsx}",
     "./src/{components,contexts,provider,tailwind,og}/**/*.{ts,tsx}",
@@ -24,31 +21,64 @@ export default defineConfig({
   ],
   fixedExtension: false,
   unbundle: true,
-  dts: {
-    sourcemap: false,
-  },
-  css: {
-    inject: true,
-  },
-  async onSuccess() {
-    await compileInline();
-    await x("tailwindcss", ["-i", "css/style.css", "-o", "./dist/style.css"], {
-      nodeOptions: { stdio: "inherit" },
-    });
-  },
-  exports: {
-    exclude: ["mdx.server", "tailwind/typography"],
-    customExports: {
-      "./style.css": "./dist/style.css",
-      "./css/*": "./css/*",
-      "./mdx": {
-        types: "./dist/mdx.d.ts",
-        node: "./dist/mdx.server.js",
-        import: "./dist/mdx.js",
+};
+
+export default defineConfig([
+  {
+    ...shared,
+    plugins: [
+      {
+        name: "solid",
+        async transform(code, id) {
+          if (!id.endsWith(".tsx")) return;
+          const result = await transformAsync(code, {
+            filename: id,
+            generate: "dom",
+            hydratable: false,
+            dev: false,
+          });
+          return result.code;
+        },
+      },
+      {
+        name: "fumadocs-styles",
+        async writeBundle() {
+          this.addWatchFile("css/style.css");
+          await compileInline();
+          const css = await compile(await readFile("css/style.css", "utf8"), {
+            base: path.resolve("css"),
+            onDependency: (file) => this.addWatchFile(file),
+          });
+          await writeFile("dist/style.css", css.build([]));
+        },
+      },
+    ],
+    deps: { dts: { neverBundle: ["hast"] } },
+    dts: { sourcemap: false },
+    exports: {
+      exclude: ["tailwind/typography"],
+      customExports(entries) {
+        for (const [name, entry] of Object.entries(entries)) {
+          if (typeof entry !== "string" || !entry.endsWith(".js")) continue;
+          entries[name] = {
+            types: entry.replace(/\.js$/, ".d.ts"),
+            solid: `${entry}x`,
+            import: entry,
+          };
+        }
+        entries["./style.css"] = "./dist/style.css";
+        entries["./css/*"] = "./css/*";
+        return entries;
       },
     },
   },
-});
+  {
+    ...shared,
+    inputOptions: { transform: { jsx: "preserve" } },
+    dts: false,
+    outExtensions: () => ({ js: ".jsx" }),
+  },
+]);
 
 export async function compileInline() {
   await mkdir("css/generated", { recursive: true });
@@ -58,6 +88,11 @@ export async function compileInline() {
         base: path.resolve("src"),
         pattern: "components/**/*.{ts,tsx}",
         negated: false,
+      },
+      {
+        base: path.resolve("src"),
+        pattern: "components/**/*.test.{ts,tsx}",
+        negated: true,
       },
       {
         base: path.resolve("src"),

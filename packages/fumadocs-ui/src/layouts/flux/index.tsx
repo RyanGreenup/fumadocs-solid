@@ -1,15 +1,16 @@
-"use client";
 import type * as PageTree from "fumadocs-core/page-tree";
 
-import { Languages } from "lucide-react";
+import { Languages } from "@lucide/solid";
+import { dynamic, type ComponentProps, type JSX } from "@solidjs/web";
 import {
-  type ComponentProps,
+  type Component,
   createContext,
-  type FC,
-  type ReactNode,
-  use,
-  useMemo,
-} from "react";
+  createMemo,
+  merge,
+  useContext,
+  For,
+  omit,
+} from "solid-js";
 
 import { buttonVariants } from "@/components/ui/button";
 import { useSearchContext } from "@/contexts/search";
@@ -39,12 +40,12 @@ import {
 import { TabDropdown, type TabDropdownProps } from "./slots/tab-dropdown";
 
 export interface DocsSlots extends BaseSlots {
-  container: FC<ComponentProps<"div">>;
-  tabDropdown: FC<TabDropdownProps>;
+  container: Component<ComponentProps<"div">>;
+  tabDropdown: Component<TabDropdownProps>;
   sidebar: {
-    provider: FC<SidebarProviderProps>;
-    trigger: FC<ComponentProps<"button">>;
-    root: FC<SidebarProps>;
+    provider: Component<SidebarProviderProps>;
+    trigger: Component<ComponentProps<"button">>;
+    root: Component<SidebarProps>;
     useSidebar: () => {
       collapsed: boolean;
       open: boolean;
@@ -58,7 +59,7 @@ export interface DocsLayoutProps extends BaseLayoutProps {
   sidebar?: SidebarOptions;
   tabs?: LayoutTab[] | GetLayoutTabsOptions | false;
   slots?: Partial<DocsSlots>;
-  renderNavigationPanel?: (props: NavigationPanelProps) => ReactNode;
+  renderNavigationPanel?: (props: NavigationPanelProps) => JSX.Element;
 
   containerProps?: ComponentProps<"div">;
 }
@@ -76,15 +77,10 @@ const LayoutContext = createContext<{
   menuItems: LinkItemType[];
   navItems: LinkItemType[];
   slots: DocsSlots;
-} | null>(null);
+}>();
 
 export function useFluxLayout() {
-  const context = use(LayoutContext);
-  if (!context)
-    throw new Error(
-      "Please use Flux layout components under <DocsLayout /> (`fumadocs-ui/layouts/flux`).",
-    );
-  return context;
+  return useContext(LayoutContext);
 }
 
 const { useBaseSlots } = baseSlots({
@@ -93,181 +89,165 @@ const { useBaseSlots } = baseSlots({
   },
 });
 
+const defaultSidebar = {
+  root: Sidebar,
+  provider: SidebarProvider,
+  trigger: SidebarTrigger,
+  useSidebar,
+};
+
 export function DocsLayout(props: DocsLayoutProps) {
-  const {
-    tree,
-    nav = {},
-    sidebar: {
-      enabled: sidebarEnabled = true,
-      tabs: _tabs,
-      defaultOpenLevel,
-      prefetch,
-      ...sidebarProps
-    } = {},
-    tabs: defaultTabs = _tabs,
-    children,
-    containerProps,
-    renderNavigationPanel = (props) => <NavigationPanel {...props} />,
-    slots: defaultSlots = {},
-  } = props;
   const linkItems = useLinkItems(props);
   const { baseSlots, baseProps } = useBaseSlots(props);
-
-  const tabs = useMemo(() => {
-    if (Array.isArray(defaultTabs)) {
-      return defaultTabs;
-    }
-    if (typeof defaultTabs === "object") {
-      return getLayoutTabs(tree, defaultTabs);
-    }
-    if (defaultTabs !== false) {
-      return getLayoutTabs(tree);
-    }
-    return [];
-  }, [tree, defaultTabs]);
-  const slots: DocsSlots = {
-    ...baseSlots,
-    container: defaultSlots.container ?? Container,
-    tabDropdown: defaultSlots.tabDropdown ?? TabDropdown,
-    sidebar: defaultSlots.sidebar ?? {
-      root: Sidebar,
-      provider: SidebarProvider,
-      trigger: SidebarTrigger,
-      useSidebar,
+  const tabs = createMemo(() => {
+    const options = props.tabs ?? props.sidebar?.tabs;
+    if (Array.isArray(options)) return options;
+    return options === false ? [] : getLayoutTabs(props.tree, options);
+  });
+  const slots: DocsSlots = merge(baseSlots, {
+    get container() {
+      return props.slots?.container ?? Container;
     },
-  };
+    get tabDropdown() {
+      return props.slots?.tabDropdown ?? TabDropdown;
+    },
+    get sidebar() {
+      return props.slots?.sidebar ?? defaultSidebar;
+    },
+  });
+  const layout = merge(linkItems, { props: baseProps, slots });
+  const Provider = dynamic(() => slots.sidebar.provider);
+  const Root = dynamic(() => slots.sidebar.root);
+  const Trigger = dynamic(() => slots.sidebar.trigger);
+  const LayoutContainer = dynamic(() => slots.container);
+  const Dropdown = dynamic(() => slots.tabDropdown);
+  const NavTitle = dynamic(() => slots.navTitle);
+  const Panel = dynamic(() => props.renderNavigationPanel ?? NavigationPanel);
 
   return (
-    <LayoutContext
-      value={{
-        props: baseProps,
-        slots,
-        ...linkItems,
-      }}
-    >
-      <TreeContextProvider tree={tree}>
-        <slots.sidebar.provider
-          defaultOpenLevel={defaultOpenLevel}
-          prefetch={prefetch}
+    <LayoutContext value={layout}>
+      <TreeContextProvider tree={props.tree}>
+        <Provider
+          defaultOpenLevel={props.sidebar?.defaultOpenLevel}
+          prefetch={props.sidebar?.prefetch}
         >
-          <slots.container {...containerProps}>{children}</slots.container>
-          {renderNavigationPanel({
-            head: (
+          <LayoutContainer {...props.containerProps}>
+            {props.children}
+          </LayoutContainer>
+          <Panel
+            head={
               <>
-                {slots.navTitle && (
-                  <slots.navTitle className="inline-flex items-center gap-2.5 text-sm font-semibold" />
-                )}
-                {nav.children}
+                <NavTitle class="inline-flex items-center gap-2.5 text-sm font-semibold" />
+                {props.nav?.children}
               </>
-            ),
-            tabDropdown: slots.tabDropdown && tabs.length > 0 && (
-              <slots.tabDropdown className="flex-1" tabs={tabs} />
-            ),
-            tool: (
+            }
+            tabDropdown={
+              tabs().length > 0 && <Dropdown class="flex-1" tabs={tabs()} />
+            }
+            tool={
               <>
                 {slots.languageSelect && (
                   <slots.languageSelect.root>
-                    <Languages className="size-4.5" />
+                    <Languages class="size-4.5" />
                   </slots.languageSelect.root>
                 )}
                 {slots.searchTrigger && (
-                  <slots.searchTrigger.sm
-                    hideIfDisabled
-                    className="rounded-lg"
-                  />
+                  <slots.searchTrigger.sm hideIfDisabled class="rounded-lg" />
                 )}
-                {slots.sidebar && (
-                  <slots.sidebar.trigger
-                    className={cn(
-                      buttonVariants({
-                        variant: "ghost",
-                        size: "icon-sm",
-                        className: "overflow-hidden",
-                      }),
-                    )}
-                  />
-                )}
+                <Trigger
+                  class={buttonVariants({
+                    variant: "ghost",
+                    size: "icon-sm",
+                    class: "overflow-hidden",
+                  })}
+                />
                 {slots.themeSwitch && (
-                  <slots.themeSwitch className="p-1 h-full ms-1 rounded-xl bg-fd-muted *:rounded-lg" />
+                  <slots.themeSwitch class="p-1 h-full ms-1 rounded-xl bg-fd-muted *:rounded-lg" />
                 )}
               </>
-            ),
-            link: linkItems.menuItems
-              .filter((item) => item.type === "icon")
-              .map((item, i) => (
-                <LinkItem
-                  key={i}
-                  item={item}
-                  className={cn(
-                    buttonVariants({ size: "icon-sm", variant: "ghost" }),
-                  )}
-                  aria-label={item.label}
-                >
-                  {item.icon}
-                </LinkItem>
-              )),
-          })}
-          {sidebarEnabled && <slots.sidebar.root {...sidebarProps} />}
-        </slots.sidebar.provider>
+            }
+            link={
+              <For
+                each={linkItems.menuItems.filter(
+                  (item) => item.type === "icon",
+                )}
+              >
+                {(item) => (
+                  <LinkItem
+                    item={item}
+                    class={buttonVariants({
+                      size: "icon-sm",
+                      variant: "ghost",
+                    })}
+                    aria-label={item.label}
+                  >
+                    {item.icon}
+                  </LinkItem>
+                )}
+              </For>
+            }
+          />
+          {props.sidebar?.enabled !== false && (
+            <Root
+              {...omit(
+                props.sidebar ?? {},
+                "enabled",
+                "tabs",
+                "defaultOpenLevel",
+                "prefetch",
+              )}
+            />
+          )}
+        </Provider>
       </TreeContextProvider>
     </LayoutContext>
   );
 }
 
 export interface NavigationPanelProps {
-  head: ReactNode;
-  tabDropdown: ReactNode;
-  tool: ReactNode;
-  link: ReactNode;
+  head: JSX.Element;
+  tabDropdown: JSX.Element;
+  tool: JSX.Element;
+  link: JSX.Element;
 }
 
-export function NavigationPanel({
-  head,
-  tabDropdown,
-  tool,
-  link,
-  children = (v) => v,
-  ...props
-}: NavigationPanelProps &
-  Omit<ComponentProps<"div">, "children"> & {
-    /**
-     * replace default children
-     */
-    children?: (defaultChildren: ReactNode) => ReactNode;
-  }) {
-  const { open } = useSearchContext();
+export function NavigationPanel(
+  props: NavigationPanelProps &
+    Omit<ComponentProps<"div">, "children"> & {
+      children?: (defaultChildren: JSX.Element) => JSX.Element;
+    },
+) {
+  const search = useSearchContext();
+  const content = () => (
+    <>
+      <div class="flex flex-row items-center ps-2.5 p-1 gap-2 min-h-11">
+        {props.head}
+        <div id="flux-layout-slot" class="flex-1" />
+      </div>
+      <div class="flex flex-row gap-1.5 overflow-x-auto overflow-y-hidden p-2 sm:p-1">
+        <div class="flex flex-row items-center gap-2 min-w-0 flex-1">
+          {props.tabDropdown}
+        </div>
+        <div class="flex flex-row items-center text-fd-muted-foreground border-x px-0.5 empty:hidden">
+          {props.link}
+        </div>
+        <div class="flex flex-row items-center text-fd-muted-foreground empty:hidden">
+          {props.tool}
+        </div>
+      </div>
+    </>
+  );
   return (
     <div
       data-flux-navigation-panel=""
-      {...props}
-      className={cn(
+      {...omit(props, "head", "tabDropdown", "link", "tool", "children")}
+      class={cn(
         "fixed left-0 right-0 bottom-0 mx-auto z-40 bg-fd-popover text-fd-popover-foreground border-t shadow-lg transition-[translate,scale,opacity] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1),cubic-bezier(0.34,1.56,0.64,1),cubic-bezier(0.25,0.1,0.35,1)] motion-reduce:transition-none sm:bottom-6 sm:rounded-2xl sm:border sm:max-w-[380px]",
-        open && "translate-y-5 scale-90 opacity-80",
-        props.className,
+        search.open && "translate-y-5 scale-90 opacity-80",
+        props.class,
       )}
     >
-      {children(
-        <>
-          <div className="flex flex-row items-center ps-2.5 p-1 gap-2 min-h-11">
-            {head}
-            <div id="flux-layout-slot" className="flex-1" />
-          </div>
-
-          <div className="flex flex-row gap-1.5 overflow-x-auto overflow-y-hidden p-2 sm:p-1">
-            <div className="flex flex-row items-center gap-2 min-w-0 flex-1">
-              {tabDropdown}
-            </div>
-
-            <div className="flex flex-row items-center text-fd-muted-foreground border-x px-0.5 empty:hidden">
-              {link}
-            </div>
-
-            <div className="flex flex-row items-center text-fd-muted-foreground empty:hidden">
-              {tool}
-            </div>
-          </div>
-        </>,
-      )}
+      {props.children ? props.children(content()) : content()}
     </div>
   );
 }

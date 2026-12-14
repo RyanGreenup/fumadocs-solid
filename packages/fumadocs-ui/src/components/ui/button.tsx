@@ -1,4 +1,6 @@
-import { cva, type VariantProps } from "class-variance-authority";
+import type { VariantProps } from "class-variance-authority";
+
+import { cva } from "@/utils/cva";
 
 const primary =
   "bg-fd-primary text-fd-primary-foreground hover:bg-fd-primary/80";

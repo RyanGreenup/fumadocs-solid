@@ -1,15 +1,13 @@
-import type * as React from "react";
+import type { JSX } from "@solidjs/web";
 
-export function mergeRefs<T>(
-  ...refs: (React.Ref<T> | undefined)[]
-): React.RefCallback<T> {
-  return (value) => {
-    refs.forEach((ref) => {
-      if (typeof ref === "function") {
-        ref(value);
-      } else if (ref) {
-        ref.current = value;
-      }
-    });
+export function mergeRefs<T extends Element>(
+  ...refs: JSX.Ref<T>[]
+): JSX.RefCallback<T> {
+  return (element) => {
+    function assign(ref: JSX.Ref<T>) {
+      if (Array.isArray(ref)) ref.forEach(assign);
+      else if (typeof ref === "function") ref(element);
+    }
+    refs.forEach(assign);
   };
 }

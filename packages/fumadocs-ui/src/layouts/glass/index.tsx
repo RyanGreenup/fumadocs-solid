@@ -1,8 +1,14 @@
-"use client";
-import type { DrawerController } from "@ui-sdk/react/drawer";
+import type { DrawerController } from "@ui-sdk/solid/drawer";
 import type * as PageTree from "fumadocs-core/page-tree";
 
-import { createContext, type FC, use, useMemo } from "react";
+import { dynamic } from "@solidjs/web";
+import {
+  type Component,
+  createContext,
+  createMemo,
+  merge,
+  useContext,
+} from "solid-js";
 
 import { TreeContextProvider } from "@/contexts/tree";
 import {
@@ -32,12 +38,12 @@ import {
 } from "./slots/sidebar";
 
 export interface DocsSlots extends BaseSlots {
-  header: FC<HeaderProps>;
+  header: Component<HeaderProps>;
   sidebar: {
-    main: FC<SidebarProps>;
-    provider: FC<SidebarProviderProps>;
+    main: Component<SidebarProps>;
+    provider: Component<SidebarProviderProps>;
     use: typeof useSidebar;
-    drawer: FC<SidebarDrawerProps>;
+    drawer: Component<SidebarDrawerProps>;
     drawerController: DrawerController<unknown, unknown>;
   };
 }
@@ -60,15 +66,10 @@ const LayoutContext = createContext<{
   navItems: LinkItemType[];
   menuItems: LinkItemType[];
   slots: DocsSlots;
-} | null>(null);
+}>();
 
 export function useGlassLayout() {
-  const context = use(LayoutContext);
-  if (!context)
-    throw new Error(
-      "Please use Glass layout components under <DocsLayout /> (`fumadocs-ui/layouts/glass`).",
-    );
-  return context;
+  return useContext(LayoutContext);
 }
 
 const { useBaseSlots } = baseSlots({
@@ -77,76 +78,78 @@ const { useBaseSlots } = baseSlots({
   },
 });
 
+const defaultSidebar = {
+  drawerController,
+  use: useSidebar,
+  provider: SidebarProvider,
+  main: Sidebar,
+  drawer: SidebarDrawer,
+};
+
 export function DocsLayout(props: DocsLayoutProps) {
-  const {
-    tree,
-    tabs: defaultTabs,
-    aiChat,
-    children,
-    slots: defaultSlots = {},
-  } = props;
   const linkItems = useLinkItems(props);
   const { baseSlots, baseProps } = useBaseSlots(props);
-
-  const tabs = useMemo(() => {
-    if (Array.isArray(defaultTabs)) return defaultTabs;
-    if (defaultTabs === false) return [];
-    return getLayoutTabs(tree, {
+  const tabs = createMemo(() => {
+    const options = props.tabs;
+    if (Array.isArray(options)) return options;
+    if (options === false) return [];
+    return getLayoutTabs(props.tree, {
       transform: (option) => option,
-      ...defaultTabs,
+      ...options,
     });
-  }, [tree, defaultTabs]);
-
-  const slots: DocsSlots = {
-    ...baseSlots,
-    header: defaultSlots.header ?? Header,
-    sidebar: defaultSlots.sidebar ?? {
-      drawer: SidebarDrawer,
-      drawerController,
-      main: Sidebar,
-      provider: SidebarProvider,
-      use: useSidebar,
+  });
+  const slots: DocsSlots = merge(baseSlots, {
+    get header() {
+      return props.slots?.header ?? Header;
     },
-  };
-
+    get sidebar() {
+      return props.slots?.sidebar ?? defaultSidebar;
+    },
+  });
+  const layout = merge(linkItems, {
+    props: merge(baseProps, {
+      get tabs() {
+        return tabs();
+      },
+      get aiChat() {
+        return props.aiChat;
+      },
+    }),
+    slots,
+  });
+  const Provider = dynamic(() => slots.sidebar.provider);
+  const MainSidebar = dynamic(() => slots.sidebar.main);
+  const Drawer = dynamic(() => slots.sidebar.drawer);
+  const LayoutHeader = dynamic(() => slots.header);
   const leftSpace = "calc(50% - var(--fd-main-width)/2 - var(--fd-left-width))";
+
   return (
-    <LayoutContext
-      value={{
-        props: {
-          tabs,
-          aiChat,
-          ...baseProps,
-        },
-        slots,
-        ...linkItems,
-      }}
-    >
-      <slots.sidebar.provider {...props.sidebar}>
-        <TreeContextProvider tree={tree}>
+    <LayoutContext value={layout}>
+      <Provider {...props.sidebar}>
+        <TreeContextProvider tree={props.tree}>
           <div
             id="fd-glass-layout"
-            className="grid overflow-x-clip min-h-dvh [--fd-main-width:900px] [--fd-left-width:0px] [--fd-right-width:0px]"
+            class="grid overflow-x-clip min-h-dvh [--fd-main-width:900px] [--fd-left-width:0px] [--fd-right-width:0px]"
             style={{
-              gridTemplate: `"left left-margin main right-margin right" 1fr / var(--fd-left-width) ${leftSpace} 1fr minmax(calc(50% - var(--fd-main-width)/2 - var(--fd-right-width) + min(${leftSpace}, 0px)), auto) var(--fd-right-width)`,
+              "grid-template": `"left left-margin main right-margin right" 1fr / var(--fd-left-width) ${leftSpace} 1fr minmax(calc(50% - var(--fd-main-width)/2 - var(--fd-right-width) + min(${leftSpace}, 0px)), auto) var(--fd-right-width)`,
             }}
           >
             <SkipToContent />
-            <slots.sidebar.drawer />
-            <slots.sidebar.main />
-            <slots.header />
-            {children}
-            {aiChat?.panel && (
+            <Drawer />
+            <MainSidebar />
+            <LayoutHeader />
+            {props.children}
+            {props.aiChat && "panel" in props.aiChat && (
               <AIChatPanel
-                open={aiChat.open}
-                className="[grid-area:right/right-margin/right/right] justify-self-end xl:sticky xl:top-[calc(var(--fd-header-height)+--spacing(2))] xl:h-[calc(100dvh-var(--fd-header-height)---spacing(4))] xl:me-2 xl:rounded-2xl xl:border xl:bg-fd-popover xl:shadow-sm"
+                open={props.aiChat.open}
+                class="[grid-area:right/right-margin/right/right] justify-self-end xl:sticky xl:top-[calc(var(--fd-header-height)+--spacing(2))] xl:h-[calc(100dvh-var(--fd-header-height)---spacing(4))] xl:me-2 xl:rounded-2xl xl:border xl:bg-fd-popover xl:shadow-sm"
               >
-                {aiChat.panel}
+                {props.aiChat.panel}
               </AIChatPanel>
             )}
           </div>
         </TreeContextProvider>
-      </slots.sidebar.provider>
+      </Provider>
     </LayoutContext>
   );
 }

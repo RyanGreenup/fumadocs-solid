@@ -1,4 +1,3 @@
-"use client";
 import {
   DocsLayout as Layout,
   type DocsLayoutProps,
@@ -16,12 +15,16 @@ export function DocsLayout(props: DocsLayoutProps) {
 }
 
 function ChatLayout(props: DocsLayoutProps) {
-  const { open, setOpen } = useAIChat();
+  const chat = useAIChat();
+  const aiChat = {
+    get open() {
+      return chat.open;
+    },
+    onOpenChange: chat.setOpen,
+    get panel() {
+      return <AIChatPanel />;
+    },
+  };
 
-  return (
-    <Layout
-      {...props}
-      aiChat={{ open, onOpenChange: setOpen, panel: <AIChatPanel /> }}
-    />
-  );
+  return <Layout {...props} aiChat={aiChat} />;
 }

@@ -1,7 +1,7 @@
-"use client";
-import { cva } from "class-variance-authority";
-import { ChevronDown, Languages, SidebarIcon } from "lucide-react";
-import { type ComponentProps, type ReactNode, useRef } from "react";
+import type { ComponentProps, JSX } from "@solidjs/web";
+
+import { ChevronDown, Languages, PanelLeft } from "@lucide/solid";
+import { createMemo, dynamicComponent, For, omit, Show } from "solid-js";
 
 import * as Base from "@/components/sidebar/base";
 import { createLinkItemRenderer } from "@/components/sidebar/link-item";
@@ -14,6 +14,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { LinkItem } from "@/layouts/shared";
 import { SearchTrigger } from "@/layouts/shared/slots/search-trigger";
 import { cn } from "@/utils/cn";
+import { cva } from "@/utils/cva";
 import { mergeRefs } from "@/utils/merge-refs";
 
 import { useDocsLayout } from "../client";
@@ -36,8 +37,8 @@ const itemVariants = cva(
 
 export interface SidebarProps extends ComponentProps<"aside"> {
   components?: Partial<SidebarPageTreeComponents>;
-  banner?: ReactNode;
-  footer?: ReactNode;
+  banner?: JSX.Element;
+  footer?: JSX.Element;
 
   /**
    * Support collapsing the sidebar on desktop mode
@@ -49,243 +50,223 @@ export interface SidebarProps extends ComponentProps<"aside"> {
 
 export type SidebarProviderProps = Base.SidebarProviderProps;
 
-export const { useSidebar } = Base;
+export const { useSidebar, SidebarProvider, SidebarTrigger } = Base;
 
-export function SidebarProvider(props: SidebarProviderProps) {
-  return <Base.SidebarProvider {...props} />;
-}
-
-export function Sidebar({
-  footer,
-  banner,
-  collapsible = true,
-  components,
-  ...rest
-}: SidebarProps) {
-  const {
-    menuItems,
-    slots,
-    props: { tabs, nav, tabMode },
-  } = useDocsLayout();
-  const iconLinks = menuItems.filter((item) => item.type === "icon");
-  const viewport = (
-    <Base.SidebarViewport>
-      {menuItems
-        .filter((v) => v.type !== "icon")
-        .map((item, i, list) => (
-          <SidebarLinkItem
-            key={i}
-            item={item}
-            className={cn(i === list.length - 1 && "mb-4")}
-          />
-        ))}
-      <SidebarPageTree {...components} />
-    </Base.SidebarViewport>
+export function Sidebar(props: SidebarProps) {
+  const layout = useDocsLayout();
+  const { slots } = layout;
+  const icons = createMemo(() =>
+    layout.menuItems.filter((item) => item.type === "icon"),
   );
+  const links = createMemo(() =>
+    layout.menuItems.filter((item) => item.type !== "icon"),
+  );
+  const NavTitle = dynamicComponent(() => slots.navTitle);
+  const Search = dynamicComponent(
+    () => slots.searchTrigger && slots.searchTrigger.full,
+  );
+  const Language = dynamicComponent(
+    () => slots.languageSelect && slots.languageSelect.root,
+  );
+  const LanguageText = dynamicComponent(
+    () => slots.languageSelect && slots.languageSelect.text,
+  );
+  const Theme = dynamicComponent(() => slots.themeSwitch);
+
+  function Viewport() {
+    return (
+      <Base.SidebarViewport>
+        <For each={links()}>
+          {(item, i) => (
+            <SidebarLinkItem
+              item={item}
+              class={cn(i() === links().length - 1 && "mb-4")}
+            />
+          )}
+        </For>
+        <SidebarPageTree {...props.components} />
+      </Base.SidebarViewport>
+    );
+  }
+
+  function IconLinks(options: { class?: string }) {
+    return (
+      <For each={icons()}>
+        {(item) => (
+          <LinkItem
+            item={item}
+            class={buttonVariants({
+              size: "icon-sm",
+              variant: "ghost",
+              class: options.class,
+            })}
+            aria-label={item.label}
+          >
+            {item.icon}
+          </LinkItem>
+        )}
+      </For>
+    );
+  }
 
   return (
     <>
-      <SidebarContent {...rest}>
-        <div className="flex flex-col gap-3 p-4 pb-2">
-          <div className="flex">
-            {slots.navTitle && (
-              <slots.navTitle className="inline-flex text-[0.9375rem] items-center gap-2.5 font-medium me-auto" />
-            )}
-            {nav?.children}
-            {collapsible && (
-              <SidebarCollapseTrigger
-                className={cn(
-                  buttonVariants({
-                    variant: "ghost",
-                    size: "icon-sm",
-                    className: "mb-auto text-fd-muted-foreground",
-                  }),
-                )}
-              >
-                <SidebarIcon />
-              </SidebarCollapseTrigger>
-            )}
-          </div>
-          {slots.searchTrigger && <slots.searchTrigger.full hideIfDisabled />}
-          {tabs.length > 0 && (
-            <SidebarTabsDropdown
-              options={
-                tabMode === "auto"
-                  ? tabs
-                  : tabs.filter((tab) => typeof tab.$folder?.root === "string")
-              }
-            />
-          )}
-          {banner}
-        </div>
-        {viewport}
-        {(slots.languageSelect ||
-          iconLinks.length > 0 ||
-          slots.themeSwitch ||
-          footer) && (
-          <div className="flex flex-col p-4 pt-2">
-            {slots.languageSelect && (
-              <slots.languageSelect.root
-                variant="secondary"
-                className="text-fd-muted-foreground text-start justify-start bg-fd-secondary/50 mb-2"
-              >
-                <Languages className="size-4.5" />
-                <slots.languageSelect.text />
-                <ChevronDown className="ms-auto size-3.5" />
-              </slots.languageSelect.root>
-            )}
-            <div className="flex text-fd-muted-foreground items-center border bg-fd-secondary/50 p-0.5 pe-0 rounded-lg empty:hidden">
-              {iconLinks.map((item, i) => (
-                <LinkItem
-                  key={i}
-                  item={item}
-                  className={cn(
-                    buttonVariants({ size: "icon-sm", variant: "ghost" }),
-                  )}
-                  aria-label={item.label}
-                >
-                  {item.icon}
-                </LinkItem>
-              ))}
-              {slots.themeSwitch && (
-                <slots.themeSwitch className="px-1 py-0 border-y-0 border-e-0 rounded-none ms-auto *:rounded-md" />
-              )}
-            </div>
-            {footer}
-          </div>
-        )}
-      </SidebarContent>
-      <SidebarDrawer>
-        <div className="flex flex-col gap-3 p-4 pb-2">
-          <div className="flex text-fd-muted-foreground items-center gap-1.5">
-            <div className="flex flex-1">
-              {iconLinks.map((item, i) => (
-                <LinkItem
-                  key={i}
-                  item={item}
-                  className={cn(
-                    buttonVariants({
-                      size: "icon-sm",
-                      variant: "ghost",
-                      className: "p-2",
-                    }),
-                  )}
-                  aria-label={item.label}
-                >
-                  {item.icon}
-                </LinkItem>
-              ))}
-            </div>
-            {slots.languageSelect && (
-              <slots.languageSelect.root>
-                <Languages className="size-4.5" />
-                <slots.languageSelect.text />
-              </slots.languageSelect.root>
-            )}
-            {slots.themeSwitch && <slots.themeSwitch className="p-0" />}
-            <SidebarTrigger
-              className={cn(
-                buttonVariants({
+      <SidebarContent
+        {...omit(props, "footer", "banner", "collapsible", "components")}
+      >
+        <div class="flex flex-col gap-3 p-4 pb-2">
+          <div class="flex">
+            <NavTitle class="inline-flex text-[0.9375rem] items-center gap-2.5 font-medium me-auto" />
+            {layout.props.nav?.children}
+            <Show when={props.collapsible !== false}>
+              <Base.SidebarCollapseTrigger
+                class={buttonVariants({
                   variant: "ghost",
                   size: "icon-sm",
-                  className: "p-2",
-                }),
-              )}
-            >
-              <SidebarIcon />
-            </SidebarTrigger>
+                  class: "mb-auto text-fd-muted-foreground",
+                })}
+              >
+                <PanelLeft />
+              </Base.SidebarCollapseTrigger>
+            </Show>
           </div>
-          {tabs.length > 0 && <SidebarTabsDropdown options={tabs} />}
-          {banner}
+          <Search hideIfDisabled />
+          <Show when={layout.props.tabs.length > 0}>
+            <SidebarTabsDropdown
+              options={
+                layout.props.tabMode === "auto"
+                  ? layout.props.tabs
+                  : layout.props.tabs.filter(
+                      (tab) => typeof tab.$folder?.root === "string",
+                    )
+              }
+            />
+          </Show>
+          {props.banner}
         </div>
-        {viewport}
-        <div className="flex flex-col border-t p-4 pt-2 empty:hidden">
-          {footer}
-        </div>
-      </SidebarDrawer>
+        <Viewport />
+        <Show
+          when={
+            slots.languageSelect ||
+            icons().length > 0 ||
+            slots.themeSwitch ||
+            props.footer
+          }
+        >
+          <div class="flex flex-col p-4 pt-2">
+            <Language
+              variant="secondary"
+              class="text-fd-muted-foreground text-start justify-start bg-fd-secondary/50 mb-2"
+            >
+              <Languages class="size-4.5" />
+              <LanguageText />
+              <ChevronDown class="ms-auto size-3.5" />
+            </Language>
+            <div class="flex text-fd-muted-foreground items-center border bg-fd-secondary/50 p-0.5 pe-0 rounded-lg empty:hidden">
+              <IconLinks />
+              <Theme class="px-1 py-0 border-y-0 border-e-0 rounded-none ms-auto *:rounded-md" />
+            </div>
+            {props.footer}
+          </div>
+        </Show>
+      </SidebarContent>
+      <Base.SidebarDrawer>
+        <Base.SidebarDrawerOverlay class="backdrop-blur-xs" />
+        <Base.SidebarDrawerContent class="text-[0.9375rem] flex flex-col gap-0 p-0 shadow-lg border-s w-[85%] max-w-[380px] bg-fd-background">
+          <div class="flex flex-col gap-3 p-4 pb-2">
+            <div class="flex text-fd-muted-foreground items-center gap-1.5">
+              <div class="flex flex-1">
+                <IconLinks class="p-2" />
+              </div>
+              <Language>
+                <Languages class="size-4.5" />
+                <LanguageText />
+              </Language>
+              <Theme class="p-0" />
+              <SidebarTrigger
+                class={buttonVariants({
+                  variant: "ghost",
+                  size: "icon-sm",
+                  class: "p-2",
+                })}
+              >
+                <PanelLeft />
+              </SidebarTrigger>
+            </div>
+            <Show when={layout.props.tabs.length > 0}>
+              <SidebarTabsDropdown options={layout.props.tabs} />
+            </Show>
+            {props.banner}
+          </div>
+          <Viewport />
+          <div class="flex flex-col border-t p-4 pt-2 empty:hidden">
+            {props.footer}
+          </div>
+        </Base.SidebarDrawerContent>
+      </Base.SidebarDrawer>
     </>
   );
 }
 
-function SidebarFolder(props: ComponentProps<typeof Base.SidebarFolder>) {
-  return <Base.SidebarFolder {...props} />;
-}
-
-function SidebarCollapseTrigger(
-  props: ComponentProps<typeof Base.SidebarCollapseTrigger>,
-) {
-  return <Base.SidebarCollapseTrigger {...props} />;
-}
-
-export function SidebarTrigger(props: ComponentProps<"button">) {
-  return <Base.SidebarTrigger {...props} />;
-}
-
-function SidebarContent({
-  ref: refProp,
-  className,
-  children,
-  ...props
-}: ComponentProps<"aside">) {
-  const ref = useRef<HTMLElement>(null);
-
+function SidebarContent(props: ComponentProps<"aside">) {
   return (
     <Base.SidebarContent>
-      {({ collapsed, hovered, ref: asideRef, ...rest }) => (
+      {(state) => (
         <>
           <div
             data-sidebar-placeholder=""
-            className="sticky top-(--fd-docs-row-1) z-20 [grid-area:sidebar] pointer-events-none *:pointer-events-auto h-[calc(var(--fd-docs-height)-var(--fd-docs-row-1))] md:layout:[--fd-sidebar-width:268px] max-md:hidden"
+            class="sticky top-(--fd-docs-row-1) z-20 [grid-area:sidebar] pointer-events-none *:pointer-events-auto h-[calc(var(--fd-docs-height)-var(--fd-docs-row-1))] md:layout:[--fd-sidebar-width:268px] max-md:hidden"
           >
-            {collapsed && (
-              <div className="absolute inset-s-0 inset-y-0 w-4" {...rest} />
-            )}
+            <Show when={state.collapsed}>
+              <div
+                class="absolute inset-s-0 inset-y-0 w-4"
+                onPointerEnter={state.onPointerEnter}
+                onPointerLeave={state.onPointerLeave}
+              />
+            </Show>
             <aside
               id="nd-sidebar"
-              ref={mergeRefs(ref, refProp, asideRef)}
-              data-collapsed={collapsed}
-              data-hovered={collapsed && hovered}
-              inert={collapsed && !hovered}
-              className={cn(
+              {...omit(props, "ref", "children", "class")}
+              ref={mergeRefs(props.ref, state.ref)}
+              data-collapsed={String(state.collapsed)}
+              data-hovered={String(state.collapsed && state.hovered)}
+              inert={state.collapsed && !state.hovered}
+              onPointerEnter={state.onPointerEnter}
+              onPointerLeave={state.onPointerLeave}
+              class={cn(
                 "absolute flex flex-col w-full inset-s-0 inset-y-0 items-end bg-fd-card text-sm border-e duration-250 *:w-(--fd-sidebar-width)",
-                collapsed && [
-                  "inset-y-2 rounded-xl transition-transform border w-(--fd-sidebar-width)",
-                  hovered
+                "transition-[width,inset-block,translate,background-color]",
+                state.collapsed && [
+                  "inset-y-2 rounded-xl border w-(--fd-sidebar-width)",
+                  state.hovered
                     ? "shadow-lg translate-x-2 rtl:-translate-x-2"
                     : "-translate-x-(--fd-sidebar-width) rtl:translate-x-full",
                 ],
-                ref.current &&
-                  (ref.current.getAttribute("data-collapsed") === "true") !==
-                    collapsed &&
-                  "transition-[width,inset-block,translate,background-color]",
-                className,
+                props.class,
               )}
-              {...props}
-              {...rest}
             >
-              {children}
+              {props.children}
             </aside>
           </div>
           <div
             data-sidebar-panel=""
-            className={cn(
+            class={cn(
               "fixed flex top-[calc(--spacing(4)+var(--fd-docs-row-3))] inset-s-4 shadow-lg transition-opacity rounded-xl p-0.5 border bg-fd-muted text-fd-muted-foreground z-10",
-              (!collapsed || hovered) && "pointer-events-none opacity-0",
+              (!state.collapsed || state.hovered) &&
+                "pointer-events-none opacity-0",
             )}
-            inert={!collapsed || hovered}
+            inert={!state.collapsed || state.hovered}
           >
             <Base.SidebarCollapseTrigger
-              className={cn(
-                buttonVariants({
-                  variant: "ghost",
-                  size: "icon-sm",
-                  className: "rounded-lg",
-                }),
-              )}
+              class={buttonVariants({
+                variant: "ghost",
+                size: "icon-sm",
+                class: "rounded-lg",
+              })}
             >
-              <SidebarIcon />
+              <PanelLeft />
             </Base.SidebarCollapseTrigger>
-            <SearchTrigger className="rounded-lg" hideIfDisabled />
+            <SearchTrigger class="rounded-lg" hideIfDisabled />
           </div>
         </>
       )}
@@ -293,160 +274,109 @@ function SidebarContent({
   );
 }
 
-function SidebarDrawer({
-  children,
-  className,
-  ...props
-}: ComponentProps<typeof Base.SidebarDrawerContent>) {
-  return (
-    <Base.SidebarDrawer>
-      <Base.SidebarDrawerOverlay className="backdrop-blur-xs" />
-      <Base.SidebarDrawerContent
-        className={cn(
-          "text-[0.9375rem] flex flex-col gap-0 p-0 shadow-lg border-s w-[85%] max-w-[380px] bg-fd-background",
-          className,
-        )}
-        {...props}
-      >
-        {children}
-      </Base.SidebarDrawerContent>
-    </Base.SidebarDrawer>
-  );
+function itemStyle(depth: number, style: ComponentProps<"div">["style"]) {
+  const offset = `calc(${2 + 3 * depth} * var(--spacing))`;
+  return typeof style === "string"
+    ? `padding-inline-start:${offset};${style}`
+    : { "padding-inline-start": offset, ...style };
 }
 
-function SidebarSeparator({
-  className,
-  style,
-  children,
-  ...props
-}: ComponentProps<"p">) {
+function SidebarSeparator(props: ComponentProps<"p">) {
   const depth = Base.useFolderDepth();
 
   return (
     <Base.SidebarSeparator
-      className={cn(
+      {...props}
+      class={cn(
         "inline-flex items-center gap-2 mb-1 px-2 mt-6 empty:mb-0 [&_svg]:size-4 [&_svg]:shrink-0",
         depth === 0 && "first:mt-0",
-        className,
+        props.class,
       )}
-      style={{
-        paddingInlineStart: getItemOffset(depth),
-        ...style,
-      }}
-      {...props}
-    >
-      {children}
-    </Base.SidebarSeparator>
+      style={itemStyle(depth, props.style)}
+    />
   );
 }
 
-function SidebarItem({
-  className,
-  style,
-  children,
-  ...props
-}: ComponentProps<typeof Base.SidebarItem>) {
+function SidebarItem(props: ComponentProps<typeof Base.SidebarItem>) {
   const depth = Base.useFolderDepth();
 
   return (
     <Base.SidebarItem
-      className={cn(
-        itemVariants({ variant: "link", highlight: depth >= 1 }),
-        className,
-      )}
-      style={{
-        paddingInlineStart: getItemOffset(depth),
-        ...style,
-      }}
       {...props}
-    >
-      {children}
-    </Base.SidebarItem>
+      class={cn(
+        itemVariants({ variant: "link", highlight: depth >= 1 }),
+        props.class,
+      )}
+      style={itemStyle(depth, props.style)}
+    />
   );
 }
 
-function SidebarFolderTrigger({
-  className,
-  style,
-  ...props
-}: ComponentProps<typeof Base.SidebarFolderTrigger>) {
-  const { depth, collapsible } = Base.useFolder()!;
+function SidebarFolderTrigger(
+  props: ComponentProps<typeof Base.SidebarFolderTrigger>,
+) {
+  const folder = Base.useFolder()!;
 
   return (
     <Base.SidebarFolderTrigger
-      className={(state) =>
+      {...props}
+      class={(state) =>
         cn(
-          itemVariants({ variant: collapsible ? "button" : null }),
+          itemVariants({ variant: folder.collapsible ? "button" : null }),
           "w-full",
-          typeof className === "function" ? className(state) : className,
+          typeof props.class === "function" ? props.class(state) : props.class,
         )
       }
-      style={{
-        paddingInlineStart: getItemOffset(depth - 1),
-        ...style,
-      }}
-      {...props}
-    >
-      {props.children}
-    </Base.SidebarFolderTrigger>
+      style={(state) =>
+        itemStyle(
+          folder.depth - 1,
+          typeof props.style === "function" ? props.style(state) : props.style,
+        )
+      }
+    />
   );
 }
 
-function SidebarFolderLink({
-  className,
-  style,
-  ...props
-}: ComponentProps<typeof Base.SidebarFolderLink>) {
+function SidebarFolderLink(
+  props: ComponentProps<typeof Base.SidebarFolderLink>,
+) {
   const depth = Base.useFolderDepth();
 
   return (
     <Base.SidebarFolderLink
-      className={cn(
+      {...props}
+      class={cn(
         itemVariants({ variant: "link", highlight: depth > 1 }),
         "w-full",
-        className,
+        props.class,
       )}
-      style={{
-        paddingInlineStart: getItemOffset(depth - 1),
-        ...style,
-      }}
-      {...props}
-    >
-      {props.children}
-    </Base.SidebarFolderLink>
+      style={itemStyle(depth - 1, props.style)}
+    />
   );
 }
 
-function SidebarFolderContent({
-  className,
-  children,
-  ...props
-}: ComponentProps<typeof Base.SidebarFolderContent>) {
+function SidebarFolderContent(
+  props: ComponentProps<typeof Base.SidebarFolderContent>,
+) {
   const depth = Base.useFolderDepth();
 
   return (
     <Base.SidebarFolderContent
-      className={(state) =>
+      {...props}
+      class={(state) =>
         cn(
           "relative flex flex-col gap-0.5 pt-0.5",
           depth === 1 &&
             "before:content-[''] before:absolute before:w-px before:inset-y-1 before:bg-fd-border before:inset-s-2.5",
-          typeof className === "function" ? className(state) : className,
+          typeof props.class === "function" ? props.class(state) : props.class,
         )
       }
-      {...props}
-    >
-      {children}
-    </Base.SidebarFolderContent>
+    />
   );
 }
 
-function getItemOffset(depth: number) {
-  return `calc(${2 + 3 * depth} * var(--spacing))`;
-}
-
 const SidebarPageTree = createPageTreeRenderer({
-  SidebarFolder,
+  SidebarFolder: Base.SidebarFolder,
   SidebarFolderContent,
   SidebarFolderLink,
   SidebarFolderTrigger,
@@ -455,7 +385,7 @@ const SidebarPageTree = createPageTreeRenderer({
 });
 
 const SidebarLinkItem = createLinkItemRenderer({
-  SidebarFolder,
+  SidebarFolder: Base.SidebarFolder,
   SidebarFolderContent,
   SidebarFolderLink,
   SidebarFolderTrigger,

@@ -1,13 +1,13 @@
-"use client";
 import type * as PageTree from "fumadocs-core/page-tree";
 
+import { dynamic, type ComponentProps } from "@solidjs/web";
 import {
-  type ComponentProps,
+  type Component,
   createContext,
-  type FC,
-  use,
-  useMemo,
-} from "react";
+  createMemo,
+  merge,
+  useContext,
+} from "solid-js";
 
 import { TreeContextProvider } from "@/contexts/tree";
 import {
@@ -36,15 +36,15 @@ import {
 } from "./slots/sidebar";
 
 export interface DocsSlots extends BaseSlots {
-  header: FC<ComponentProps<"header">>;
+  header: Component<ComponentProps<"header">>;
   /**
    * The actions at the top right of page panel
    */
-  actions: FC<ComponentProps<"div">>;
+  actions: Component<ComponentProps<"div">>;
   sidebar: {
-    provider: FC<SidebarProviderProps>;
-    main: FC<SidebarProps>;
-    drawer: FC;
+    provider: Component<SidebarProviderProps>;
+    main: Component<SidebarProps>;
+    drawer: Component;
   };
 }
 
@@ -66,15 +66,10 @@ const LayoutContext = createContext<{
   navItems: LinkItemType[];
   menuItems: LinkItemType[];
   slots: DocsSlots;
-} | null>(null);
+}>();
 
 export function useSpaciousLayout() {
-  const context = use(LayoutContext);
-  if (!context)
-    throw new Error(
-      "Please use Spacious layout components under <DocsLayout /> (`fumadocs-ui/layouts/spacious`).",
-    );
-  return context;
+  return useContext(LayoutContext);
 }
 
 const { useBaseSlots } = baseSlots({
@@ -83,71 +78,83 @@ const { useBaseSlots } = baseSlots({
   },
 });
 
+const defaultSidebar = {
+  provider: SidebarProvider,
+  main: Sidebar,
+  drawer: SidebarDrawer,
+};
+
 export function DocsLayout(props: DocsLayoutProps) {
-  const {
-    tree,
-    tabs: tabsOptions,
-    aiChat,
-    sidebar,
-    slots: customSlots = {},
-    children,
-  } = props;
   const linkItems = useLinkItems(props);
   const { baseSlots, baseProps } = useBaseSlots(props);
-  const tabs = useMemo(() => {
-    if (Array.isArray(tabsOptions)) return tabsOptions;
-    if (tabsOptions === false) return [];
-    return getLayoutTabs(tree, {
+  const tabs = createMemo(() => {
+    const options = props.tabs;
+    if (Array.isArray(options)) return options;
+    if (options === false) return [];
+    return getLayoutTabs(props.tree, {
       transform: (option) => option,
-      ...tabsOptions,
+      ...options,
     });
-  }, [tree, tabsOptions]);
-
-  const slots: DocsSlots = {
-    ...baseSlots,
-    header: customSlots.header ?? Header,
-    actions: customSlots.actions ?? HeaderActions,
-    sidebar: customSlots.sidebar ?? {
-      provider: SidebarProvider,
-      main: Sidebar,
-      drawer: SidebarDrawer,
+  });
+  const slots: DocsSlots = merge(baseSlots, {
+    get header() {
+      return props.slots?.header ?? Header;
     },
-  };
+    get actions() {
+      return props.slots?.actions ?? HeaderActions;
+    },
+    get sidebar() {
+      return props.slots?.sidebar ?? defaultSidebar;
+    },
+  });
+  const layout = merge(linkItems, {
+    props: merge(baseProps, {
+      get tabs() {
+        return tabs();
+      },
+      get aiChat() {
+        return props.aiChat;
+      },
+    }),
+    slots,
+  });
+  const Provider = dynamic(() => slots.sidebar.provider);
+  const MainSidebar = dynamic(() => slots.sidebar.main);
+  const Drawer = dynamic(() => slots.sidebar.drawer);
+  const LayoutHeader = dynamic(() => slots.header);
 
   return (
-    <LayoutContext
-      value={{ props: { tabs, aiChat, ...baseProps }, slots, ...linkItems }}
-    >
-      <TreeContextProvider tree={tree}>
-        <slots.sidebar.provider {...sidebar}>
+    <LayoutContext value={layout}>
+      <TreeContextProvider tree={props.tree}>
+        <Provider {...props.sidebar}>
           <div
             id="fd-spacious-layout"
             // like docs layouts, the page is visible from `--fd-docs-row-3` to `--fd-docs-height`
-            className="relative grid min-h-(--fd-layout-height) bg-fd-card transition-[grid-template-columns] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none [--fd-layout-height:calc(100dvh-var(--fd-banner-height,0px))] [--fd-header-height:--spacing(14)] [--fd-page-width:760px] [--fd-sidebar-width:0px] [--fd-sidebar-col:var(--fd-sidebar-width)] [--fd-toc-width:0px] max-md:[--fd-docs-row-3:calc(var(--fd-banner-height,0px)+var(--fd-header-height)+var(--fd-toc-popover-height,0px))] md:[--fd-docs-row-3:calc(var(--fd-banner-height,0px)+--spacing(2)+1px+var(--fd-header-height))] md:[--fd-docs-height:calc(100dvh---spacing(2)-1px)]"
+            class="relative grid min-h-(--fd-layout-height) bg-fd-card transition-[grid-template-columns] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none [--fd-layout-height:calc(100dvh-var(--fd-banner-height,0px))] [--fd-header-height:--spacing(14)] [--fd-page-width:760px] [--fd-sidebar-width:0px] [--fd-sidebar-col:var(--fd-sidebar-width)] [--fd-toc-width:0px] max-md:[--fd-docs-row-3:calc(var(--fd-banner-height,0px)+var(--fd-header-height)+var(--fd-toc-popover-height,0px))] md:[--fd-docs-row-3:calc(var(--fd-banner-height,0px)+--spacing(2)+1px+var(--fd-header-height))] md:[--fd-docs-height:calc(100dvh---spacing(2)-1px)]"
             style={{
-              gridTemplate: `"sidebar header right" auto
+              "grid-template": `"sidebar header right" auto
 "sidebar toc-popover right" var(--fd-toc-popover-height, 0px)
 "sidebar main right" 1fr / var(--fd-sidebar-col) minmax(0, 1fr) auto`,
             }}
           >
             <SkipToContent />
-            <slots.sidebar.main />
-            <slots.header />
-            <slots.sidebar.drawer />
-            {children}
-            {aiChat?.panel && (
+            <MainSidebar />
+            <LayoutHeader />
+            <Drawer />
+            {props.children}
+            {props.aiChat && "panel" in props.aiChat && (
               <AIChatPanel
-                open={aiChat.open}
-                className={cn(
+                open={props.aiChat.open}
+                class={cn(
                   "[grid-area:right] xl:sticky xl:top-[calc(var(--fd-banner-height,0px)+--spacing(2))] xl:h-[calc(var(--fd-layout-height)---spacing(4))] xl:rounded-2xl xl:border xl:bg-fd-background xl:shadow-sm",
-                  aiChat.open && "xl:me-2",
+                  props.aiChat.open && "xl:me-2",
                 )}
               >
-                {aiChat.panel}
+                {props.aiChat.panel}
               </AIChatPanel>
             )}
           </div>
-        </slots.sidebar.provider>
+        </Provider>
       </TreeContextProvider>
     </LayoutContext>
   );

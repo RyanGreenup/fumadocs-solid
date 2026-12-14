@@ -1,11 +1,18 @@
-"use client";
-import { usePathname } from "fumadocs-core/framework";
-import Link from "fumadocs-core/link";
-import { MessageCircleIcon } from "lucide-react";
-import { type FC, type ComponentProps, type ReactNode, useState } from "react";
+import type { ComponentProps, JSX } from "@solidjs/web";
+
+import { MessageCircle } from "@lucide/solid";
+import { Button } from "@ui-sdk/solid/button";
+import {
+  type Component,
+  createMemo,
+  dynamicComponent,
+  omit,
+  Show,
+} from "solid-js";
 
 import { buttonVariants } from "@/components/ui/button";
 import { useI18n } from "@/contexts/i18n";
+import { Link, usePathname } from "@/framework";
 import { cn } from "@/utils/cn";
 import { t } from "@/utils/t";
 
@@ -29,97 +36,84 @@ import {
 } from "./slots/search-trigger";
 import { type ThemeSwitchProps, ThemeSwitch } from "./slots/theme-switch";
 
-export function LinkItem({
-  ref,
-  item,
-  ...props
-}: Omit<ComponentProps<"a">, "href"> & {
-  item: Extract<LinkItemType, { url: string }>;
-}) {
+export function LinkItem(
+  props: Omit<ComponentProps<"a">, "href"> & {
+    item: Extract<LinkItemType, { url: string }>;
+  },
+) {
   const pathname = usePathname();
-  const active = isLinkItemActive(item, pathname);
 
   return (
     <Link
-      ref={ref}
-      href={item.url}
-      external={item.external}
-      {...props}
-      data-active={active}
-    >
-      {props.children}
-    </Link>
+      href={props.item.url}
+      external={props.item.external}
+      {...omit(props, "item")}
+      data-active={String(isLinkItemActive(props.item, pathname()))}
+    />
   );
 }
 
 /**
  * The place of AI chat, docked by the layout on wide viewports, and floating on smaller ones.
  */
-export function AIChatPanel({
-  open,
-  className,
-  children,
-}: {
+export function AIChatPanel(props: {
   open: boolean;
-  className?: string;
-  children: ReactNode;
+  class?: JSX.ClassValue;
+  children: JSX.Element;
 }) {
-  // mount the chat once opened
-  const [mounted, setMounted] = useState(open);
-  if (open && !mounted) setMounted(true);
+  const mounted = createMemo<boolean>((previous) => previous || props.open);
 
   return (
     <aside
-      className={cn(
+      class={cn(
         "z-40 overflow-clip bg-fd-card text-fd-card-foreground layout:[--fd-ai-chat-width:min(--spacing(100),100vw---spacing(4))] transition-[width,margin,translate] duration-300 ease-in-out motion-reduce:transition-none max-xl:fixed max-xl:inset-y-2 max-xl:end-2 max-xl:w-(--fd-ai-chat-width) max-xl:rounded-2xl max-xl:border max-xl:shadow-xl",
-        open
+        props.open
           ? "w-(--fd-ai-chat-width)"
           : // visible at once when opened, so it can take focus; hidden only after closing
             "invisible w-0 transition-[width,margin,translate,visibility] max-xl:translate-x-[calc(100%+--spacing(2))] rtl:max-xl:-translate-x-[calc(100%+--spacing(2))]",
-        className,
+        props.class,
       )}
     >
       {/* fixed width while resizing */}
-      <div className="flex flex-col size-full xl:w-(--fd-ai-chat-width)">
-        {mounted && children}
+      <div class="flex flex-col size-full xl:w-(--fd-ai-chat-width)">
+        <Show when={mounted()}>{props.children}</Show>
       </div>
     </aside>
   );
 }
 
 /** a floating button toggling the chat, for layouts without one of their own */
-export function AIChatTrigger({ open, onOpenChange }: AIChatOptions) {
+export function AIChatTrigger(props: AIChatOptions) {
   return (
-    <button
-      type="button"
-      aria-expanded={open}
-      className={cn(
+    <Button
+      aria-expanded={props.open ? "true" : "false"}
+      class={cn(
         buttonVariants({ variant: "secondary" }),
         "fixed inset-e-4 bottom-4 z-20 gap-2 rounded-2xl text-fd-muted-foreground shadow-lg transition-[translate,opacity] motion-reduce:transition-none",
-        open && "translate-y-10 opacity-0",
+        props.open && "translate-y-10 opacity-0",
       )}
-      inert={open}
-      onClick={() => onOpenChange(!open)}
+      inert={props.open}
+      onClick={() => props.onOpenChange(!props.open)}
     >
-      <MessageCircleIcon aria-hidden className="size-4.5" />
+      <MessageCircle aria-hidden="true" class="size-4.5" />
       {t("Ask AI")}
-    </button>
+    </Button>
   );
 }
 
 export interface BaseSlots {
-  navTitle: FC<ComponentProps<"a">>;
-  themeSwitch: FC<ThemeSwitchProps> | false;
+  navTitle: Component<ComponentProps<"a">>;
+  themeSwitch: Component<ThemeSwitchProps> | false;
   searchTrigger:
     | {
-        sm: FC<SearchTriggerProps>;
-        full: FC<FullSearchTriggerProps>;
+        sm: Component<SearchTriggerProps>;
+        full: Component<FullSearchTriggerProps>;
       }
     | false;
   languageSelect:
     | {
-        root: FC<LanguageSelectProps>;
-        text: FC<LanguageSelectTextProps>;
+        root: Component<LanguageSelectProps>;
+        text: Component<LanguageSelectTextProps>;
       }
     | false;
 }
@@ -133,79 +127,116 @@ export interface BaseSlotsProps<
 
 export function baseSlots({ useProps }: { useProps: () => BaseSlotsProps }) {
   function InlineThemeSwitch(props: ThemeSwitchProps) {
-    const { themeSwitch } = useProps();
-    if (themeSwitch.component) return themeSwitch.component;
-    return <ThemeSwitch {...props} {...themeSwitch} />;
+    const layout = useProps();
+    return (
+      <>
+        {layout.themeSwitch.component ?? (
+          <ThemeSwitch {...props} {...omit(layout.themeSwitch, "component")} />
+        )}
+      </>
+    );
   }
 
   function InlineSearchTrigger(props: SearchTriggerProps) {
-    const { searchToggle } = useProps();
-    if (searchToggle.components?.sm) return searchToggle.components.sm;
-    return <SearchTrigger {...props} {...searchToggle.sm} />;
+    const layout = useProps();
+    return (
+      <>
+        {layout.searchToggle.components?.sm ?? (
+          <SearchTrigger {...props} {...layout.searchToggle.sm} />
+        )}
+      </>
+    );
   }
 
   function InlineSearchTriggerFull(props: FullSearchTriggerProps) {
-    const { searchToggle } = useProps();
-    if (searchToggle.components?.lg) return searchToggle.components.lg;
-    return <FullSearchTrigger {...props} {...searchToggle.full} />;
-  }
-
-  function InlineNavTitle({
-    href: defaultUrl = "/",
-    ...props
-  }: ComponentProps<"a">) {
-    const { url = defaultUrl, title } = useProps().nav ?? {};
-
-    if (typeof title === "function") return title({ href: url, ...props });
+    const layout = useProps();
     return (
-      <Link href={url} {...props}>
-        {title}
-      </Link>
+      <>
+        {layout.searchToggle.components?.lg ?? (
+          <FullSearchTrigger {...props} {...layout.searchToggle.full} />
+        )}
+      </>
     );
   }
+
+  function InlineNavTitle(props: ComponentProps<"a">) {
+    const layout = useProps();
+    const title = createMemo(() => layout.nav?.title);
+    const Title = dynamicComponent(() => {
+      const value = title();
+      return typeof value === "function" ? value : Link;
+    });
+    const content = () => {
+      const value = title();
+      return typeof value === "function" ? props.children : value;
+    };
+    return (
+      <Title
+        {...props}
+        href={
+          layout.nav?.url ?? (typeof props.href === "string" ? props.href : "/")
+        }
+      >
+        {content()}
+      </Title>
+    );
+  }
+
+  const languages = { root: LanguageSelect, text: LanguageSelectText };
+  const search = { sm: InlineSearchTrigger, full: InlineSearchTriggerFull };
 
   return {
     useBaseSlots(options: BaseLayoutProps): {
       baseSlots: BaseSlots;
       baseProps: BaseSlotsProps;
     } {
-      const { locales = [] } = useI18n();
-      const {
-        nav,
-        slots = {},
-        i18n = locales.length > 1,
-        searchToggle: {
-          enabled: searchToggleEnabled = true,
-          ...searchToggle
-        } = {},
-        themeSwitch: {
-          enabled: themeSwitchEnabled = true,
-          ...themeSwitch
-        } = {},
-      } = options;
+      const i18n = useI18n();
+      const searchToggle = createMemo(
+        () => omit(options.searchToggle ?? {}, "enabled"),
+        {
+          lazy: true,
+        },
+      );
+      const themeSwitch = createMemo(
+        () => omit(options.themeSwitch ?? {}, "enabled"),
+        {
+          lazy: true,
+        },
+      );
 
       return {
         baseSlots: {
-          navTitle: slots.navTitle ?? InlineNavTitle,
-          themeSwitch:
-            themeSwitchEnabled && (slots.themeSwitch ?? InlineThemeSwitch),
-          languageSelect: i18n
-            ? (slots.languageSelect ?? {
-                root: LanguageSelect,
-                text: LanguageSelectText,
-              })
-            : false,
-          searchTrigger:
-            searchToggleEnabled &&
-            (slots.searchTrigger ?? {
-              sm: InlineSearchTrigger,
-              full: InlineSearchTriggerFull,
-            }),
+          get navTitle() {
+            return options.slots?.navTitle ?? InlineNavTitle;
+          },
+          get themeSwitch() {
+            return (
+              options.themeSwitch?.enabled !== false &&
+              (options.slots?.themeSwitch ?? InlineThemeSwitch)
+            );
+          },
+          get languageSelect() {
+            return (options.i18n ?? (i18n.locales?.length ?? 0) > 1)
+              ? (options.slots?.languageSelect ?? languages)
+              : false;
+          },
+          get searchTrigger() {
+            return (
+              options.searchToggle?.enabled !== false &&
+              (options.slots?.searchTrigger ?? search)
+            );
+          },
         },
         baseProps: {
-          nav,
-          searchToggle,
-          themeSwitch,
+          get nav() {
+            return options.nav;
+          },
+          get searchToggle() {
+            return searchToggle();
+          },
+          get themeSwitch() {
+            return themeSwitch();
+          },
         },
       };
     },
@@ -216,7 +247,7 @@ export function SkipToContent() {
   return (
     <a
       href="#nd-page"
-      className={cn(
+      class={cn(
         buttonVariants({ variant: "secondary" }),
         "fixed top-2 start-2 z-50 rounded-lg px-3 shadow-lg not-focus-visible:sr-only",
       )}

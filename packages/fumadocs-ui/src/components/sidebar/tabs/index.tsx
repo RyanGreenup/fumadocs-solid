@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web";
 import type * as PageTree from "fumadocs-core/page-tree";
 
 import type { LayoutTab } from "@/layouts/shared";
@@ -13,11 +14,13 @@ const defaultTransform: GetSidebarTabsOptions["transform"] = (option, node) => {
 
   return {
     ...option,
-    icon: (
-      <div className="size-full [&_svg]:size-full max-md:p-1.5 max-md:rounded-md max-md:border max-md:bg-fd-secondary">
-        {node.icon}
-      </div>
-    ),
+    get icon() {
+      return (
+        <div class="size-full [&_svg]:size-full max-md:p-1.5 max-md:rounded-md max-md:border max-md:bg-fd-secondary">
+          {node.icon as JSX.Element}
+        </div>
+      );
+    },
   };
 };
 
@@ -37,10 +40,10 @@ export function getSidebarTabs(
       if (urls.size > 0) {
         const option: SidebarTab = {
           url: urls.values().next().value ?? "",
-          title: node.name,
-          icon: node.icon,
+          title: node.name as JSX.Element,
+          icon: node.icon as JSX.Element,
           unlisted,
-          description: node.description,
+          description: node.description as JSX.Element,
           urls,
         };
 

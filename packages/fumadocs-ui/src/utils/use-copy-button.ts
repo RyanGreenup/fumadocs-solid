@@ -1,39 +1,24 @@
-"use client";
-import {
-  type MouseEventHandler,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { createSignal, onSettled, type Accessor } from "solid-js";
 
 export function useCopyButton(
   onCopy: () => void | Promise<void>,
-): [checked: boolean, onClick: MouseEventHandler] {
-  const [checked, setChecked] = useState(false);
-  const callbackRef = useRef(onCopy);
-  const timeoutRef = useRef<number | null>(null);
-
-  callbackRef.current = onCopy;
-
-  const onClick: MouseEventHandler = useCallback(() => {
-    if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
-    const res = Promise.resolve(callbackRef.current());
-
-    void res.then(() => {
+): [checked: Accessor<boolean>, onClick: () => Promise<void>] {
+  const [checked, setChecked] = createSignal(false);
+  let timeout: number | undefined;
+  let attempt = 0;
+  onSettled(() => () => {
+    attempt++;
+    window.clearTimeout(timeout);
+  });
+  return [
+    checked,
+    async () => {
+      const current = ++attempt;
+      await onCopy();
+      if (current !== attempt) return;
+      window.clearTimeout(timeout);
       setChecked(true);
-      timeoutRef.current = window.setTimeout(() => {
-        setChecked(false);
-      }, 1500);
-    });
-  }, []);
-
-  // Avoid updates after being unmounted
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
-    };
-  }, []);
-
-  return [checked, onClick];
+      timeout = window.setTimeout(() => setChecked(false), 1500);
+    },
+  ];
 }

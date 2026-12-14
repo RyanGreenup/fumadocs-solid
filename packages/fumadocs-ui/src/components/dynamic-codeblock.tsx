@@ -1,4 +1,3 @@
-"use client";
 import { defaultShikiFactory } from "fumadocs-core/highlight/shiki/full";
 
 import * as Base from "./dynamic-codeblock.core";
@@ -10,12 +9,16 @@ export type DynamicCodeblockProps = Omit<
   options?: Base.DynamicCodeblockProps["options"];
 };
 
+const defaultOptions = {
+  themes: { light: "github-light", dark: "github-dark" },
+};
+
 export function DynamicCodeBlock(props: DynamicCodeblockProps) {
   return (
     <Base.DynamicCodeBlock
-      highlighter={() => defaultShikiFactory.getOrInit()}
-      options={{ themes: { light: "github-light", dark: "github-dark" } }}
       {...props}
+      highlighter={() => defaultShikiFactory.getOrInit()}
+      options={props.options ?? defaultOptions}
     />
   );
 }

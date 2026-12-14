@@ -1,8 +1,7 @@
-import { settle as settleUi } from "@ui-sdk/core/testing";
-import { createDialogController } from "@ui-sdk/react/dialog";
-import { FrameworkProvider } from "fumadocs-core/framework";
-import { act, useState } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { render } from "@solidjs/web";
+import { settle } from "@ui-sdk/core/testing";
+import { createDialogController } from "@ui-sdk/solid/dialog";
+import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vitest";
 
 import {
@@ -12,32 +11,23 @@ import {
   SearchDialogOverlay,
 } from "./search";
 
-declare global {
-  var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
-}
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-
-let root: Root;
 let host: HTMLDivElement;
+let dispose: () => void;
+let setOpen: (open: boolean) => void;
 const dialogController = createDialogController();
-let setOpen: (open: boolean) => void = () => {};
 
 function Fixture() {
-  const [open, set] = useState(false);
-  const [search, setSearch] = useState("");
+  const [open, set] = createSignal(false);
+  const [search, setSearch] = createSignal("");
   setOpen = set;
   return (
-    <FrameworkProvider
-      usePathname={() => "/"}
-      useParams={() => ({})}
-      useRouter={() => ({ push() {}, refresh() {} })}
-    >
+    <>
       <a href="#first">First link</a>
       <SearchDialog
         dialogController={dialogController}
-        open={open}
+        open={open()}
         onOpenChange={set}
-        search={search}
+        search={search()}
         onSearchChange={setSearch}
       >
         <SearchDialogOverlay />
@@ -45,14 +35,17 @@ function Fixture() {
           <SearchDialogInput />
         </SearchDialogContent>
       </SearchDialog>
-    </FrameworkProvider>
+    </>
   );
 }
 
-async function settle() {
-  await act(async () => {
-    await settleUi();
-  });
+async function update(fn?: () => void) {
+  fn?.();
+  flush();
+  await settle();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  flush();
+  await settle();
 }
 
 function dialog() {
@@ -66,32 +59,29 @@ function press(key: string) {
   );
 }
 
-beforeEach(async () => {
+beforeEach(() => {
   host = document.createElement("div");
   document.body.append(host);
-  root = createRoot(host);
-  await act(async () => root.render(<Fixture />));
+  dispose = render(() => <Fixture />, host);
 });
 
-afterEach(async () => {
-  await act(async () => root.unmount());
+afterEach(() => {
+  dispose();
   host.remove();
 });
 
 test("the first Escape closes search, even with a query typed", async () => {
-  await act(async () => setOpen(true));
-  await settle();
+  await update(() => setOpen(true));
   expect(dialog()?.hidden).toBe(false);
   const input = dialog()?.querySelector("input");
   expect(input).toBeTruthy();
   input!.focus();
-  await act(async () => {
+  await update(() => {
     input!.value = "hello";
     input!.dispatchEvent(new Event("input", { bubbles: true }));
   });
 
-  await act(async () => press("Escape"));
-  await settle();
+  await update(() => press("Escape"));
 
   expect(dialog()?.hidden ?? true).toBe(true);
 });
@@ -99,12 +89,10 @@ test("the first Escape closes search, even with a query typed", async () => {
 test("opened from a link, closing returns focus to it", async () => {
   const link = document.querySelector<HTMLAnchorElement>('a[href="#first"]')!;
   link.focus();
-  await act(async () => setOpen(true));
-  await settle();
+  await update(() => setOpen(true));
   expect(dialog()?.contains(document.activeElement)).toBe(true);
 
-  await act(async () => press("Escape"));
-  await settle();
+  await update(() => press("Escape"));
 
   expect(document.activeElement).toBe(link);
 });

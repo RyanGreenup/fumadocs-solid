@@ -9,9 +9,9 @@ Reference packages to copy from:
 
 | Package kind     | Reference                                |
 | ---------------- | ---------------------------------------- |
-| Node library     | `apps/docs-skeleton/lib`                        |
-| Node CLI         | `apps/docs-skeleton/cli`                        |
-| Solid + Vite app | `apps/storybook/web-app`            |
+| Node library     | `apps/docs-skeleton/lib`                 |
+| Node CLI         | `apps/docs-skeleton/cli`                 |
+| Solid + Vite app | `apps/storybook/web-app`                 |
 | Solid 2.0 app    | `apps/storybook/web`                     |
 | App + Storybook  | `apps/storybook/web-app-with-storybook*` |
 
@@ -28,8 +28,9 @@ Reference packages to copy from:
 
 ### 2. Rewrite `package.json`
 
-1. Name the package `@ryangreenup/<name>`. Prefix app packages with `docs-skeleton-`
-   (`@ryangreenup/docs-skeleton-lib`, `@ryangreenup/docs-skeleton-web`).
+1. Name the package `@ryangreenup/<name>`. Prefix app packages with
+   `docs-skeleton-` (`@ryangreenup/docs-skeleton-lib`,
+   `@ryangreenup/docs-skeleton-web`).
 2. Copy the metadata from a reference package:
 
    ```json
@@ -160,8 +161,8 @@ export default defineConfig({
 });
 ```
 
-Complete presets: `base`, `cliCfg`, `solid`, `vanillaExtractSolid`, `react`.
-Integration presets: `vite`, `tanstackRouter`, `playwright`, `electron`.
+Complete presets: `base`, `cliCfg`, `solid`, `vanillaExtractSolid`. Integration
+presets: `vite`, `tanstackRouter`, `playwright`, `electron`.
 
 Then add overrides only for files whose shape a tool dictates, each with a
 comment that names the tool:

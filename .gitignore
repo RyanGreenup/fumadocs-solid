@@ -2,6 +2,7 @@ turbo.flock.lock
 .agents
 agents.md
 AGENTS.md
+!/AGENTS.md
 .claude
 CLAUDE.md
 .codegraph

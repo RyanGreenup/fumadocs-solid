@@ -1,12 +1,10 @@
-"use client";
-
+import type { ComponentProps, JSX } from "@solidjs/web";
 import type * as PageTree from "fumadocs-core/page-tree";
 
-import { usePathname } from "fumadocs-core/framework";
-import Link from "fumadocs-core/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { type ComponentProps, useMemo } from "react";
+import { ChevronLeft, ChevronRight } from "@lucide/solid";
+import { createMemo, omit, Show } from "solid-js";
 
+import { Link, usePathname } from "@/framework";
 import { cn } from "@/utils/cn";
 import { t } from "@/utils/t";
 import { isActive } from "@/utils/urls";
@@ -24,62 +22,63 @@ export interface FooterProps extends ComponentProps<"div"> {
   };
 }
 
-export function Footer({ items, children, className, ...props }: FooterProps) {
-  const footerList = useFooterItems();
+export function Footer(props: FooterProps) {
   const pathname = usePathname();
-  const { previous, next } = useMemo(() => {
-    if (items) return items;
-
-    const idx = footerList.findIndex((item) => isActive(item.url, pathname));
-
+  const links = createMemo(() => {
+    if (props.items) return props.items;
+    const items = useFooterItems();
+    const idx = items.findIndex((item) => isActive(item.url, pathname()));
     if (idx === -1) return {};
-    return {
-      previous: footerList[idx - 1],
-      next: footerList[idx + 1],
-    };
-  }, [footerList, items, pathname]);
+    return { previous: items[idx - 1], next: items[idx + 1] };
+  });
 
   return (
     <>
       <div
-        className={cn(
+        {...omit(props, "items", "children")}
+        class={cn(
           "@container grid gap-4",
-          previous && next ? "grid-cols-2" : "grid-cols-1",
-          className,
+          links().previous && links().next ? "grid-cols-2" : "grid-cols-1",
+          props.class,
         )}
-        {...props}
       >
-        {previous && <FooterItem item={previous} index={0} />}
-        {next && <FooterItem item={next} index={1} />}
+        <Show when={links().previous}>
+          {(item) => <FooterItem item={item()} index={0} />}
+        </Show>
+        <Show when={links().next}>
+          {(item) => <FooterItem item={item()} index={1} />}
+        </Show>
       </div>
-      {children}
+      {props.children}
     </>
   );
 }
 
-function FooterItem({ item, index }: { item: Item; index: 0 | 1 }) {
-  const Icon = index === 0 ? ChevronLeft : ChevronRight;
-
+function FooterItem(props: { item: Item; index: 0 | 1 }) {
   return (
     <Link
-      href={item.url}
-      className={cn(
+      href={props.item.url}
+      class={cn(
         "flex flex-col gap-2 rounded-lg border p-4 text-sm transition-colors hover:bg-fd-accent/80 hover:text-fd-accent-foreground @max-lg:col-span-full",
-        index === 1 && "text-end",
+        props.index === 1 && "text-end",
       )}
     >
       <div
-        className={cn(
+        class={cn(
           "inline-flex items-center gap-1.5 font-medium",
-          index === 1 && "flex-row-reverse",
+          props.index === 1 && "flex-row-reverse",
         )}
       >
-        <Icon className="-mx-1 size-4 shrink-0 rtl:rotate-180" />
-        <p>{item.name}</p>
+        {props.index === 0 ? (
+          <ChevronLeft class="-mx-1 size-4 shrink-0 rtl:rotate-180" />
+        ) : (
+          <ChevronRight class="-mx-1 size-4 shrink-0 rtl:rotate-180" />
+        )}
+        <p>{props.item.name as JSX.Element}</p>
       </div>
-      <p className="text-fd-muted-foreground truncate">
-        {item.description ??
-          (index === 0 ? t("Previous Page") : t("Next Page"))}
+      <p class="text-fd-muted-foreground truncate">
+        {(props.item.description as JSX.Element) ??
+          (props.index === 0 ? t("Previous Page") : t("Next Page"))}
       </p>
     </Link>
   );

@@ -1,6 +1,7 @@
-"use client";
+import type { ComponentProps } from "@solidjs/web";
 import type { VariantProps } from "class-variance-authority";
-import type { ComponentProps } from "react";
+
+import { For, omit } from "solid-js";
 
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -17,54 +18,52 @@ export interface LanguageSelectProps extends ComponentProps<"button"> {
   variant?: VariantProps<typeof buttonVariants>["variant"];
 }
 
-export function LanguageSelect({
-  className,
-  variant = "ghost",
-  children,
-  ...rest
-}: LanguageSelectProps): React.ReactElement {
+export function LanguageSelect(props: LanguageSelectProps) {
   const context = useI18n();
-  if (!context.locales) throw new Error("Missing `<I18nProvider />`");
-
   const chooseLanguage = t("Choose a language");
+  const locales = () => {
+    if (!context.locales) throw new Error("Missing `<I18nProvider />`");
+    return context.locales;
+  };
 
   return (
     <Popover>
       <PopoverTrigger
-        className={(s) =>
-          cn(
-            buttonVariants({ variant }),
-            "gap-1.5 p-1.5",
-            s.open && "bg-fd-accent",
-            className,
-          )
-        }
-        {...rest}
+        {...omit(props, "variant", "class", "children")}
+        style={props.style || undefined}
+        disabled={props.disabled === "" || props.disabled}
+        class={cn(
+          buttonVariants({ variant: props.variant ?? "ghost" }),
+          "gap-1.5 p-1.5 data-open:bg-fd-accent",
+          props.class,
+        )}
       >
-        {children}
-        <span className="sr-only">{chooseLanguage}</span>
+        {props.children}
+        <span class="sr-only">{chooseLanguage}</span>
       </PopoverTrigger>
-      <PopoverContent className="flex flex-col gap-0.5 p-1">
-        <p className="p-2 text-xs font-medium text-fd-muted-foreground">
+      <PopoverContent
+        class="flex flex-col gap-0.5 p-1"
+        aria-label={chooseLanguage}
+      >
+        <p class="p-2 text-xs font-medium text-fd-muted-foreground">
           {chooseLanguage}
         </p>
-        {context.locales.map((item) => (
-          <PopoverClose
-            key={item.locale}
-            lang={item.locale}
-            className={cn(
-              "px-2 py-1.5 text-start text-sm rounded-lg transition-colors",
-              item.locale === context.locale
-                ? "bg-fd-primary/10 text-fd-primary"
-                : "text-fd-muted-foreground hover:bg-fd-accent hover:text-fd-accent-foreground",
-            )}
-            onClick={() => {
-              context.onChange?.(item.locale);
-            }}
-          >
-            {item.name}
-          </PopoverClose>
-        ))}
+        <For each={locales()}>
+          {(item) => (
+            <PopoverClose
+              lang={item.locale}
+              class={cn(
+                "px-2 py-1.5 text-start text-sm rounded-lg transition-colors",
+                item.locale === context.locale
+                  ? "bg-fd-primary/10 text-fd-primary"
+                  : "text-fd-muted-foreground hover:bg-fd-accent hover:text-fd-accent-foreground",
+              )}
+              onClick={() => context.onChange?.(item.locale)}
+            >
+              {item.name}
+            </PopoverClose>
+          )}
+        </For>
       </PopoverContent>
     </Popover>
   );
@@ -73,12 +72,10 @@ export function LanguageSelect({
 export type LanguageSelectTextProps = ComponentProps<"span">;
 
 export function LanguageSelectText(props: LanguageSelectTextProps) {
-  const { locales, locale } = useI18n();
-  const text = locales?.find((item) => item.locale === locale)?.name;
-
+  const context = useI18n();
   return (
-    <span lang={locale} {...props}>
-      {text}
+    <span lang={context.locale} {...props}>
+      {context.locales?.find((item) => item.locale === context.locale)?.name}
     </span>
   );
 }

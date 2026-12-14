@@ -1,7 +1,7 @@
 import {
   createRouter as createTanStackRouter,
   lazyRouteComponent,
-} from "@tanstack/react-router";
+} from "@tanstack/solid-router";
 
 import { routeTree } from "./routeTree.gen";
 
