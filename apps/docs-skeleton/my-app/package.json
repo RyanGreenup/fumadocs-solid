@@ -15,6 +15,7 @@
     "stress:clean": "node scripts/gen-stress-docs.ts --clean"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "catalog:",
     "@lucide/solid": "catalog:",
     "@openrouter/ai-sdk-provider": "^3.1.0",
     "@pierre/highlights": "^0.6.0",
