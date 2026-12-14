@@ -142,7 +142,6 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.87.0",
-    "react-remove-scroll": "^2.7.2",
     "scroll-into-view-if-needed": "^3.2.1",
     "shiki": "^4.6.0"
   },

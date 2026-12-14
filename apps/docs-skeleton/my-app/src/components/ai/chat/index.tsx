@@ -420,7 +420,7 @@ export function AIChatTrigger({ className }: { className?: string }) {
       aria-expanded={open}
       className={cn(
         buttonVariants({ variant: "secondary" }),
-        "fixed inset-e-[calc(--spacing(4)+var(--removed-body-scroll-bar-size,0px))] bottom-4 z-20 gap-2 rounded-2xl text-fd-muted-foreground shadow-lg transition-[translate,opacity] motion-reduce:transition-none",
+        "fixed inset-e-4 bottom-4 z-20 gap-2 rounded-2xl text-fd-muted-foreground shadow-lg transition-[translate,opacity] motion-reduce:transition-none",
         open && "translate-y-10 opacity-0",
         className,
       )}

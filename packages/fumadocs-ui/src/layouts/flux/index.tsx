@@ -10,7 +10,6 @@ import {
   use,
   useMemo,
 } from "react";
-import { RemoveScroll } from "react-remove-scroll";
 
 import { buttonVariants } from "@/components/ui/button";
 import { useSearchContext } from "@/contexts/search";
@@ -239,9 +238,10 @@ export function NavigationPanel({
   const { open } = useSearchContext();
   return (
     <div
+      data-flux-navigation-panel=""
       {...props}
       className={cn(
-        "fixed left-0 right-(--removed-body-scroll-bar-size,0px) bottom-0 mx-auto z-40 bg-fd-popover text-fd-popover-foreground border-t shadow-lg transition-[translate,scale,opacity] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1),cubic-bezier(0.34,1.56,0.64,1),cubic-bezier(0.25,0.1,0.35,1)] motion-reduce:transition-none sm:bottom-6 sm:rounded-2xl sm:border sm:max-w-[380px]",
+        "fixed left-0 right-0 bottom-0 mx-auto z-40 bg-fd-popover text-fd-popover-foreground border-t shadow-lg transition-[translate,scale,opacity] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1),cubic-bezier(0.34,1.56,0.64,1),cubic-bezier(0.25,0.1,0.35,1)] motion-reduce:transition-none sm:bottom-6 sm:rounded-2xl sm:border sm:max-w-[380px]",
         open && "translate-y-5 scale-90 opacity-80",
         props.className,
       )}
@@ -269,24 +269,5 @@ export function NavigationPanel({
         </>,
       )}
     </div>
-  );
-}
-
-export function NavigationPanelOverlay({
-  enabled = false,
-  className,
-  ...props
-}: ComponentProps<"div"> & { enabled?: boolean }) {
-  return (
-    <RemoveScroll enabled={enabled}>
-      <div
-        className={cn(
-          "fixed inset-0 z-30 pr-(--removed-body-scroll-bar-size,0) backdrop-blur-md bg-fd-background/60 transition-opacity duration-300 ease-[ease]",
-          !enabled && "pointer-events-none opacity-0",
-          className,
-        )}
-        {...props}
-      />
-    </RemoveScroll>
   );
 }
