@@ -18,13 +18,15 @@ export function baseOptions(): BaseLayoutProps {
       title: (props) => (
         <Link {...props} href="/">
           <span class="inline-flex items-center gap-2 text-lg font-bold tracking-tight">
-            <img
-              src="/home/mark.png"
-              alt=""
-              width="32"
-              height="32"
-              class="[image-rendering:pixelated]"
-            />
+            <span class="home-sprite home-sprite-mark">
+              <img
+                src="/home/mark.png"
+                alt=""
+                width="32"
+                height="32"
+                class="[image-rendering:pixelated]"
+              />
+            </span>
             {appName}
           </span>
         </Link>
