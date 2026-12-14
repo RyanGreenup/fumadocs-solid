@@ -515,6 +515,11 @@
       "solid": "./dist/og.jsx",
       "import": "./dist/og.js"
     },
+    "./og/layout": {
+      "types": "./dist/og/layout.d.ts",
+      "solid": "./dist/og/layout.jsx",
+      "import": "./dist/og/layout.js"
+    },
     "./og/takumi": {
       "types": "./dist/og/takumi.d.ts",
       "solid": "./dist/og/takumi.jsx",

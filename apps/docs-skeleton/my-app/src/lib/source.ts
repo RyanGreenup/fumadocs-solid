@@ -1,5 +1,7 @@
 import type { StructuredData } from "fumadocs-core/mdx-plugins/remark-structure";
-import { llms, loader, type MetaData, type PageData, type Source } from "fumadocs-core/source";
+import type { MetaData, PageData, Source } from "fumadocs-core/source";
+import { llms } from "fumadocs-core/source/llms";
+import { loader } from "fumadocs-core/source/static";
 import { docsRoute } from "./shared";
 
 interface DocumentData {

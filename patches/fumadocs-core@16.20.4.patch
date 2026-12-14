@@ -1,0 +1,109 @@
+diff --git a/dist/dynamic-BozGgJPA.js b/dist/dynamic-BozGgJPA.js
+index 1e99c758b7cd899b5b25d41b0f9d1003d1b2a66f..6e38f009ec07c0da619f5fe38b58d65c6ff73e6c 100644
+--- a/dist/dynamic-BozGgJPA.js
++++ b/dist/dynamic-BozGgJPA.js
+@@ -1,4 +1,3 @@
+-import { cache } from "react";
+ import { a as dirname, c as normalize, i as basename, o as extname, r as slugsPlugin, s as joinPath } from "./slugs-Ha_aU2GM.js";
+ import { l as visit } from "./utils-D63kPQ77.js";
+ import { t as removeUndefined } from "./remove-undefined-C_sjLeQT.js";
+@@ -752,7 +751,7 @@ function createGetUrl(baseUrl, i18n) {
+ 	};
+ }
+ /* @__NO_SIDE_EFFECTS__ */
+-function loader(...args) {
++function loader(loadRenderer, args) {
+ 	const loaderConfig = args.length === 2 ? resolveConfig(args[0], args[1]) : resolveConfig(args[0].source, args[0]);
+ 	const { i18n } = loaderConfig;
+ 	const storage = i18n ? createContentStorageBuilder(loaderConfig).i18n() : createContentStorageBuilder(loaderConfig).single();
+@@ -869,7 +868,7 @@ function loader(...args) {
+ 		async serializePageTree(tree) {
+ 			let out = serializedTrees.get(tree);
+ 			if (out) return out;
+-			const { renderToString } = await import("react-dom/server.edge");
++			const { renderToString } = await loadRenderer();
+ 			out = {
+ 				$fumadocs_loader: "page-tree",
+ 				data: JSON.stringify(visit(tree, (node) => {
+@@ -926,7 +925,7 @@ function buildPlugins(plugins, sort = true) {
+ }
+ // src/source/dynamic.ts
+ /** content loader API for static & dynamic content sources, with in-memory cache. */
+-function dynamicLoader(input, options) {
++function dynamicLoader(input, options, cache, loader) {
+ 	let cachedLoader;
+ 	const memoryCache = /* @__PURE__ */ new Map();
+ 	async function resolveSources() {
+diff --git a/dist/source/dynamic.js b/dist/source/dynamic.js
+index 04b6589f3881666d9120b9cc8a237ca8601883de..981e668df4ce2d2a11a3e52462f5f1963a7d4a19 100644
+--- a/dist/source/dynamic.js
++++ b/dist/source/dynamic.js
+@@ -1 +1 @@
+-export { t as dynamicLoader } from "../dynamic-BozGgJPA.js";
++export { dynamicLoader } from "./react-loaders.js";
+diff --git a/dist/source/index.js b/dist/source/index.js
+index 04a87222a8d072b620d781054295f4477093d849..cfd2bb449fc6fc37039de4477ab4eee784f09289 100644
+--- a/dist/source/index.js
++++ b/dist/source/index.js
+@@ -1,4 +1,5 @@
+-import { a as getStaticParams, c as update, i as getFolderParams, l as FileSystem, n as createGetUrl, o as isDynamicPath, r as loader, s as multiple, t as dynamicLoader } from "../dynamic-BozGgJPA.js";
++import { a as getStaticParams, c as update, i as getFolderParams, l as FileSystem, n as createGetUrl, o as isDynamicPath, s as multiple } from "../dynamic-BozGgJPA.js";
++import { loader, dynamicLoader } from "./react-loaders.js";
+ import { l as path_exports, t as getSlugs } from "../slugs-Ha_aU2GM.js";
+ import { llms } from "./llms.js";
+ export { FileSystem, path_exports as PathUtils, createGetUrl, dynamicLoader, getFolderParams, getSlugs, getStaticParams, isDynamicPath, llms, loader, multiple, update };
+diff --git a/dist/source/react-loaders.js b/dist/source/react-loaders.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..afceef521f03632d53c4f034113c082c3a6905f1
+--- /dev/null
++++ b/dist/source/react-loaders.js
+@@ -0,0 +1,12 @@
++import { cache } from "react";
++import { r as load, t as loadDynamic } from "../dynamic-BozGgJPA.js";
++
++const loadRenderer = () => import("react-dom/server.edge");
++
++export function loader(...args) {
++	return load(loadRenderer, args);
++}
++
++export function dynamicLoader(input, options) {
++	return loadDynamic(input, options, cache, loader);
++}
+diff --git a/dist/source/static.d.ts b/dist/source/static.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..f9c3f08f12778029f1004a87d89d1931ca9e7027
+--- /dev/null
++++ b/dist/source/static.d.ts
+@@ -0,0 +1 @@
++export { loader } from "./index.js";
+diff --git a/dist/source/static.js b/dist/source/static.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..0ce9e0592b47cc612c9cd6fb891a241be8aafba1
+--- /dev/null
++++ b/dist/source/static.js
+@@ -0,0 +1,12 @@
++import { r as load } from "../dynamic-BozGgJPA.js";
++
++const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#x27;" };
++function renderToString(text) {
++	return String(text).replace(/[&<>"']/g, (char) => entities[char]);
++}
++const renderer = { renderToString };
++const loadRenderer = () => renderer;
++
++export function loader(...args) {
++	return load(loadRenderer, args);
++}
+diff --git a/package.json b/package.json
+index 23ee3fd2d722a1c1b10ee4911530316019f998a1..6dcc1c9946adfb8c4a74ed7198c1a0443821c5cb 100644
+--- a/package.json
++++ b/package.json
+@@ -106,6 +106,7 @@
+     "./source/plugins/slugs": "./dist/source/plugins/slugs.js",
+     "./source/plugins/status-badges": "./dist/source/plugins/status-badges.js",
+     "./source/schema": "./dist/source/schema.js",
++    "./source/static": "./dist/source/static.js",
+     "./toc": "./dist/toc.js",
+     "./utils/hast-to-jsx": "./dist/utils/hast-to-jsx.js",
+     "./utils/use-media-query": "./dist/utils/use-media-query.js",
