@@ -90,10 +90,8 @@ import channels from "../../../data/charts/traffic-channels.sql";
 The home page led with 412,300 views. The docs index came next at 268,900. Read
 down the left side to compare all ten paths.
 
-<figure class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0">
-  <figcaption class="px-2 pt-1 text-sm font-medium">
-    Page views by path
-  </figcaption>
+<figure class="not-prose docs-plot">
+  <figcaption>Page views by path</figcaption>
   <BarChart
     data={pages}
     x="path"

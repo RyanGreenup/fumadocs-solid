@@ -4,6 +4,8 @@ import * as preview from "virtual:preview-document";
 import { mdxComponents } from "../src/components/mdx";
 import "../src/styles/app.css";
 
+document.documentElement.dataset.colorScheme = "system";
+
 mountPreview(preview, {
   components: mdxComponents,
   classes: {

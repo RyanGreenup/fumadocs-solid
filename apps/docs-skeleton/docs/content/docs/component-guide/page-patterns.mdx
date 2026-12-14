@@ -11,6 +11,7 @@ Authors need steps to add a page. Editors need a timeline to decide when to
 publish it. Give each reader a shortcut to the right section.
 
 <InlineTOC
+  class="docs-panel"
   items={[
     { title: "Author: add a page", url: "#add-a-page", depth: 2 },
     { title: "Editor: review a release", url: "#review-a-release", depth: 2 },
@@ -41,7 +42,7 @@ the app directory with the development server running.
     Put your new `delivery.mdx` beside `index.mdx`. Open `component-guide`
     in the tree to see which files belong to the examples instead.
 
-    <Files>
+    <Files class="docs-panel">
       <Folder name="content" defaultOpen>
         <Folder name="docs" defaultOpen>
           <File name="index.mdx" />
@@ -193,6 +194,7 @@ these `TimelineStep` properties. The author sets `status` in the MDX. The
 timeline does not track a build automatically.
 
 <TypeTable
+  class="docs-panel"
   id="timeline-step"
   type={{
     title: {

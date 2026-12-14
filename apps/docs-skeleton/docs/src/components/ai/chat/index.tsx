@@ -330,7 +330,7 @@ export function AIChatInput(props: { class?: string }) {
   return (
     <form
       class={cn(
-        "flex items-end gap-1 rounded-lg border bg-fd-popover p-1.5 text-fd-popover-foreground shadow-lg shadow-black/5 transition-[border-color,box-shadow] duration-200 focus-within:border-fd-ring/40 focus-within:ring-4 focus-within:ring-fd-primary/5",
+        "flex items-end gap-1 rounded-lg border bg-fd-popover p-1.5 text-fd-popover-foreground shadow-(--shadow-control) dark:shadow-none transition-[border-color,box-shadow] duration-200 focus-within:border-fd-ring focus-within:ring-4 focus-within:ring-fd-primary/5",
         props.class,
       )}
       onSubmit={(e) => {
@@ -403,7 +403,7 @@ export function AIChatTrigger(props: { class?: string }) {
       aria-expanded={chat.open ? "true" : "false"}
       class={cn(
         buttonVariants({ variant: "primary" }),
-        "fixed inset-e-4 bottom-4 z-20 gap-2 rounded-xl px-4 py-2.5 shadow-lg transition-[translate,opacity] motion-reduce:transition-none",
+        "fixed inset-e-4 bottom-4 z-20 gap-2 rounded-lg px-4 py-2.5 shadow-(--shadow-popup) transition-[translate,opacity] motion-reduce:transition-none",
         chat.open && "translate-y-10 opacity-0",
         props.class,
       )}
@@ -660,7 +660,7 @@ function Action(props: {
       <TooltipContent
         side="bottom"
         sideOffset={6}
-        class="z-50 rounded-md border bg-fd-popover px-2 py-1 text-xs text-fd-popover-foreground shadow-md transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none"
+        class="z-50 rounded-md border bg-fd-popover px-2 py-1 text-xs text-fd-popover-foreground shadow-(--shadow-popup) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none"
       >
         {props.label}
       </TooltipContent>
