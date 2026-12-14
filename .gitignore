@@ -26,3 +26,4 @@ __pycache__
 .vscode
 .playwright-mcp
 .worktools
+.worktools/worktrees.json
