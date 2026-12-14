@@ -110,7 +110,7 @@
 .docs-actions button {
   border-radius: var(--radius-lg);
   padding: 0.4375rem 0.625rem;
-  box-shadow: 0 1px 3px #10234d0a;
+  box-shadow: var(--shadow-control);
 }
 
 .docs-actions button:not(:hover, [data-open]) {
@@ -132,7 +132,7 @@
   line-height: 1.55;
 }
 
-.prose :is(h2, h3, h4):not(.not-prose *) {
+.prose :is(h2, h3, h4):not(.not-prose *, [data-card] > h3) {
   letter-spacing: -0.025em;
   font-weight: 650;
   text-wrap: pretty;
@@ -155,9 +155,84 @@
   overflow-wrap: anywhere;
 }
 
+.docs-panel,
+.docs-plot,
+.fd-flamegraph,
+.prose [data-slot="accordion"],
+.prose .prose-no-margin[tabindex="0"]:has(> table),
+.fd-datatable [data-slot="datatable-scroll"] {
+  border: 1px solid var(--color-fd-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-fd-card);
+  box-shadow: var(--shadow-panel);
+}
+
+.prose .prose-no-margin[tabindex="0"] > table {
+  border: 0;
+  border-radius: 0;
+}
+
+.prose
+  :is([data-slot="accordion-trigger"], [data-slot="tabs-tab"]):focus-visible {
+  outline: 2px solid var(--color-fd-ring);
+  outline-offset: -2px;
+}
+
+.prose .prose-no-margin[tabindex="0"]:has(> table):focus-visible,
+.fd-datatable [data-slot="datatable-scroll"]:focus-visible {
+  outline: 2px solid var(--color-fd-ring);
+  outline-offset: 2px;
+}
+
+.prose [data-slot="accordion-trigger"] {
+  font-weight: 600;
+
+  &:is(:hover, :focus-visible) {
+    color: var(--color-fd-accent-foreground);
+  }
+}
+
+.docs-plot {
+  margin-block: 1.5rem;
+  padding: 0.5rem;
+
+  @media (min-width: 40rem) {
+    padding: 1rem;
+  }
+}
+
+.docs-plot > .fd-chart {
+  margin-block: 0;
+}
+
+.docs-plot > figcaption,
+.docs-caption {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+
+.docs-caption {
+  color: var(--color-fd-muted-foreground);
+}
+
+.docs-plot > figcaption {
+  padding: 0.25rem 0.5rem 0;
+}
+
+.grid > .docs-plot {
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem;
+
+  & > figcaption {
+    text-align: center;
+  }
+}
+
 .prose figure.shiki,
 .prose [data-slot="tabs"] {
-  box-shadow: 0 2px 4px #10234d06;
+  box-shadow: var(--shadow-panel);
 }
 
 /* A rounded panel inside the rounded tab frame reads as two boxes: rule it off instead. */
@@ -186,7 +261,10 @@
 }
 
 .prose figure.shiki > .border-b,
-.prose thead:not(.not-prose *) {
+.fd-datatable [data-slot="datatable-header"],
+.fd-datatable [data-slot="datatable-head"],
+.prose thead:not(.not-prose *),
+.prose thead:not(.not-prose *) th {
   background: var(--color-fd-secondary);
   color: var(--color-fd-foreground);
 }
@@ -199,23 +277,12 @@
 
 .prose [data-card]:has(> h3),
 .docs-pager a {
-  background: var(--color-fd-background);
-  border-radius: var(--radius-xl);
-  box-shadow: 0 2px 4px #10234d06;
   padding: 1.125rem;
-
-  /* A border alone does not lift a card off the dark page. */
-  @variant dark {
-    background: var(--color-fd-card);
-    box-shadow: none;
-  }
 }
 
 .prose [data-card] > h3,
 .docs-pager a > div {
   font-size: 1rem;
-  font-weight: 640;
-  letter-spacing: -0.02em;
 }
 
 .prose a[data-card] > h3::after {
@@ -224,31 +291,16 @@
   color: var(--color-fd-primary);
 }
 
-.prose a[data-card]:has(> h3):is(:hover, :focus-visible),
-.docs-pager a:is(:hover, :focus-visible) {
-  border-color: var(--color-fd-primary);
-  box-shadow: 0 6px 24px #155dec12;
-}
-
 .docs-pager {
   margin-block: 2rem 3rem;
 }
 
-/*
- * Terminal recordings sit on the same surface as code blocks. The player reads
- * these once and only understands hex, so they repeat the card and text tokens.
- */
 .fd-asciinema .ap-wrapper .ap-player.asciinema-player-theme-fumadocs {
-  --term-color-foreground: #101d36;
-  --term-color-background: #f7f9fe;
+  --term-color-foreground: var(--color-fd-foreground);
+  --term-color-background: var(--color-fd-card);
   border-radius: var(--radius-xl);
   overflow: hidden;
-  box-shadow: 0 2px 4px #10234d06;
-
-  @variant dark {
-    --term-color-foreground: #f1f6ff;
-    --term-color-background: #121d32;
-  }
+  box-shadow: var(--shadow-panel);
 }
 
 /*
@@ -349,6 +401,7 @@
  * zone's colour. The dotted ground marks the figure as something to explore.
  */
 .fd-diagram .dg-frame,
+.fd-mermaid,
 .fd-graph {
   background-color: var(--color-fd-background);
   background-image: radial-gradient(
@@ -358,16 +411,26 @@
   background-size: 18px 18px;
 }
 
+.fd-mermaid,
 .fd-diagram .dg-frame {
+  border: 1px solid var(--color-fd-border);
+  border-radius: var(--radius-xl);
   padding: 1.5rem 1rem;
 }
 
 /* Inside tabs the tab frame is the figure's frame. */
-[data-slot="tabs-panel"] .fd-diagram {
+[data-slot="tabs-panel"] > :is(.fd-diagram, .fd-mermaid) {
   margin: 0;
 }
 
-[data-slot="tabs-panel"]:has(> .fd-diagram) {
+[data-slot="tabs-panel"] .fd-diagram .dg-frame,
+[data-slot="tabs-panel"] > .fd-mermaid {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+
+[data-slot="tabs-panel"]:has(> :is(.fd-diagram, .fd-mermaid)) {
   padding: 0.875rem 1rem 1rem;
 }
 
@@ -389,7 +452,7 @@
   max-width: 15rem;
   border-width: 1px;
   padding: 0.625rem 0.875rem 0.6875rem;
-  box-shadow: 0 1px 2px #10234d0f;
+  box-shadow: var(--shadow-control);
 }
 
 .fd-diagram .dg-node[data-shape="pill"] {
@@ -438,7 +501,7 @@
 
 /* Mermaid charts take the same corners and weights as the interactive diagram. */
 .fd-mermaid :is(.node, .cluster) rect {
-  rx: 8px;
+  rx: var(--radius-lg);
 }
 
 .fd-mermaid .cluster-label {
@@ -450,20 +513,12 @@
   font-weight: 550;
 }
 
-[data-slot="tabs-panel"] .fd-mermaid {
-  margin-block: 0.5rem;
-}
-
 /*
  * Flame graphs: one frame holds the controls, the graph and its table. The
  * graph comes first at full width, and the table is a short list under it.
  */
 .fd-flamegraph {
-  border: 1px solid var(--color-fd-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-fd-card);
   padding: 1rem;
-  box-shadow: 0 2px 4px #10234d06;
 }
 
 .fd-flamegraph [data-slot="flamegraph-body"].flex-col {
@@ -519,7 +574,7 @@
   border-radius: var(--radius-lg);
   padding: 0.875rem 1.125rem;
   background-color: var(--color-fd-popover);
-  box-shadow: 0 12px 32px #03153624;
+  box-shadow: var(--shadow-popup);
   font-size: 0.8125rem;
   line-height: 1.5;
 }

@@ -14,13 +14,8 @@ import genreRatings from "../../../data/charts/genre-ratings.sql";
 November 2026 was the first month that costs exceeded revenue. The shop spent
 \$8,672.32 and took in \$8,635.20. The difference came to just \$37.12.
 
-<figure
-  id="demo-combo-profit"
-  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
->
-  <figcaption class="px-2 pt-1 text-sm font-medium">
-    Monthly revenue, costs, and profit margin
-  </figcaption>
+<figure id="demo-combo-profit" class="not-prose docs-plot">
+  <figcaption>Monthly revenue, costs, and profit margin</figcaption>
   <ComboChart
     data={profit}
     x="month"
@@ -113,13 +108,8 @@ Did the March launch produce the busiest month? March brought 73,209 sessions
 and 1,705 sign-ups. November beat it on both counts with 90,496 sessions and
 1,975 sign-ups.
 
-<figure
-  id="demo-combo-traffic"
-  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
->
-  <figcaption class="px-2 pt-1 text-sm font-medium">
-    Monthly sign-ups (left) and sessions (right)
-  </figcaption>
+<figure id="demo-combo-traffic" class="not-prose docs-plot">
+  <figcaption>Monthly sign-ups (left) and sessions (right)</figcaption>
   <ComboChart
     data={trafficMonthly}
     x="month"
@@ -185,13 +175,8 @@ import trafficMonthly from "../../../data/charts/traffic-monthly.sql";
 Did the genre with the most reviews earn the highest rating? History led with
 367 reviews. Poetry and Travel tied for the highest average at 3.81 stars.
 
-<figure
-  id="demo-combo-ratings"
-  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
->
-  <figcaption class="px-2 pt-1 text-sm font-medium">
-    Reviews (left) and average stars (right)
-  </figcaption>
+<figure id="demo-combo-ratings" class="not-prose docs-plot">
+  <figcaption>Reviews (left) and average stars (right)</figcaption>
   <ComboChart
     data={genreRatings}
     x="genre"
@@ -268,6 +253,7 @@ Set the axis label, width, and visibility on the first layer of each group. The
 chart uses that layer to configure the shared axis.
 
 <TypeTable
+  class="docs-panel"
   type={{
     type: {
       description: "Choose bars, a line, or an area for this layer.",

@@ -22,13 +22,8 @@ export const shares = trafficWeekly.map(({ week, channel, sessions }) => ({
 In the week of March 16, 2026, Social brought in 4,364 sessions, up from 2,858
 the week before. Did Social also account for more of the traffic?
 
-<figure
-  id="demo-area-stacked"
-  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
->
-  <figcaption class="px-2 pt-1 text-sm font-medium">
-    Weekly sessions by channel
-  </figcaption>
+<figure id="demo-area-stacked" class="not-prose docs-plot">
+  <figcaption>Weekly sessions by channel</figcaption>
   <AreaChart
     data={trafficWeekly}
     x="week"
@@ -97,13 +92,8 @@ ORDER BY week,
 Social gained sessions but lost share. Its share slipped from 18.8% to 18.5%
 during launch week. Over the full 52 weeks, it grew from 15.7% to 23.8%.
 
-<figure
-  id="demo-area-percent"
-  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
->
-  <figcaption class="px-2 pt-1 text-sm font-medium">
-    Share of weekly sessions by channel
-  </figcaption>
+<figure id="demo-area-percent" class="not-prose docs-plot">
+  <figcaption>Share of weekly sessions by channel</figcaption>
   <AreaChart
     data={shares}
     x="week"
@@ -165,13 +155,8 @@ export const shares = trafficWeekly.map(({ week, channel, sessions }) => ({
 On March 16, the site recorded 4,530 sessions and 114 sign-ups. A session can
 include a sign-up. Adding the two counts gives no useful total.
 
-<figure
-  id="demo-area-fill"
-  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
->
-  <figcaption class="px-2 pt-1 text-sm font-medium">
-    Daily sessions and sign-ups
-  </figcaption>
+<figure id="demo-area-fill" class="not-prose docs-plot">
+  <figcaption>Daily sessions and sign-ups</figcaption>
   <AreaChart
     data={trafficDaily}
     x="day"
@@ -215,6 +200,7 @@ import trafficDaily from "../../../data/charts/traffic-daily.sql";
 ## Options
 
 <TypeTable
+  class="docs-panel"
   type={{
     stack: {
       description: "Stack the series, as values or as shares of the total.",

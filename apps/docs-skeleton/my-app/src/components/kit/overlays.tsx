@@ -59,7 +59,7 @@ export function Dialog(props: DialogProps): JSX.Element {
       />
       <DialogContent
         class={cn(
-          "fixed top-1/2 left-1/2 z-50 flex max-h-[85vh] w-[min(32rem,calc(100vw-2rem))] -translate-1/2 flex-col gap-3 overflow-y-auto rounded-xl border bg-fd-background p-6 text-sm text-fd-foreground shadow-xl outline-none data-starting-style:scale-95 data-ending-style:scale-95",
+          "fixed top-1/2 left-1/2 z-50 flex max-h-[85vh] w-[min(32rem,calc(100vw-2rem))] -translate-1/2 flex-col gap-3 overflow-y-auto rounded-2xl border bg-fd-popover p-6 text-sm text-fd-popover-foreground shadow-(--shadow-dialog) outline-none data-starting-style:scale-95 data-ending-style:scale-95",
           fade,
           props.class,
         )}

@@ -28,6 +28,9 @@ import { previewImages, previewMedia } from "./preview-media";
 import { solidMdxTags } from "./solid-mdx-tags";
 import { captureFences, stampLines } from "./source-lines";
 
+/** Grammars that Shiki's mdx grammar embeds lazily (ESM, JSX and frontmatter). */
+const MDX_EMBEDDED_LANGS = ["mdx", "tsx", "yaml", "toml"];
+
 type Format = "md" | "mdx";
 type MdxProcessor = ReturnType<typeof createProcessor>;
 export type ProcessDocument = (
@@ -77,7 +80,16 @@ export function createSolidMdxOptions({
     ],
     rehypePlugins: [
       ...(sourceLines ? [captureFences] : []),
-      [rehypeCode, { tokens: "jsx" }],
+      [
+        rehypeCode,
+        {
+          tokens: "jsx",
+          // Shiki loads these lazily, so "mdx" alone leaves the imports, JSX and
+          // frontmatter of an mdx fence plain unless the page has a fence in one
+          // of them too.
+          langs: MDX_EMBEDDED_LANGS,
+        },
+      ],
       ...(sourceLines ? [stampLines] : []),
       rehypeToc,
       rehypeHeading,

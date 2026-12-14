@@ -13,13 +13,8 @@ import profit from "../../../data/charts/profit-monthly.sql";
 In October 2026, Harbour Street sold 136 copies and Online sold 145. The gap
 narrowed to nine copies. In November, it widened to 54.
 
-<figure
-  id="demo-line-stores"
-  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
->
-  <figcaption class="px-2 pt-1 text-sm font-medium">
-    Monthly copies sold by store
-  </figcaption>
+<figure id="demo-line-stores" class="not-prose docs-plot">
+  <figcaption>Monthly copies sold by store</figcaption>
   <LineChart
     data={storeMonthly}
     x="month"
@@ -86,13 +81,8 @@ The site recorded 4,530 sessions on March 16, 2026. No day in November reached
 that peak, even though
 [November had more sessions overall](/docs/component-guide/charts/combo#monthly-traffic).
 
-<figure
-  id="demo-line-daily"
-  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
->
-  <figcaption class="px-2 pt-1 text-sm font-medium">
-    Daily sessions, December 2025–November 2026
-  </figcaption>
+<figure id="demo-line-daily" class="not-prose docs-plot">
+  <figcaption>Daily sessions, December 2025–November 2026</figcaption>
   <LineChart
     data={trafficDaily}
     x="day"
@@ -133,13 +123,8 @@ import trafficDaily from "../../../data/charts/traffic-daily.sql";
 The bookshop kept 4.6% of its revenue in October 2026. In November, costs
 overtook revenue and the margin reached −0.4%.
 
-<figure
-  id="demo-line-step"
-  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
->
-  <figcaption class="px-2 pt-1 text-sm font-medium">
-    Monthly profit margin
-  </figcaption>
+<figure id="demo-line-step" class="not-prose docs-plot">
+  <figcaption>Monthly profit margin</figcaption>
   <LineChart
     data={profit}
     x="month"
@@ -187,6 +172,7 @@ import profit from "../../../data/charts/profit-monthly.sql";
 ## Options
 
 <TypeTable
+  class="docs-panel"
   type={{
     curveType: {
       description: "How the line joins its points.",

@@ -48,14 +48,17 @@ the shop kept that budget and sold less.
 From June through September, the shop kept more than $1,200 each month after
 costs. Profit fell to $431.47 in October. In November, the shop lost $37.12.
 
-<BarChart
-  data={accounts.slice(-6)}
-  x="month"
-  y={{ field: "profit", label: "Monthly profit" }}
-  height={270}
-  showLegend={false}
-  valueFormatter={(value) => dollars.format(value)}
-/>
+<figure class="not-prose docs-plot">
+  <figcaption>Monthly profit</figcaption>
+  <BarChart
+    data={accounts.slice(-6)}
+    x="month"
+    y={{ field: "profit", label: "Monthly profit" }}
+    height={270}
+    showLegend={false}
+    valueFormatter={(value) => dollars.format(value)}
+  />
+</figure>
 
 ## What changed?
 

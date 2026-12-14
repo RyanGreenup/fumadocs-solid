@@ -16,48 +16,7 @@ html {
   scrollbar-gutter: stable;
 }
 
-/* The diagram follows the site's colour scheme, not only the device's. */
-.fd-diagram {
-  --dg-bg: var(--color-fd-card);
-  --dg-surface: var(--color-fd-background);
-  --dg-ink: var(--color-fd-foreground);
-  --dg-muted: var(--color-fd-muted-foreground);
-  --dg-line: var(--color-fd-border);
-  --dg-blue: var(--chart-1);
-  --dg-green: var(--chart-2);
-  --dg-orange: var(--chart-3);
-  --dg-violet: var(--chart-4);
-  --dg-red: var(--chart-5);
-  --dg-grey: #6b7785;
-
-  @variant dark {
-    --dg-grey: #94a0af;
-  }
-}
-
 /* Tailwind's preflight zeroes the margin a modal dialog centres itself with. */
 .fd-diagram dialog.dg-sheet {
   margin: auto;
-}
-
-/* The chart theme is read from these tokens on the root element. */
-:root {
-  --background: var(--color-fd-background);
-  --border: var(--color-fd-border);
-  --muted: var(--color-fd-muted);
-  --muted-foreground: var(--color-fd-muted-foreground);
-  --popover: var(--color-fd-popover);
-  --popover-foreground: var(--color-fd-popover-foreground);
-  --chart-1: var(--color-fd-primary);
-  --chart-2: #16856b;
-  --chart-3: #c2620a;
-  --chart-4: #6d4bc4;
-  --chart-5: #c0392b;
-
-  @variant dark {
-    --chart-2: #4cc2a4;
-    --chart-3: #f0a050;
-    --chart-4: #b09cf5;
-    --chart-5: #f08070;
-  }
 }

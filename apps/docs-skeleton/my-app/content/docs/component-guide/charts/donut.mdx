@@ -15,13 +15,8 @@ import ratings from "../../../data/charts/ratings.sql";
 History brought in the most revenue at \$39,906. Even so, it accounted for only
 18.7% of the total. No genre reached one fifth.
 
-<figure
-  id="demo-donut-genre"
-  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
->
-  <figcaption class="px-2 pt-1 text-sm font-medium">
-    Share of revenue by genre
-  </figcaption>
+<figure id="demo-donut-genre" class="not-prose docs-plot">
+  <figcaption>Share of revenue by genre</figcaption>
   <DonutChart
     data={genreRevenue}
     color="genre"
@@ -62,13 +57,8 @@ import genreRevenue from "../../../data/charts/genre-revenue.sql";
 Desktop accounted for 435,305 of 814,520 sessions, or 53.4%. The desktop slice
 extends just past a semicircle.
 
-<figure
-  id="demo-donut-pie"
-  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
->
-  <figcaption class="px-2 pt-1 text-sm font-medium">
-    Share of sessions by device
-  </figcaption>
+<figure id="demo-donut-pie" class="not-prose docs-plot">
+  <figcaption>Share of sessions by device</figcaption>
   <DonutChart
     data={devices}
     color="device"
@@ -136,25 +126,13 @@ opposite pattern: 20.6% of sessions and 7.1% of sign-ups.
   id="demo-donut-channels"
   class="not-prose my-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-4"
 >
-  <figure class="min-w-0 rounded-xl border bg-fd-card p-3">
-    <figcaption class="text-center text-sm font-medium">Sessions</figcaption>
-    <DonutChart
-      data={channels}
-      color="channel"
-      size="sessions"
-      showLegend
-      class="my-0"
-    />
+  <figure class="docs-plot">
+    <figcaption>Sessions</figcaption>
+    <DonutChart data={channels} color="channel" size="sessions" showLegend />
   </figure>
-  <figure class="min-w-0 rounded-xl border bg-fd-card p-3">
-    <figcaption class="text-center text-sm font-medium">Sign-ups</figcaption>
-    <DonutChart
-      data={channels}
-      color="channel"
-      size="signups"
-      showLegend
-      class="my-0"
-    />
+  <figure class="docs-plot">
+    <figcaption>Sign-ups</figcaption>
+    <DonutChart data={channels} color="channel" size="signups" showLegend />
   </figure>
 </div>
 
@@ -202,13 +180,8 @@ import channels from "../../../data/charts/traffic-channels.sql";
 
 Together, the two largest slices account for 1,294 of 2,000 reviews, or 64.7%.
 
-<figure
-  id="demo-donut-generic"
-  class="not-prose my-6 rounded-xl border bg-fd-card p-2 sm:p-4 [&>.fd-chart]:my-0"
->
-  <figcaption class="px-2 pt-1 text-sm font-medium">
-    Share of reviews by star rating
-  </figcaption>
+<figure id="demo-donut-generic" class="not-prose docs-plot">
+  <figcaption>Share of reviews by star rating</figcaption>
   <Chart
     type="pie"
     data={ratings}
@@ -271,6 +244,7 @@ import ratings from "../../../data/charts/ratings.sql";
 ## Options
 
 <TypeTable
+  class="docs-panel"
   type={{
     color: {
       description: "The field that names each slice.",

@@ -27,6 +27,25 @@
   --color-fd-secondary-foreground: var(--color-fd-foreground);
   --color-fd-ring: var(--color-fd-primary);
 
+  --shadow-control: 0 1px 3px #10234d0a;
+  --shadow-panel: 0 2px 4px #10234d06;
+  --shadow-lift: 0 6px 24px #155dec12;
+  --shadow-popup: 0 8px 28px #03153624;
+  --shadow-dialog: 0 24px 80px #03153638;
+
+  /* Charts read these tokens from the root element. */
+  --background: var(--color-fd-background);
+  --border: var(--color-fd-border);
+  --muted: var(--color-fd-muted);
+  --muted-foreground: var(--color-fd-muted-foreground);
+  --popover: var(--color-fd-popover);
+  --popover-foreground: var(--color-fd-popover-foreground);
+  --chart-1: var(--color-fd-primary);
+  --chart-2: #16856b;
+  --chart-3: #c2620a;
+  --chart-4: #6d4bc4;
+  --chart-5: #c0392b;
+
   /* Each dark surface is a clear step above the last: page, card, muted, secondary. */
   @variant dark {
     --color-fd-background: #0a111f;
@@ -42,19 +61,94 @@
     --color-fd-accent: #1f3c69;
     --color-fd-accent-foreground: #b4d2ff;
     --color-fd-overlay: #03091999;
+
+    --shadow-control: none;
+    --shadow-panel: none;
+    --shadow-lift: 0 6px 24px #03091955;
+    --shadow-popup: 0 8px 28px #03091966;
+    --shadow-dialog: 0 24px 80px #03091999;
+
+    --chart-2: #4cc2a4;
+    --chart-3: #f0a050;
+    --chart-4: #b09cf5;
+    --chart-5: #f08070;
   }
 }
 
-a:focus-visible {
+.fd-diagram {
+  --dg-bg: var(--color-fd-card);
+  --dg-surface: var(--color-fd-background);
+  --dg-ink: var(--color-fd-foreground);
+  --dg-muted: var(--color-fd-muted-foreground);
+  --dg-line: var(--color-fd-border);
+  --dg-blue: var(--chart-1);
+  --dg-green: var(--chart-2);
+  --dg-orange: var(--chart-3);
+  --dg-violet: var(--chart-4);
+  --dg-red: var(--chart-5);
+  --dg-grey: #6b7785;
+
+  @variant dark {
+    --dg-grey: #94a0af;
+  }
+}
+
+a:focus-visible,
+[data-search-full]:focus-visible,
+.docs-actions button:focus-visible,
+button.bg-fd-primary:focus-visible {
   outline: 2px solid var(--color-fd-ring);
   outline-offset: 3px;
+}
+
+.home-actions .home-primary:hover,
+:is(a, button:enabled).bg-fd-primary.text-fd-primary-foreground:hover {
+  --primary-hover: color-mix(
+    in srgb,
+    var(--color-fd-primary) 90%,
+    var(--color-fd-foreground)
+  );
+  background-color: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.home-grid a,
+.prose [data-card]:has(> h3),
+.docs-pager a {
+  border: 1px solid var(--color-fd-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-fd-background);
+  box-shadow: var(--shadow-panel);
+  transition: none;
+
+  @variant dark {
+    background: var(--color-fd-card);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      border-color 160ms,
+      box-shadow 160ms;
+  }
+
+  &:any-link:is(:hover, :focus-visible) {
+    border-color: var(--color-fd-primary);
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+.home-grid h3,
+.prose [data-card] > h3,
+.docs-pager a > div {
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
 
 [data-search-full] {
   border-radius: var(--radius-lg);
   padding: 0.5rem 0.625rem;
   background: var(--color-fd-background);
-  box-shadow: 0 2px 4px #10234d08;
+  box-shadow: var(--shadow-control);
 }
 
 [data-search-full]:hover {
@@ -74,7 +168,7 @@ a:focus-visible {
 [data-slot="dialog-content"]:has([data-fd-search-dialog-input]) {
   max-width: 42rem;
   border-radius: var(--radius-2xl);
-  box-shadow: 0 24px 80px #03153638;
+  box-shadow: var(--shadow-dialog);
 }
 
 [data-slot="command"] > div:has([data-fd-search-dialog-input]) {

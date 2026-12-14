@@ -9,6 +9,7 @@ import {
   type SimulationLinkDatum,
 } from "d3-force";
 import { useRouter } from "fumadocs-ui/framework";
+import { useTheme } from "fumadocs-ui/provider/color-scheme";
 import { createEffect, For } from "solid-js";
 
 export interface Graph {
@@ -32,6 +33,15 @@ export interface GraphViewProps {
 export function GraphView(props: GraphViewProps) {
   let canvas!: HTMLDivElement;
   const router = useRouter();
+  const theme = useTheme();
+  let repaint: (() => void) | undefined;
+
+  createEffect(
+    () => theme.resolvedTheme,
+    (scheme) => {
+      if (scheme) repaint?.();
+    },
+  );
 
   createEffect(
     () => props.graph,
@@ -46,7 +56,19 @@ export function GraphView(props: GraphViewProps) {
           source: typeof source === "object" ? source.id : source,
           target: typeof target === "object" ? target.id : target,
         }));
-        const style = getComputedStyle(canvas);
+        const readPalette = () => {
+          const style = getComputedStyle(canvas);
+          const muted = style.getPropertyValue("--color-fd-muted-foreground");
+          return {
+            primary: style.getPropertyValue("--color-fd-primary"),
+            link: `color-mix(in oklab, ${muted} 50%, transparent)`,
+            background: style.backgroundColor,
+            text: style.color,
+            font: style.fontFamily,
+          };
+        };
+        let palette = readPalette();
+        let hovered: Node | null = null;
         const active = new Set<Node>();
         // A page with more connections draws as a larger dot.
         const degree = new Map<unknown, number>();
@@ -54,10 +76,10 @@ export function GraphView(props: GraphViewProps) {
           degree.set(id, (degree.get(id) ?? 0) + 1);
         const radius = (node: Node) =>
           3 + Math.min(degree.get(node.id) ?? 0, 6) * 0.6;
-        const linkColor = (hovered: Node | null) => (link: Link) =>
-          hovered && (link.source === hovered || link.target === hovered)
-            ? style.getPropertyValue("--color-fd-primary")
-            : `color-mix(in oklab, ${style.getPropertyValue("--color-fd-muted-foreground")} 50%, transparent)`;
+        const linkColor = (node: Node | null) => (link: Link) =>
+          node && (link.source === node || link.target === node)
+            ? palette.primary
+            : palette.link;
         let portrait = false;
         const graph = new ForceGraph<Node, Link>(canvas)
           .d3Force(
@@ -75,7 +97,7 @@ export function GraphView(props: GraphViewProps) {
           .nodeLabel((node) => {
             const tooltip = document.createElement("div");
             tooltip.className =
-              "bg-fd-popover text-fd-popover-foreground p-2 border rounded-xl shadow-lg text-sm max-w-xs";
+              "bg-fd-popover text-fd-popover-foreground p-2 border rounded-xl shadow-(--shadow-popup) text-sm max-w-xs";
             tooltip.textContent = node.description ?? "No description";
             return tooltip;
           })
@@ -84,12 +106,12 @@ export function GraphView(props: GraphViewProps) {
             ctx.globalAlpha = active.size > 0 && !active.has(node) ? 0.35 : 1;
             ctx.beginPath();
             ctx.arc(node.x!, node.y!, radius(node), 0, 2 * Math.PI);
-            ctx.fillStyle = style.getPropertyValue("--color-fd-primary");
+            ctx.fillStyle = palette.primary;
             ctx.fill();
             ctx.lineWidth = 2 / scale;
-            ctx.strokeStyle = style.backgroundColor;
+            ctx.strokeStyle = palette.background;
             ctx.stroke();
-            ctx.font = `500 ${13 / scale}px ${style.fontFamily}`;
+            ctx.font = `500 ${13 / scale}px ${palette.font}`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             const offset = radius(node) + 11 / scale;
@@ -97,7 +119,7 @@ export function GraphView(props: GraphViewProps) {
               node.y! + (portrait && node.x! < 0 ? -offset : offset);
             ctx.lineWidth = 4 / scale;
             ctx.strokeText(node.text, node.x!, labelY);
-            ctx.fillStyle = style.color;
+            ctx.fillStyle = palette.text;
             ctx.fillText(node.text, node.x!, labelY);
             ctx.globalAlpha = 1;
           })
@@ -108,9 +130,10 @@ export function GraphView(props: GraphViewProps) {
             ctx.fill();
           })
           .linkWidth(1.5)
-          .linkColor(linkColor(null))
+          .linkColor(linkColor(hovered))
           .onNodeClick((node) => router.push(node.url))
           .onNodeHover((node) => {
+            hovered = node;
             graph.linkColor(linkColor(node));
             active.clear();
             if (!node) return;
@@ -122,6 +145,11 @@ export function GraphView(props: GraphViewProps) {
                 active.add(link.source);
             }
           });
+        repaint = () => {
+          palette = readPalette();
+          // A fresh accessor invalidates a settled canvas without restarting the simulation.
+          graph.linkColor(linkColor(hovered));
+        };
         const resize = new ResizeObserver(() => {
           const width = canvas.clientWidth;
           const height = canvas.clientHeight;
@@ -153,6 +181,7 @@ export function GraphView(props: GraphViewProps) {
       });
       return () => {
         disposed = true;
+        repaint = undefined;
         destroy?.();
       };
     },
