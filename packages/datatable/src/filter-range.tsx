@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 
 import ChevronDownIcon from "@lucide/solid/icons/chevron-down";
 import ChevronUpIcon from "@lucide/solid/icons/chevron-up";
-import { createEffect, createMemo, createSignal } from "solid-js";
+import { createMemo, createSignal } from "solid-js";
 
 import type { Column, RowData } from "./features";
 
@@ -143,8 +143,9 @@ function RangeBoundInput(props: RangeBoundInputProps): JSX.Element {
 }
 
 /**
- * Numeric minimum and maximum filter. The missing bounds start from the
- * smallest and largest value in the column unless the column turns that off.
+ * Numeric min/max filter
+ *
+ * Missing bounds default to the column's range.
  */
 function RangeFilter<T extends RowData>(
   props: RangeFilterProps<T>,
@@ -156,40 +157,30 @@ function RangeFilter<T extends RowData>(
       ? [undefined, undefined]
       : [Math.floor(bounds[0]), Math.ceil(bounds[1])];
   };
-  const setBound = (index: 0 | 1, value: Bound): void => {
-    props.column.setFilterValue((old: unknown): Range => {
-      const next: [Bound, Bound] = [...toRange(old)];
-      next[index] = value;
-      return next;
-    });
+  // Each missing bound takes the column's smallest or largest value unless the
+  // column turns that off. Opening the popover shows these without writing
+  // them, so it does not filter.
+  const shownRange = (): Range => {
+    const current = filterValue();
+    if (props.column.columnDef.meta?.rangeDefaultsToFacetedMinMax === false) {
+      return current;
+    }
+    const facets = facetBounds();
+    return [current[0] ?? facets[0], current[1] ?? facets[1]];
   };
-
-  createEffect(
-    (): Range | undefined => {
-      if (props.column.columnDef.meta?.rangeDefaultsToFacetedMinMax === false) {
-        return undefined;
-      }
-      const [min, max] = facetBounds();
-      const [currentMin, currentMax] = filterValue();
-      const isComplete = currentMin !== undefined && currentMax !== undefined;
-      if (min === undefined || max === undefined || isComplete) {
-        return undefined;
-      }
-      return [currentMin ?? min, currentMax ?? max];
-    },
-    (defaults) => {
-      if (defaults !== undefined) {
-        props.column.setFilterValue(defaults);
-      }
-    },
-  );
+  // Setting one bound also writes the other as it is shown
+  const setBound = (index: 0 | 1, value: Bound): void => {
+    const next: [Bound, Bound] = [...shownRange()];
+    next[index] = value;
+    props.column.setFilterValue(next);
+  };
 
   return (
     <>
       <RangeBoundInput
         label="Minimum"
         placeholder={boundPlaceholder("Min", facetBounds()[0])}
-        value={filterValue()[0]}
+        value={shownRange()[0]}
         onValueChange={(value) => {
           setBound(0, value);
         }}
@@ -197,7 +188,7 @@ function RangeFilter<T extends RowData>(
       <RangeBoundInput
         label="Maximum"
         placeholder={boundPlaceholder("Max", facetBounds()[1])}
-        value={filterValue()[1]}
+        value={shownRange()[1]}
         onValueChange={(value) => {
           setBound(1, value);
         }}
