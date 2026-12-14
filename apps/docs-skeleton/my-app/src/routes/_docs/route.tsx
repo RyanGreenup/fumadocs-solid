@@ -27,7 +27,11 @@ const serverLoader = createServerFn({ method: "GET" }).handler(
 function Layout() {
   const tree = Route.useLoaderData();
   return (
-    <DocsLayout {...baseOptions()} tree={tree()}>
+    <DocsLayout
+      {...baseOptions()}
+      tree={tree()}
+      sidebar={{ defaultOpenLevel: 1 }}
+    >
       <Outlet />
     </DocsLayout>
   );

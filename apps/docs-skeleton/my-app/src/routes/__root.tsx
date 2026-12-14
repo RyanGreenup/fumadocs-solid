@@ -4,7 +4,7 @@ import { createRootRoute, HeadContent, Scripts } from "@tanstack/solid-router";
 import { RootProvider } from "fumadocs-ui/provider/tanstack";
 
 import { appName } from "@/lib/shared";
-import appCss from "@/styles/app.css?url";
+import siteCss from "@/styles/site.css?url";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -21,7 +21,7 @@ export const Route = createRootRoute({
       },
     ],
     links: [
-      { rel: "stylesheet", href: appCss },
+      { rel: "stylesheet", href: siteCss },
       { rel: "icon", href: "/home/mark.png" },
     ],
   }),

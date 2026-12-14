@@ -240,7 +240,14 @@ function Welcome() {
   const state = useContext(ChatContext);
   return (
     <div class="mt-auto flex flex-col">
-      <p class="text-lg font-medium tracking-tight motion-safe:animate-fd-roll-in">
+      <img
+        src="/home/book.png"
+        alt=""
+        width="48"
+        height="48"
+        class="mb-3 [image-rendering:pixelated]"
+      />
+      <p class="text-xl font-semibold tracking-tight motion-safe:animate-fd-roll-in">
         {t("What do you want to know?")}
       </p>
       <p
@@ -395,8 +402,8 @@ export function AIChatTrigger(props: { class?: string }) {
     <Button
       aria-expanded={chat.open ? "true" : "false"}
       class={cn(
-        buttonVariants({ variant: "secondary" }),
-        "fixed inset-e-4 bottom-4 z-20 gap-2 rounded-2xl text-fd-muted-foreground shadow-lg transition-[translate,opacity] motion-reduce:transition-none",
+        buttonVariants({ variant: "primary" }),
+        "fixed inset-e-4 bottom-4 z-20 gap-2 rounded-xl px-4 py-2.5 shadow-lg transition-[translate,opacity] motion-reduce:transition-none",
         chat.open && "translate-y-10 opacity-0",
         props.class,
       )}

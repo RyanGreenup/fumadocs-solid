@@ -1,7 +1,12 @@
 import type { TOCItemType } from "fumadocs-core/toc";
 
 import { dynamic } from "@solidjs/web";
-import { createFileRoute, notFound } from "@tanstack/solid-router";
+import {
+  createFileRoute,
+  Link,
+  notFound,
+  rootRouteId,
+} from "@tanstack/solid-router";
 import { createServerFn } from "@tanstack/solid-start";
 import {
   DocsBody,
@@ -9,12 +14,13 @@ import {
   DocsPage,
   DocsTitle,
   MarkdownCopyButton,
+  PageBreadcrumb,
   ViewOptionsPopover,
 } from "fumadocs-ui/layouts/docs/page";
 import { createMemo, lazyModule, type Component } from "solid-js";
 
 import { mdxComponents } from "@/components/mdx";
-import { getPageImageUrl, gitConfig } from "@/lib/shared";
+import { appName, getPageImageUrl, gitConfig } from "@/lib/shared";
 import { source } from "@/lib/source";
 
 interface DocumentModule {
@@ -39,7 +45,12 @@ export const Route = createFileRoute("/_docs/docs/$")({
   },
   head: ({ loaderData }) => ({
     meta: loaderData
-      ? [{ property: "og:image", content: loaderData.imageUrl }]
+      ? [
+          { title: `${loaderData.title} · ${appName}` },
+          { name: "description", content: loaderData.description },
+          { property: "og:title", content: loaderData.title },
+          { property: "og:image", content: loaderData.imageUrl },
+        ]
       : [],
   }),
 });
@@ -48,7 +59,7 @@ const serverLoader = createServerFn({ method: "GET" })
   .validator((slugs: string[]) => slugs)
   .handler(({ data: slugs }) => {
     const page = source.getPage(slugs);
-    if (!page) throw notFound();
+    if (!page) throw notFound({ routeId: rootRouteId });
     return {
       path: `/content/docs/${page.path}`,
       title: page.data.title,
@@ -66,16 +77,33 @@ function Page() {
   });
   const Body = dynamic(() => page().default);
   return (
-    <DocsPage toc={page().toc}>
-      <DocsTitle>{data().title}</DocsTitle>
-      <DocsDescription>{data().description}</DocsDescription>
-      <div class="flex flex-row gap-2 items-center border-b -mt-4 pb-6">
-        <MarkdownCopyButton markdownUrl={data().markdownUrl} />
-        <ViewOptionsPopover
-          markdownUrl={data().markdownUrl}
-          githubUrl={`https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}${encodeURI(data().path)}`}
-        />
-      </div>
+    <DocsPage
+      toc={page().toc}
+      breadcrumb={{ enabled: false }}
+      footer={{ class: "docs-pager" }}
+    >
+      <header class="docs-intro">
+        <div class="docs-toolbar">
+          <nav aria-label="Breadcrumb" class="docs-path">
+            <Link to="/docs/$" params={{ _splat: "" }}>
+              <img src="/home/book.png" width="24" height="24" alt="" />
+              Docs
+            </Link>
+            <PageBreadcrumb />
+          </nav>
+          <div class="docs-actions">
+            <MarkdownCopyButton markdownUrl={data().markdownUrl} />
+            <ViewOptionsPopover
+              markdownUrl={data().markdownUrl}
+              githubUrl={`https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}${encodeURI(data().path)}`}
+            />
+          </div>
+        </div>
+        <DocsTitle class="docs-title">{data().title}</DocsTitle>
+        <DocsDescription class="mb-0 mt-3">
+          {data().description}
+        </DocsDescription>
+      </header>
       <DocsBody>
         <Body components={mdxComponents} />
       </DocsBody>

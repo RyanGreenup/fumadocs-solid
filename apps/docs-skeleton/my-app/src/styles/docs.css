@@ -1,0 +1,198 @@
+#nd-sidebar {
+  --color-fd-muted: inherit;
+  --color-fd-secondary: inherit;
+  --color-fd-muted-foreground: inherit;
+}
+
+:is(#nd-sidebar, #nd-sidebar-mobile) [data-slot="scroll-area-content"] p {
+  margin-top: 1.125rem;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+:is(#nd-sidebar, #nd-sidebar-mobile) a[data-active="true"] {
+  background: var(--color-fd-accent);
+  color: var(--color-fd-accent-foreground);
+  font-weight: 600;
+}
+
+:is(#nd-sidebar, #nd-sidebar-mobile) a[data-active="true"]::before {
+  width: 2px;
+  border-radius: 2px;
+}
+
+#nd-sidebar > [data-slot="scroll-area"] + div {
+  padding: 0;
+}
+
+#nd-sidebar > [data-slot="scroll-area"] + div > :has([data-theme-toggle]) {
+  border-radius: 0;
+  border-width: 1px 0 0;
+  background: var(--color-fd-background);
+  padding: 0.625rem 1rem;
+}
+
+#toc-title {
+  color: var(--color-fd-foreground);
+  font-weight: 650;
+}
+
+#toc-title svg,
+.docs-pager svg {
+  color: var(--color-fd-primary);
+}
+
+[data-slot="toc-item"][data-active="true"] {
+  font-weight: 550;
+}
+
+@media (min-width: 80rem) {
+  #nd-docs-layout[data-sidebar-collapsed="false"] #nd-page,
+  #nd-toc {
+    padding-top: 2.5rem;
+  }
+
+  #nd-page {
+    padding-inline: clamp(2rem, 3vw, 3rem);
+  }
+}
+
+.docs-intro {
+  border-bottom: 1px solid var(--color-fd-border);
+  padding-bottom: 1.625rem;
+  margin-bottom: 0.5rem;
+}
+
+.docs-toolbar,
+.docs-path,
+.docs-path > a,
+.docs-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.docs-toolbar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 1.375rem;
+}
+
+.docs-path {
+  min-width: 0;
+  color: var(--color-fd-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.docs-path img {
+  image-rendering: pixelated;
+}
+
+.docs-path > div {
+  min-width: 0;
+}
+
+.docs-path > div::before {
+  content: "/" / "";
+  color: var(--color-fd-muted-foreground);
+  font-weight: 400;
+}
+
+.docs-actions button {
+  border-radius: 0.625rem;
+  padding: 0.4375rem 0.625rem;
+  box-shadow: 0 1px 3px #10234d0a;
+}
+
+.docs-actions button:not(:hover, [data-open]) {
+  background: var(--color-fd-background);
+  color: var(--color-fd-muted-foreground);
+}
+
+.docs-title {
+  font-size: clamp(2rem, 3vw, 2.625rem);
+  line-height: 1.15;
+  font-weight: 720;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.docs-intro p {
+  text-wrap: pretty;
+  line-height: 1.55;
+}
+
+.prose :is(h2, h3, h4):not(.not-prose *) {
+  letter-spacing: -0.032em;
+  font-weight: 660;
+  text-wrap: pretty;
+}
+
+.prose :is(p, li, td) a:not([data-card], .not-prose *) {
+  color: var(--color-fd-primary);
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+
+.prose :is(p, li, td) a:hover {
+  text-decoration-color: currentColor;
+}
+
+.prose code:not(pre *, .not-prose *) {
+  color: var(--color-fd-accent-foreground);
+  background: var(--color-fd-muted);
+  border-color: var(--color-fd-border);
+  overflow-wrap: anywhere;
+}
+
+.prose figure.shiki,
+.prose [data-slot="tabs"] {
+  border-radius: 0.875rem;
+  box-shadow: 0 2px 4px #10234d06;
+}
+
+.prose figure.shiki > .border-b,
+.prose thead:not(.not-prose *) {
+  background: var(--color-fd-secondary);
+  color: var(--color-fd-foreground);
+}
+
+.prose .fd-step::before,
+.prose [data-slot="tabs-tab"][data-selected] {
+  color: var(--color-fd-primary);
+  font-weight: 600;
+}
+
+.prose [data-card]:has(> h3),
+.docs-pager a {
+  background: var(--color-fd-background);
+  border-radius: 0.875rem;
+  box-shadow: 0 2px 4px #10234d06;
+  padding: 1.125rem;
+}
+
+.prose [data-card] > h3,
+.docs-pager a > div {
+  font-size: 1rem;
+  font-weight: 640;
+  letter-spacing: -0.02em;
+}
+
+.prose a[data-card] > h3::after {
+  content: "↗" / "";
+  margin-inline-start: 0.5em;
+  color: var(--color-fd-primary);
+}
+
+.prose a[data-card]:has(> h3):is(:hover, :focus-visible),
+.docs-pager a:is(:hover, :focus-visible) {
+  border-color: var(--color-fd-primary);
+  box-shadow: 0 6px 24px #155dec12;
+}
+
+.docs-pager {
+  margin-block: 2rem 3rem;
+}

@@ -1,27 +1,11 @@
-@import "@fontsource-variable/geist";
-
 .home {
-  --page: #fff;
-  --ink: #101d36;
-  --body: #4b5b73;
-  --accent: #185eea;
-  --edge: #dce3ed;
-  --landscape: url("/home/summit.png");
+  --page: var(--color-fd-background);
+  --body: var(--color-fd-muted-foreground);
+  --accent: var(--color-fd-primary);
+  --edge: var(--color-fd-border);
   --gutter: clamp(1.25rem, 6vw, 6rem);
   --content: 73rem;
   --fd-layout-width: calc(var(--content) + 2 * var(--gutter));
-  font-family: "Geist Variable", var(--font-sans);
-  color: var(--ink);
-  background: var(--page);
-}
-
-[data-color-scheme="dark"] .home {
-  --page: #0c1323;
-  --ink: #f1f6ff;
-  --body: #b2c2db;
-  --accent: #76adff;
-  --edge: #2a3954;
-  --landscape: url("/home/summit-night.png");
 }
 
 .home-width,
@@ -43,8 +27,6 @@
 }
 
 .home [data-search-full] {
-  border-radius: 0.625rem;
-  padding: 0.5rem 0.625rem;
   margin-inline-end: 0.75rem;
 }
 
@@ -192,11 +174,6 @@
 
 .home-grid a:is(:hover, :focus-visible) svg {
   color: var(--accent);
-}
-
-.home a:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
