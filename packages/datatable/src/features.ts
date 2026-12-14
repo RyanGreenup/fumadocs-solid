@@ -1,4 +1,3 @@
-import type { DatatableColumnMeta } from "./meta";
 import type {
   Cell as TableCell,
   CellData,
@@ -8,7 +7,9 @@ import type {
   Row as TableRow,
   RowData,
   Table as TableInstance,
-} from "./tanstack/table";
+} from "@tanstack/table-core";
+
+import type { DatatableColumnMeta } from "./meta";
 
 import {
   columnFacetingFeature,
@@ -95,4 +96,4 @@ type Table<T extends RowData> = TableInstance<DatatableFeatures, T>;
 
 export { datatableFeatures };
 export type { Cell, Column, ColumnDef, DatatableFeatures, Header, Row, Table };
-export type { RowData } from "./tanstack/table";
+export type { RowData } from "@tanstack/table-core";

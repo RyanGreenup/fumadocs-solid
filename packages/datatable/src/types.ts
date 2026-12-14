@@ -1,7 +1,8 @@
+import type { SortingState } from "@tanstack/table-core";
+
 import type { ColumnDef, RowData } from "./features";
 import type { DatatableKeymap } from "./keyboard";
 import type { SearchProvider } from "./search";
-import type { SortingState } from "./tanstack/table";
 
 interface DatatableProps<T extends RowData> {
   class?: string;
