@@ -1,20 +1,19 @@
-"use client";
+import type { JSX } from "@solidjs/web";
 import type { Element, ElementContent, Root } from "hast";
 
 import githubDark from "@pierre/highlights/themes/github-dark";
 import githubLight from "@pierre/highlights/themes/github-light";
 import { createHighlights } from "fumadocs-core/highlight/highlights";
-import { type Components, toJsx } from "fumadocs-core/utils/hast-to-jsx";
+import { CodeBlock, Pre as CodePre } from "fumadocs-ui/components/codeblock";
 import { createDynamicCodeBlock } from "fumadocs-ui/components/dynamic-codeblock.core";
+import { type Components, toJsx } from "fumadocs-ui/hast";
 import defaultMdxComponents from "fumadocs-ui/mdx";
-import { type ComponentProps, memo, useState } from "react";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import remend from "remend";
+import { createMemo, For } from "solid-js";
 import { unified } from "unified";
-
-import { CodeBlock, Pre as CodePre } from "../../codeblock";
 
 // the themes are imported here, so CLI installs add `@pierre/highlights`, an optional peer of `fumadocs-core`
 const DynamicCodeBlock = createDynamicCodeBlock({
@@ -23,14 +22,16 @@ const DynamicCodeBlock = createDynamicCodeBlock({
   }),
 });
 const processor = unified().use(remarkParse).use(remarkGfm).use(remarkRehype);
-const streamProcessor = unified()
-  .use(remarkParse)
-  .use(remarkGfm)
-  .use(remarkRehype)
-  .use(rehypeWords);
 
 const components: Partial<Components> = {
   ...defaultMdxComponents,
+  a: (props) => {
+    const url =
+      typeof props.href === "string" ? URL.parse(props.href, "https://docs.invalid/") : null;
+    if (!url || !/^(?:https?|mailto|tel):$/.test(url.protocol))
+      return <span>{props.children}</span>;
+    return <defaultMdxComponents.a {...props} />;
+  },
   pre: Pre,
   img: "img",
 };
@@ -40,41 +41,32 @@ const liveComponents: Partial<Components> = { ...components, pre: LivePre };
 /**
  * An answer in Markdown. While `live`, only its last block re-renders, with unclosed syntax completed.
  */
-export function Markdown({ text, live }: { text: string; live: boolean }) {
-  const blocks = splitBlocks(text);
+export function Markdown(props: { text: string; live: boolean }) {
+  const blocks = createMemo(() => splitBlocks(props.text));
 
   return (
-    <div className="prose prose-sm prose-no-margin">
-      {blocks.map((block, i) => (
-        <Block
-          key={i}
-          text={
-            live && i === blocks.length - 1
-              ? remend(block, { linkMode: "text-only" })
-              : block
-          }
-          live={live && i === blocks.length - 1}
-        />
-      ))}
+    <div class="prose prose-sm prose-no-margin">
+      <For each={blocks()} keyed={false}>
+        {(block, index) => (
+          <Block text={block()} live={props.live && index === blocks().length - 1} />
+        )}
+      </For>
     </div>
   );
 }
 
-const Block = memo(function Block({
-  text,
-  live,
-}: {
-  text: string;
-  live: boolean;
-}) {
-  // only words that stream in fade, a chat from history renders plain text
-  const [streamed] = useState(live);
-  const p = streamed ? streamProcessor : processor;
-
-  return toJsx(p.runSync(p.parse(text)), {
-    components: live ? liveComponents : components,
+function Block(props: { text: string; live: boolean }) {
+  const live = createMemo(() => props.live);
+  const rendered = createMemo((previous?: { node: JSX.Element; words: number }) => {
+    const text = live() ? remend(props.text, { linkMode: "text-only" }) : props.text;
+    const tree = processor.runSync(processor.parse(text));
+    const words = live() ? animateWords(tree, previous?.words ?? 0) : 0;
+    const node = toJsx(tree, { components: live() ? liveComponents : components });
+    return { node, words };
   });
-});
+
+  return <>{rendered().node}</>;
+}
 
 const listItem = /^(?:[-*+]|\d{1,9}[.)])\s/;
 
@@ -90,8 +82,7 @@ export function splitBlocks(text: string): string[] {
     if (fence) {
       block += `\n${line}`;
       const close = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(line)?.[1];
-      if (close && close[0] === fence[0] && close.length >= fence.length)
-        fence = undefined;
+      if (close && close[0] === fence[0] && close.length >= fence.length) fence = undefined;
       continue;
     }
 
@@ -119,49 +110,57 @@ export function splitBlocks(text: string): string[] {
   return blocks;
 }
 
-function Pre({ children }: ComponentProps<"pre">) {
-  const code = codeOf(children);
+function Pre(props: { node?: Element }) {
+  const code = codeOf(props.node);
   if (!code) return null;
-  const lang = /language-(\S+)/.exec(code.className ?? "")?.[1] ?? "text";
+  const classes = Array.isArray(code.classes) ? code.classes.join(" ") : code.classes;
+  const lang = /language-(\S+)/.exec(String(classes))?.[1] ?? "text";
 
-  return <DynamicCodeBlock lang={lang} code={code.children.trimEnd()} />;
+  return <DynamicCodeBlock lang={lang} code={code.text} />;
 }
 
-function LivePre({ children }: ComponentProps<"pre">) {
-  const code = codeOf(children);
+function LivePre(props: { node?: Element }) {
+  const code = codeOf(props.node);
   if (!code) return null;
 
   return (
-    <CodeBlock className="my-0">
+    <CodeBlock class="my-0">
       <CodePre>
-        <code>{code.children.trimEnd()}</code>
+        <code>{code.text}</code>
       </CodePre>
     </CodeBlock>
   );
 }
 
-function codeOf(children: unknown) {
-  const props = (children as { props?: ComponentProps<"code"> } | undefined)
-    ?.props;
-  if (typeof props?.children === "string")
-    return props as { children: string; className?: string };
+function codeOf(pre: Element | undefined) {
+  const code = pre?.children[0];
+  if (code?.type !== "element" || code.tagName !== "code") return;
+  const text = code.children[0];
+  if (text?.type === "text")
+    return { text: text.value.trimEnd(), classes: code.properties.className };
 }
 
-function rehypeWords() {
+// Rebuilding a live block must not restart animations on earlier words.
+function animateWords(tree: Root, previous: number) {
+  let count = 0;
   const split = (parent: Root | Element) => {
     for (let i = 0; i < parent.children.length; i++) {
       const node = parent.children[i];
       if (node.type === "element" && node.tagName !== "pre") split(node);
-      if (node.type !== "text") continue;
+      if (node.type !== "text" || !node.value) continue;
 
+      const tokens = node.value.split(/(?=\s)/);
+      const skip = Math.max(0, previous - count);
+      count += tokens.length;
+      if (skip >= tokens.length) continue;
       const words: ElementContent[] = [];
-      for (const word of node.value.split(/(?=\s)/)) {
-        if (word.length === 0) continue;
+      if (skip) words.push({ type: "text", value: tokens.slice(0, skip).join("") });
+      for (let j = skip; j < tokens.length; j++) {
         words.push({
           type: "element",
           tagName: "span",
           properties: { className: ["motion-safe:animate-fd-fade-in"] },
-          children: [{ type: "text", value: word }],
+          children: [{ type: "text", value: tokens[j] }],
         });
       }
 
@@ -170,5 +169,6 @@ function rehypeWords() {
     }
   };
 
-  return (tree: Root) => split(tree);
+  split(tree);
+  return count;
 }

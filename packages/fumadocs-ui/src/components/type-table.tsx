@@ -1,200 +1,140 @@
-"use client";
+import { ChevronDown } from "@lucide/solid";
+import type { ComponentProps, JSX } from "@solidjs/web";
+import { createEffect, createMemo, createSignal, For, omit, Show } from "solid-js";
 
-import { cva } from "class-variance-authority";
-import Link from "fumadocs-core/link";
-import { ChevronDown } from "lucide-react";
-import {
-  type ComponentProps,
-  type ReactNode,
-  useEffect,
-  useState,
-} from "react";
-
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Link } from "@/framework";
 import { cn } from "@/utils/cn";
 import { t } from "@/utils/t";
 import { getHash } from "@/utils/urls";
 
 export interface ParameterNode {
   name: string;
-  description: ReactNode;
+  description: JSX.Element;
 }
 
 export interface TypeNode {
-  /**
-   * Additional description of the field
-   */
-  description?: ReactNode;
-
-  /**
-   * type signature (short)
-   */
-  type: ReactNode;
-
-  /**
-   * type signature (full)
-   */
-  typeDescription?: ReactNode;
-
-  /**
-   * Optional `href` for the type
-   */
+  description?: JSX.Element;
+  /** Short type signature shown in the trigger. */
+  type: JSX.Element;
+  /** Full signature shown when expanded. */
+  typeDescription?: JSX.Element;
   typeDescriptionLink?: string;
-
-  default?: ReactNode;
-
+  default?: JSX.Element;
   required?: boolean;
   deprecated?: boolean;
-
-  /**
-   * a list of parameters info if the type is a function.
-   */
   parameters?: ParameterNode[];
-
-  returns?: ReactNode;
+  returns?: JSX.Element;
 }
 
-const fieldVariants = cva("text-fd-muted-foreground not-prose pe-2");
+const fieldClass = "text-fd-muted-foreground not-prose pe-2";
 
-export function TypeTable({
-  id,
-  type,
-  className,
-  ...props
-}: { type: Record<string, TypeNode> } & ComponentProps<"div">) {
+export function TypeTable(props: { type: Record<string, TypeNode> } & ComponentProps<"div">) {
   return (
     <div
-      id={id}
-      className={cn(
+      {...omit(props, "type", "children")}
+      class={cn(
         "@container flex flex-col p-1 bg-fd-card text-fd-card-foreground rounded-2xl border my-6 text-sm overflow-hidden",
-        className,
+        props.class,
       )}
-      {...props}
     >
-      <div className="flex font-medium items-center px-3 py-1 not-prose text-fd-muted-foreground">
-        <p className="w-1/4">{t("Prop")}</p>
-        <p className="@max-xl:hidden">{t("Type")}</p>
+      <div class="flex font-medium items-center px-3 py-1 not-prose text-fd-muted-foreground">
+        <p class="w-1/4">{t("Prop")}</p>
+        <p class="@max-xl:hidden">{t("Type")}</p>
       </div>
-      {Object.entries(type).map(([key, value]) => (
-        <Item key={key} parentId={id} name={key} item={value} />
-      ))}
+      <For each={Object.keys(props.type)}>
+        {(key) => <Item parentId={props.id} name={key} item={props.type[key]} />}
+      </For>
     </div>
   );
 }
 
-function Item({
-  parentId,
-  name,
-  item: {
-    parameters = [],
-    description,
-    required = false,
-    deprecated,
-    typeDescription,
-    default: defaultValue,
-    type,
-    typeDescriptionLink,
-    returns,
-  },
-}: {
-  parentId?: string;
-  name: string;
-  item: TypeNode;
-}) {
-  const [open, setOpen] = useState(false);
-  const id = parentId ? `${parentId}-${name}` : undefined;
+function Item(props: { parentId?: string | false; name: string; item: TypeNode }) {
+  const [open, setOpen] = createSignal(false);
+  const id = createMemo(() => (props.parentId ? `${props.parentId}-${props.name}` : undefined));
 
-  useEffect(() => {
-    const hash = getHash();
-    if (!id || !hash) return;
-    if (id === hash) setOpen(true);
-  }, [id]);
+  createEffect(id, (value) => {
+    if (value && getHash() === value) setOpen(true);
+  });
 
   return (
     <Collapsible
-      id={id}
-      open={open}
-      onOpenChange={(v) => {
-        if (v && id) {
-          window.history.replaceState(null, "", `#${id}`);
-        }
-        setOpen(v);
+      id={id()}
+      open={open()}
+      onOpenChange={(next) => {
+        if (next && id()) window.history.replaceState(window.history.state, "", `#${id()}`);
+        setOpen(next);
       }}
-      className={cn(
+      class={cn(
         "rounded-xl border overflow-hidden scroll-m-20 transition-all",
-        open
-          ? "shadow-sm bg-fd-background not-last:mb-2"
-          : "border-transparent",
+        open() ? "shadow-sm bg-fd-background not-last:mb-2" : "border-transparent",
       )}
     >
-      <CollapsibleTrigger className="relative flex flex-row items-center w-full group text-start px-3 py-2 not-prose hover:bg-fd-accent">
-        <code
-          className={cn(
-            "text-fd-primary min-w-fit w-1/4 font-mono font-medium pe-2",
-            deprecated && "line-through text-fd-muted-foreground",
+      <div class="relative flex items-center px-3 not-prose hover:bg-fd-accent">
+        <CollapsibleTrigger class="group flex items-center w-full text-start py-2">
+          <code
+            class={cn(
+              "text-fd-primary min-w-fit w-1/4 font-mono font-medium pe-2",
+              props.item.deprecated && "line-through text-fd-muted-foreground",
+            )}
+          >
+            {props.name}
+            {!props.item.required && "?"}
+          </code>
+          <Show when={!props.item.typeDescriptionLink}>
+            <span class="@max-xl:hidden">{props.item.type}</span>
+          </Show>
+          <ChevronDown class="absolute inset-e-2 size-4 text-fd-muted-foreground transition-transform group-data-[open]:rotate-180" />
+        </CollapsibleTrigger>
+        <Show when={props.item.typeDescriptionLink}>
+          {(href) => (
+            <Link
+              href={href()}
+              class="absolute start-[calc(25%+0.375rem)] underline @max-xl:hidden"
+            >
+              {props.item.type}
+            </Link>
           )}
-        >
-          {name}
-          {!required && "?"}
-        </code>
-        {typeDescriptionLink ? (
-          <Link href={typeDescriptionLink} className="underline @max-xl:hidden">
-            {type}
-          </Link>
-        ) : (
-          <span className="@max-xl:hidden">{type}</span>
-        )}
-        <ChevronDown className="absolute inset-e-2 size-4 text-fd-muted-foreground transition-transform group-data-[open]:rotate-180" />
-      </CollapsibleTrigger>
+        </Show>
+      </div>
       <CollapsibleContent>
-        <div className="grid grid-cols-[1fr_3fr] gap-y-4 text-sm p-3 overflow-auto fd-scroll-container border-t">
-          <div className="prose prose-sm col-span-full prose-no-margin empty:hidden">
-            {description}
+        <div class="grid grid-cols-[1fr_3fr] gap-y-4 text-sm p-3 overflow-auto fd-scroll-container border-t">
+          <div class="prose prose-sm col-span-full prose-no-margin empty:hidden">
+            {props.item.description}
           </div>
-          {typeDescription && (
-            <>
-              <p className={cn(fieldVariants())}>{t("Type")}</p>
-              <p className="my-auto not-prose">{typeDescription}</p>
-            </>
-          )}
-          {defaultValue && (
-            <>
-              <p className={cn(fieldVariants())}>{t("Default")}</p>
-              <p className="my-auto not-prose">{defaultValue}</p>
-            </>
-          )}
-          {parameters.length > 0 && (
-            <>
-              <p className={cn(fieldVariants())}>{t("Parameters")}</p>
-              <div className="flex flex-col gap-2">
-                {parameters.map((param) => (
-                  <div
-                    key={param.name}
-                    className="inline-flex items-center flex-wrap gap-1"
-                  >
-                    <p className="font-medium not-prose text-nowrap">
-                      {param.name} -
-                    </p>
-                    <div className="prose prose-sm prose-no-margin">
-                      {param.description}
-                    </div>
+          <Show when={props.item.typeDescription}>
+            {(type) => (
+              <>
+                <p class={fieldClass}>{t("Type")}</p>
+                <p class="my-auto not-prose">{type()}</p>
+              </>
+            )}
+          </Show>
+          <Show when={props.item.default != null}>
+            <p class={fieldClass}>{t("Default")}</p>
+            <p class="my-auto not-prose">{props.item.default}</p>
+          </Show>
+          <Show when={props.item.parameters?.length}>
+            <p class={fieldClass}>{t("Parameters")}</p>
+            <div class="flex flex-col gap-2">
+              <For each={props.item.parameters}>
+                {(param) => (
+                  <div class="inline-flex items-center flex-wrap gap-1">
+                    <p class="font-medium not-prose text-nowrap">{param.name} -</p>
+                    <div class="prose prose-sm prose-no-margin">{param.description}</div>
                   </div>
-                ))}
-              </div>
-            </>
-          )}
-          {returns && (
-            <>
-              <p className={cn(fieldVariants())}>{t("Returns")}</p>
-              <div className="my-auto prose prose-sm prose-no-margin">
-                {returns}
-              </div>
-            </>
-          )}
+                )}
+              </For>
+            </div>
+          </Show>
+          <Show when={props.item.returns}>
+            {(returns) => (
+              <>
+                <p class={fieldClass}>{t("Returns")}</p>
+                <div class="my-auto prose prose-sm prose-no-margin">{returns()}</div>
+              </>
+            )}
+          </Show>
         </div>
       </CollapsibleContent>
     </Collapsible>

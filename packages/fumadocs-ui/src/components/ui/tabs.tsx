@@ -1,238 +1,199 @@
-"use client";
-
+import type { ComponentProps, JSX } from "@solidjs/web";
 import {
+  createTabsController,
   Tabs as Root,
   TabsList as List,
   TabsPanel,
   TabsTab,
-} from "@ui-sdk/react/tabs";
+} from "@ui-sdk/solid/tabs";
 import {
-  type ComponentProps,
-  type ReactNode,
   createContext,
-  use,
-  useEffectEvent,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+  createEffect,
+  createMemo,
+  omit,
+  onCleanup,
+  onSettled,
+  useContext,
+} from "solid-js";
 
 import { mergeRefs } from "@/utils/merge-refs";
+import { t } from "@/utils/t";
 import { getHash } from "@/utils/urls";
 
-type ChangeListener = (v: string) => void;
+type ChangeListener = (value: string) => void;
 const listeners = new Map<string, Set<ChangeListener>>();
 
-export interface TabsProps extends Omit<
-  ComponentProps<typeof Root>,
-  "onValueChange" | "children"
-> {
-  children?: ReactNode;
-
-  /**
-   * Identifier for Sharing value of tabs
-   */
+export interface TabsProps extends Omit<ComponentProps<typeof Root>, "onValueChange" | "children"> {
+  children?: JSX.Element;
+  /** Share the selected value with other tab lists in this group. */
   groupId?: string;
-
-  /**
-   * Enable persistent
-   */
+  /** Keep the group selection across sessions. */
   persist?: boolean;
-
-  /**
-   * If true, updates the URL hash based on the tab's id
-   */
+  /** Update the URL hash when a panel with an id is selected. */
   updateAnchor?: boolean;
-
-  onValueChange?: (value: string) => void;
+  onValueChange?: ChangeListener;
 }
+
+type TriggerProps = Omit<ComponentProps<typeof TabsTab>, "children"> & {
+  children?: JSX.Element;
+};
+type PanelProps = ComponentProps<typeof TabsPanel>;
 
 const TabsContext = createContext<{
-  valueToIdMap: Map<string, string>;
-  /**
-   * Mounted tab panels, mapped by their value.
-   *
-   * Only populated for panels that stay in the DOM (e.g. `keepMounted`), which is
-   * what allows us to open the tab containing a hash target.
-   */
-  panels: Map<string, HTMLElement>;
-  /**
-   * Values of mounted triggers, unknown values from the tab group are ignored.
-   */
-  triggers: Set<string>;
-} | null>(null);
+  triggers: Set<TriggerProps>;
+  panels: Map<PanelProps, HTMLElement | undefined>;
+}>();
 
-function useTabContext() {
-  const ctx = use(TabsContext);
-  if (!ctx) throw new Error("You must wrap your component in <Tabs>");
-  return ctx;
+export function TabsList(props: ComponentProps<typeof List>) {
+  return <List aria-label={t("Tabs", { note: "aria-label" })} {...props} />;
 }
 
-export const TabsList: typeof List = List;
+export function TabsTrigger(props: TriggerProps) {
+  const { triggers } = useContext(TabsContext);
+  triggers.add(props);
+  onCleanup(() => triggers.delete(props));
+  return <TabsTab {...props} />;
+}
 
-export function TabsTrigger({
-  value,
-  ref,
-  ...props
-}: Omit<ComponentProps<typeof TabsTab>, "children"> & {
-  children?: ReactNode;
-}) {
-  const { triggers } = useTabContext();
+export function Tabs(props: TabsProps) {
+  let root: HTMLDivElement;
+  const controller = createMemo(() => props.controller ?? createTabsController());
+  const triggers = new Set<TriggerProps>();
+  const panels = new Map<PanelProps, HTMLElement | undefined>();
+  const context = { triggers, panels };
+  let syncing = false;
 
-  return (
-    <TabsTab
-      ref={mergeRefs(ref, (element) => {
-        if (element) triggers.add(value);
-        else triggers.delete(value);
-      })}
-      value={value}
-      {...props}
-    />
+  // Controller writes run the same change callback as user input. Don't echo them.
+  function select(value: string) {
+    syncing = true;
+    try {
+      controller().select(value);
+    } finally {
+      syncing = false;
+    }
+  }
+
+  function receive(value: string) {
+    for (const trigger of triggers) {
+      if (trigger.value === value) {
+        select(value);
+        return;
+      }
+    }
+  }
+
+  createEffect(
+    () => [props.groupId, props.persist] as const,
+    ([groupId, persist]) => {
+      if (!groupId) return;
+      let previous: string | null = null;
+      try {
+        previous = sessionStorage.getItem(groupId);
+        if (persist) previous ??= localStorage.getItem(groupId);
+      } catch {
+        // Storage can be blocked even when same-page synchronization works.
+      }
+      if (previous !== null) receive(previous);
+
+      const group = listeners.get(groupId) ?? new Set<ChangeListener>();
+      group.add(receive);
+      listeners.set(groupId, group);
+      return () => {
+        group.delete(receive);
+        if (!group.size) listeners.delete(groupId);
+      };
+    },
   );
-}
 
-export function Tabs({
-  ref,
-  groupId,
-  persist = false,
-  updateAnchor = false,
-  defaultValue,
-  value: _value,
-  onValueChange: _onValueChange,
-  ...props
-}: TabsProps) {
-  const tabsRef = useRef<HTMLDivElement>(null);
-  const valueToIdMap = useMemo(() => new Map<string, string>(), []);
-  const panels = useMemo(() => new Map<string, HTMLElement>(), []);
-  const triggers = useMemo(() => new Set<string>(), []);
-  const [value, setValue] =
-    _value === undefined
-      ? // eslint-disable-next-line react-hooks/rules-of-hooks -- not supposed to change controlled/uncontrolled
-        useState(defaultValue)
-      : // eslint-disable-next-line react-hooks/rules-of-hooks -- not supposed to change controlled/uncontrolled
-        [_value, (v: string) => _onValueChange?.(v)];
+  onSettled(() => {
+    let frame: number | undefined;
+    function openFromHash() {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      const hash = getHash();
+      if (!hash) return;
+      for (const panel of panels.keys()) {
+        if (panel.id === hash) {
+          select(panel.value);
+          root.scrollIntoView();
+          return;
+        }
+      }
 
-  const onChange = useEffectEvent((v: string) => {
-    if (triggers.has(v)) setValue(v);
-  });
-
-  const openFromHash = useEffectEvent(() => {
-    const hash = getHash();
-    if (!hash) return;
-
-    // hash points to a tab's own anchor id
-    for (const [value, id] of valueToIdMap.entries()) {
-      if (id === hash) {
-        setValue(value);
-        tabsRef.current?.scrollIntoView();
+      const target = document.getElementById(hash);
+      if (!target) return;
+      for (const [panel, element] of panels) {
+        if (!element?.contains(target)) continue;
+        select(panel.value);
+        frame = requestAnimationFrame(() => target.scrollIntoView());
         return;
       }
     }
 
-    // hash points to an element inside a mounted (e.g. `keepMounted`) panel,
-    // open the tab it belongs to, then scroll to it once the panel is visible.
-    const target = document.getElementById(hash);
-    if (!target) return;
-
-    for (const [value, panel] of panels.entries()) {
-      if (!panel.contains(target)) continue;
-
-      setValue(value);
-      requestAnimationFrame(() => target.scrollIntoView());
-      return;
-    }
-  });
-
-  useLayoutEffect(() => {
-    if (!groupId) return;
-    let previous: string | null = null;
-    try {
-      previous = sessionStorage.getItem(groupId);
-      if (persist) previous ??= localStorage.getItem(groupId);
-    } catch {
-      // blocked storage, the group starts from its default value
-    }
-    if (previous) onChange(previous);
-
-    const groupListeners = listeners.get(groupId) ?? new Set();
-    groupListeners.add(onChange);
-    listeners.set(groupId, groupListeners);
-    return () => {
-      groupListeners.delete(onChange);
-    };
-  }, [groupId, persist]);
-
-  useLayoutEffect(() => {
     openFromHash();
     window.addEventListener("hashchange", openFromHash);
-    return () => window.removeEventListener("hashchange", openFromHash);
-  }, []);
+    return () => {
+      window.removeEventListener("hashchange", openFromHash);
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    };
+  });
+
+  function onValueChange(value: string | null) {
+    if (value === null) return;
+    props.onValueChange?.(value);
+    if (syncing) return;
+
+    if (props.updateAnchor) {
+      for (const panel of panels.keys()) {
+        if (panel.value === value && panel.id) {
+          window.history.replaceState(window.history.state, "", `#${panel.id}`);
+          break;
+        }
+      }
+    }
+
+    const groupId = props.groupId;
+    if (!groupId) return;
+    const group = listeners.get(groupId);
+    if (group) {
+      for (const listener of group) {
+        if (listener !== receive) listener(value);
+      }
+    }
+    try {
+      sessionStorage.setItem(groupId, value);
+      if (props.persist) localStorage.setItem(groupId, value);
+    } catch {
+      // Storage can be blocked; the selection still lasts until reload.
+    }
+  }
 
   return (
     <Root
-      ref={mergeRefs(ref, tabsRef)}
-      value={value}
-      onValueChange={(v) => {
-        if (v === null) return;
-        if (updateAnchor) {
-          const id = valueToIdMap.get(v);
-
-          if (id) {
-            window.history.replaceState(null, "", `#${id}`);
-          }
-        }
-
-        if (groupId) {
-          const groupListeners = listeners.get(groupId);
-          if (groupListeners) {
-            for (const listener of groupListeners) listener(v);
-          }
-
-          try {
-            sessionStorage.setItem(groupId, v);
-            if (persist) localStorage.setItem(groupId, v);
-          } catch {
-            // blocked storage, the value lasts until reloading
-          }
-        } else {
-          setValue(v);
-        }
-      }}
-      {...props}
+      // fumadocs' tabs move focus with the arrow keys and select on Enter or Space
+      activation="manual"
+      {...omit(props, "groupId", "persist", "updateAnchor", "children", "onValueChange")}
+      ref={mergeRefs<HTMLDivElement>(props.ref, (el) => {
+        root = el;
+      })}
+      controller={controller()}
+      onValueChange={onValueChange}
     >
-      <TabsContext
-        value={useMemo(
-          () => ({ valueToIdMap, panels, triggers }),
-          [valueToIdMap, panels, triggers],
-        )}
-      >
-        {props.children}
-      </TabsContext>
+      <TabsContext value={context}>{props.children}</TabsContext>
     </Root>
   );
 }
 
-export function TabsContent({
-  value,
-  id,
-  ref,
-  ...props
-}: ComponentProps<typeof TabsPanel>) {
-  const { valueToIdMap, panels } = useTabContext();
-  // `id` is the tab's URL hash, the panel keeps the primitive's id that triggers point `aria-controls` at
-  if (id) valueToIdMap.set(value, id);
-
+export function TabsContent(props: PanelProps) {
+  const { panels } = useContext(TabsContext);
+  // Track anchors even for unmounted panels. The SDK owns the ARIA panel id.
+  panels.set(props, undefined);
+  onCleanup(() => panels.delete(props));
   return (
     <TabsPanel
-      ref={mergeRefs(ref, (element) => {
-        if (element) panels.set(value, element);
-        else panels.delete(value);
+      {...omit(props, "id")}
+      ref={mergeRefs<HTMLDivElement>(props.ref, (el) => {
+        panels.set(props, el);
       })}
-      value={value}
-      {...props}
-    >
-      {props.children}
-    </TabsPanel>
+    />
   );
 }

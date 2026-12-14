@@ -1,114 +1,93 @@
-"use client";
-import { usePathname } from "fumadocs-core/framework";
-import Link from "fumadocs-core/link";
-import { Check, ChevronsUpDown } from "lucide-react";
-import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
+import { Link, usePathname } from "@/framework";
+import { Check, ChevronsUpDown } from "@lucide/solid";
+import type { ComponentProps, JSX } from "@solidjs/web";
+import { createMemo, createSignal, For, omit, Show } from "solid-js";
 
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useTabsGroups, useTreePath } from "@/contexts/tree";
 import { cn } from "@/utils/cn";
 
 import { isLayoutTabActive, type LayoutTab } from "../../shared";
 
 export interface TabDropdownProps extends ComponentProps<"button"> {
-  placeholder?: ReactNode;
+  placeholder?: JSX.Element;
   tabs: LayoutTab[];
 }
 
-export function TabDropdown({
-  tabs: allTabs,
-  placeholder,
-  className,
-  ...props
-}: TabDropdownProps) {
-  const [open, setOpen] = useState(false);
+export function TabDropdown(props: TabDropdownProps) {
+  const [open, setOpen] = createSignal(false);
   const pathname = usePathname();
-  const path = useTreePath();
-  const tabs = useTabsGroups(allTabs).findLast(
-    (group) => typeof group.active?.root !== "string",
-  )?.options;
-  const selectedIdx = useMemo(() => {
-    return (
-      tabs?.findLastIndex((item) => isLayoutTabActive(item, path, pathname)) ??
-      -1
-    );
-  }, [tabs, path, pathname]);
-  if (!tabs) return;
-
-  const onClick = () => {
-    setOpen(false);
-  };
-
+  const tabs = createMemo(
+    () =>
+      useTabsGroups(props.tabs).findLast((group) => typeof group.active?.root !== "string")
+        ?.options,
+  );
+  const selected = createMemo(() => {
+    const path = useTreePath();
+    return tabs()?.findLastIndex((item) => isLayoutTabActive(item, path, pathname())) ?? -1;
+  });
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      {(selectedIdx !== -1 || placeholder) && (
-        <PopoverTrigger
-          className={cn(
-            "flex items-center gap-2 rounded-xl overflow-hidden p-1.5 border shadow-sm text-sm text-start transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground data-open:bg-fd-accent data-open:text-fd-accent-foreground",
-            className,
-          )}
-          {...props}
-        >
-          <span className="grid w-full min-w-0">
-            {placeholder && (
-              <span className={labelClass(-1, selectedIdx)}>{placeholder}</span>
+    <Show when={tabs()}>
+      <Popover open={open()} onOpenChange={setOpen}>
+        {(selected() !== -1 || props.placeholder) && (
+          <PopoverTrigger
+            {...omit(props, "tabs", "placeholder")}
+            disabled={props.disabled === "" || props.disabled}
+            style={props.style || undefined}
+            class={cn(
+              "flex items-center gap-2 rounded-xl overflow-hidden p-1.5 border shadow-sm text-sm text-start transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground data-open:bg-fd-accent data-open:text-fd-accent-foreground",
+              props.class,
             )}
-            {tabs.map((tab, i) => (
-              // the url of a tab is the page it projects to, it changes with the current page
-              <span key={i} className={labelClass(i, selectedIdx)}>
-                <div className="size-4.5 shrink-0 empty:hidden">{tab.icon}</div>
-                <p className="font-medium">{tab.title}</p>
-              </span>
-            ))}
-          </span>
-
-          <ChevronsUpDown className="shrink-0 ms-auto size-4 text-fd-muted-foreground" />
-        </PopoverTrigger>
-      )}
-      <PopoverContent
-        align="start"
-        className="flex flex-col gap-1 max-w-svw p-1 fd-scroll-container"
-      >
-        {tabs.map((item, i) => {
-          const isActive = i === selectedIdx;
-          if (!isActive && item.unlisted) return;
-
-          return (
-            <Link
-              key={item.url}
-              href={item.url}
-              onClick={onClick}
-              {...item.props}
-              className={cn(
-                "flex items-center gap-1.5 rounded-lg p-1.5 hover:bg-fd-accent hover:text-fd-accent-foreground",
-                item.props?.className,
+          >
+            <span class="grid w-full min-w-0">
+              {props.placeholder && (
+                <span class={labelClass(-1, selected())}>{props.placeholder}</span>
               )}
-            >
-              <div className="shrink-0 mb-auto size-4.5 empty:hidden">
-                {item.icon}
-              </div>
-              <div>
-                <p className="text-sm font-medium leading-none">{item.title}</p>
-                <p className="text-[0.8125rem] text-fd-muted-foreground mt-1 empty:hidden">
-                  {item.description}
-                </p>
-              </div>
-
-              <Check
-                className={cn(
-                  "shrink-0 ms-auto size-3.5 text-fd-primary",
-                  !isActive && "invisible",
+              <For each={tabs()} keyed={false}>
+                {(tab, i) => (
+                  <span class={labelClass(i, selected())}>
+                    <span class="size-4.5 shrink-0 empty:hidden">{tab().icon}</span>
+                    <span class="font-medium">{tab().title}</span>
+                  </span>
                 )}
-              />
-            </Link>
-          );
-        })}
-      </PopoverContent>
-    </Popover>
+              </For>
+            </span>
+            <ChevronsUpDown class="shrink-0 ms-auto size-4 text-fd-muted-foreground" />
+          </PopoverTrigger>
+        )}
+        <PopoverContent align="start" class="flex flex-col gap-1 max-w-svw p-1 fd-scroll-container">
+          <For each={tabs()}>
+            {(item, i) => (
+              <Show when={!item.unlisted || i() === selected()}>
+                <Link
+                  onClick={() => setOpen(false)}
+                  {...item.props}
+                  href={typeof item.props?.href === "string" ? item.props.href : item.url}
+                  class={cn(
+                    "flex items-center gap-1.5 rounded-lg p-1.5 hover:bg-fd-accent hover:text-fd-accent-foreground",
+                    item.props?.class,
+                  )}
+                >
+                  <div class="shrink-0 mb-auto size-4.5 empty:hidden">{item.icon}</div>
+                  <div>
+                    <p class="text-sm font-medium leading-none">{item.title}</p>
+                    <p class="text-[0.8125rem] text-fd-muted-foreground mt-1 empty:hidden">
+                      {item.description}
+                    </p>
+                  </div>
+                  <Check
+                    class={cn(
+                      "shrink-0 ms-auto size-3.5 text-fd-primary",
+                      i() !== selected() && "invisible",
+                    )}
+                  />
+                </Link>
+              </Show>
+            )}
+          </For>
+        </PopoverContent>
+      </Popover>
+    </Show>
   );
 }
 

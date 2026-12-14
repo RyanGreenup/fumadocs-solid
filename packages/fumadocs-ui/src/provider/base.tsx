@@ -1,8 +1,6 @@
-"use client";
-
-import type { ReactNode } from "react";
-
-import { Preferences } from "@ui-sdk/react/preferences";
+import type { JSX } from "@solidjs/web";
+import { Preferences } from "@ui-sdk/solid/preferences";
+import { Show } from "solid-js";
 
 import { I18nProvider, type I18nProviderProps } from "@/contexts/i18n";
 import { SearchProvider, type SearchProviderProps } from "@/contexts/search";
@@ -54,33 +52,27 @@ export interface RootProviderProps {
 
   i18n?: Omit<I18nProviderProps, "children">;
 
-  children?: ReactNode;
+  children?: JSX.Element;
 }
 
 /**
  * Toggle between light/dark mode with a hotkey.
  */
-function ThemeHotKey({
-  hotKey,
-}: {
-  hotKey: Exclude<ThemeOptions["hotKey"], false | undefined>;
-}) {
-  const { resolvedTheme } = useTheme();
+function ThemeHotKey(props: { hotKey: Exclude<ThemeOptions["hotKey"], false | undefined> }) {
+  const theme = useTheme();
 
   useHotKey(
     (e) => {
+      const hotKey = props.hotKey;
       // a custom function is responsible for its own modifiers
       const matched =
         typeof hotKey === "string"
-          ? !e.metaKey &&
-            !e.ctrlKey &&
-            !e.altKey &&
-            e.key.toLowerCase() === hotKey.toLowerCase()
+          ? !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === hotKey.toLowerCase()
           : hotKey(e);
       if (!matched) return;
 
       e.preventDefault();
-      setColorScheme(resolvedTheme === "dark" ? "light" : "dark");
+      setColorScheme(theme.resolvedTheme === "dark" ? "light" : "dark");
     },
     { ignoreTyping: true },
   );
@@ -88,39 +80,31 @@ function ThemeHotKey({
   return null;
 }
 
-export function RootProvider({
-  children,
-  theme = {},
-  search,
-  i18n,
-}: RootProviderProps) {
-  let body = children;
-
-  if (search?.enabled !== false) {
-    body = <SearchProvider {...search}>{body}</SearchProvider>;
-  }
-
-  if (theme?.enabled !== false) {
-    const { hotKey = "d" } = theme;
-
-    body = (
+export function RootProvider(props: RootProviderProps) {
+  const Content = () => (
+    <Show when={props.search?.enabled !== false} fallback={props.children}>
+      <SearchProvider {...props.search}>{props.children}</SearchProvider>
+    </Show>
+  );
+  const Themed = () => (
+    <Show when={props.theme?.enabled !== false} fallback={<Content />}>
       <Preferences preferences={[colorScheme]}>
-        {hotKey !== false && <ThemeHotKey hotKey={hotKey} />}
-        {body}
+        <Show when={props.theme?.hotKey ?? "d"}>
+          {(hotKey) => <ThemeHotKey hotKey={hotKey()} />}
+        </Show>
+        <Content />
       </Preferences>
-    );
-  }
-
-  if (i18n) {
-    body = <I18nProvider {...i18n}>{body}</I18nProvider>;
-  }
-
-  return body;
+    </Show>
+  );
+  return (
+    <Show when={props.i18n} fallback={<Themed />}>
+      {(i18n) => (
+        <I18nProvider {...i18n()}>
+          <Themed />
+        </I18nProvider>
+      )}
+    </Show>
+  );
 }
 
-export {
-  colorScheme,
-  setColorScheme,
-  useTheme,
-  type UseThemeProps,
-} from "@/provider/color-scheme";
+export { colorScheme, setColorScheme, useTheme, type UseThemeProps } from "@/provider/color-scheme";

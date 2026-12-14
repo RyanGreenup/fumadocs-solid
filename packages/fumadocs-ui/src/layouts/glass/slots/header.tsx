@@ -1,12 +1,8 @@
-"use client";
-import { DrawerTrigger } from "@ui-sdk/react/drawer";
-import {
-  ChevronsUpDown,
-  LanguagesIcon,
-  MessageCircleIcon,
-  SidebarIcon,
-} from "lucide-react";
-import { type ComponentProps } from "react";
+import { DrawerTrigger } from "@ui-sdk/solid/drawer";
+import { ChevronsUpDown, LanguagesIcon, MessageCircleIcon, SidebarIcon } from "@lucide/solid";
+import type { ComponentProps } from "@solidjs/web";
+import { createMemo, omit } from "solid-js";
+import { Button } from "@ui-sdk/solid/button";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/utils/cn";
@@ -20,110 +16,98 @@ export type HeaderProps = ComponentProps<"div">;
 const baseVariants =
   "rounded-full bg-fd-popover/80 text-fd-popover-foreground border backdrop-blur-sm shadow-sm";
 
-export function Header({ className, ...props }: HeaderProps) {
-  const {
-    props: { tabs, aiChat },
-    slots,
-  } = useGlassLayout();
-  const sidebar = slots.sidebar.use();
+export function Header(props: HeaderProps) {
+  const layout = useGlassLayout();
+  const { slots } = layout;
+  const sidebar = createMemo(() => slots.sidebar.use());
 
   return (
     <div
-      className={cn(
+      class={cn(
         "sticky flex flex-row justify-end gap-2 [grid-area:left-margin/left-margin/right/right] z-20 px-4 md:top-0 md:pt-2 md:px-2 md:h-(--fd-header-height) md:layout:[--fd-header-height:--spacing(12)] md:bg-linear-to-b md:from-fd-background max-md:bottom-0 max-md:mt-auto max-md:h-16 max-md:pb-4 max-md:bg-linear-to-t max-md:from-fd-background",
-        className,
+        props.class,
       )}
-      {...props}
+      {...omit(props, "class")}
     >
-      {sidebar.collapsible && sidebar.collapsed && (
-        <button
+      {sidebar().collapsible && sidebar().collapsed && (
+        <Button
           aria-label={t("Show Sidebar", { note: "sidebar" })}
           aria-controls="nd-sidebar"
-          aria-expanded={false}
-          className={cn(
+          aria-expanded="false"
+          class={cn(
             buttonVariants({ size: "icon-sm", variant: "secondary" }),
             baseVariants,
             "size-10 me-auto shrink-0 max-md:hidden",
           )}
-          onClick={() => sidebar.setCollapsed(false)}
+          onClick={() => sidebar().setCollapsed(false)}
         >
           <SidebarIcon />
-        </button>
+        </Button>
       )}
       {slots.searchTrigger && (
         <slots.searchTrigger.sm
           variant="secondary"
           size="icon"
-          className={cn(baseVariants, "size-12 shrink-0 md:hidden")}
+          class={cn(baseVariants, "size-12 shrink-0 md:hidden")}
         />
       )}
-      {tabs.length > 0 && (
+      {layout.props.tabs.length > 0 && (
         <LayoutTabsDropdown
-          tabs={tabs}
+          tabs={layout.props.tabs}
           size="lg"
-          className={cn(
-            baseVariants,
-            "min-w-0 ps-4 pe-3 flex-1 [&_svg]:size-5 md:hidden",
-          )}
+          class={cn(baseVariants, "min-w-0 ps-4 pe-3 flex-1 [&_svg]:size-5 md:hidden")}
         />
       )}
       {slots.searchTrigger && (
-        <div className="@container flex justify-end flex-1 max-md:hidden">
+        <div class="@container flex justify-end flex-1 max-md:hidden">
           <slots.searchTrigger.full
-            className={cn(
-              baseVariants,
-              "text-fd-muted-foreground ps-3 w-full @sm:max-w-[200px]",
-            )}
+            class={cn(baseVariants, "text-fd-muted-foreground ps-3 w-full @sm:max-w-[200px]")}
           />
         </div>
       )}
-      {aiChat && !aiChat.open && (
-        <button
-          className={cn(
+      {layout.props.aiChat && !layout.props.aiChat.open && (
+        <Button
+          class={cn(
             buttonVariants({ variant: "secondary" }),
             baseVariants,
             "px-3 gap-2 text-fd-muted-foreground shrink-0 max-md:hidden",
           )}
-          onClick={() => aiChat.onOpenChange(true)}
+          onClick={() => layout.props.aiChat?.onOpenChange(true)}
         >
-          <MessageCircleIcon className="size-4" />
+          <MessageCircleIcon class="size-4" />
           {t("Ask AI", { note: "AI chat button" })}
-        </button>
+        </Button>
       )}
       {slots.languageSelect && (
-        <slots.languageSelect.root
-          className={cn(baseVariants, "px-3 rounded-full max-md:hidden")}
-        >
-          <LanguagesIcon className="size-4 text-fd-muted-foreground shrink-0" />
+        <slots.languageSelect.root class={cn(baseVariants, "px-3 rounded-full max-md:hidden")}>
+          <LanguagesIcon class="size-4 text-fd-muted-foreground shrink-0" />
           <slots.languageSelect.text />
-          <ChevronsUpDown className="size-3.5 text-fd-muted-foreground shrink-0" />
+          <ChevronsUpDown class="size-3.5 text-fd-muted-foreground shrink-0" />
         </slots.languageSelect.root>
       )}
       {slots.themeSwitch && (
-        <slots.themeSwitch
-          className={cn(baseVariants, "shrink-0 px-1.5 max-md:hidden")}
-        />
+        <slots.themeSwitch class={cn(baseVariants, "shrink-0 px-1.5 max-md:hidden")} />
       )}
       <DrawerTrigger
         controller={slots.sidebar.drawerController}
-        render={(props, { open }) => (
+        class={cn(
+          buttonVariants({ variant: "secondary", size: "icon" }),
+          baseVariants,
+          "shrink-0 size-12 md:hidden",
+        )}
+        render={(attrs, state) => (
           <button
-            {...props}
-            className={cn(
-              buttonVariants({ variant: "secondary", size: "icon" }),
-              baseVariants,
-              "shrink-0 size-12 md:hidden",
-            )}
+            {...attrs}
             aria-label={
-              open
+              state.open
                 ? t("Close Sidebar", { note: "aria-label" })
                 : t("Open Sidebar", { note: "aria-label" })
             }
-          >
-            <SidebarIcon />
-          </button>
+          />
         )}
-      />
+      >
+        <SidebarIcon />
+      </DrawerTrigger>
     </div>
   );
 }

@@ -1,16 +1,8 @@
-"use client";
 import type { TOCItemType } from "fumadocs-core/toc";
 
-import { Edit } from "lucide-react";
-import {
-  type ComponentProps,
-  createContext,
-  use,
-  useEffect,
-  useState,
-} from "react";
+import type { ComponentProps } from "@solidjs/web";
+import { createContext, omit, useContext } from "solid-js";
 
-import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/utils/cn";
 
 import { Breadcrumb } from "./slots/breadcrumb";
@@ -32,143 +24,48 @@ export interface DocsPageProps extends ComponentProps<"article"> {
 
 const PageContext = createContext<{
   full: boolean;
-} | null>(null);
+}>();
 
 export function useDocsPage() {
-  const context = use(PageContext);
-  if (!context)
-    throw new Error(
-      "Please use page components under <DocsPage /> (`fumadocs-ui/layouts/glass/page`).",
-    );
-  return context;
+  return useContext(PageContext);
 }
 
-const Empty: never[] = [];
+const empty: never[] = [];
 
-export function DocsPage({
-  full = false,
-  toc = Empty,
-  tableOfContent,
-  children,
-}: DocsPageProps) {
+export function DocsPage(props: DocsPageProps) {
+  const page = {
+    get full() {
+      return props.full ?? false;
+    },
+  };
   return (
-    <PageContext
-      value={{
-        full,
-      }}
-    >
-      <TOCProvider toc={toc}>
+    <PageContext value={page}>
+      <TOCProvider toc={props.toc ?? empty}>
         <main
+          {...omit(props, "full", "toc", "tableOfContent")}
           id="nd-page"
-          data-fd-full={full}
-          className={cn(
+          data-fd-full={page.full}
+          class={cn(
             "flex flex-col gap-2 p-6 pb-16 min-w-0 [grid-area:main] md:pt-16 md:pb-8",
-            full && "layout:[--fd-main-width:1200px]",
+            page.full && "layout:[--fd-main-width:1200px]",
+            props.class,
           )}
         >
           <Breadcrumb />
-          {children}
+          {props.children}
           <Footer />
         </main>
-        <TOC {...tableOfContent} />
+        <TOC {...props.tableOfContent} />
       </TOCProvider>
     </PageContext>
   );
 }
 
-export function EditOnGitHub(props: ComponentProps<"a">) {
-  return (
-    <a
-      target="_blank"
-      rel="noreferrer noopener"
-      {...props}
-      className={cn(
-        buttonVariants({
-          variant: "secondary",
-          size: "sm",
-        }),
-        "gap-1.5 not-prose",
-        props.className,
-      )}
-    >
-      {props.children ?? (
-        <>
-          <Edit className="size-3.5" />
-          {t("Edit on GitHub")}
-        </>
-      )}
-    </a>
-  );
-}
-
-/**
- * Add typography styles
- */
-export function DocsBody({
-  children,
-  className,
-  ...props
-}: ComponentProps<"div">) {
-  return (
-    <div {...props} className={cn("prose flex-1", className)}>
-      {children}
-    </div>
-  );
-}
-
-export function DocsDescription({
-  children,
-  className,
-  ...props
-}: ComponentProps<"p">) {
-  // Don't render if no description provided
-  if (children === undefined) return null;
-
-  return (
-    <p
-      {...props}
-      className={cn("mb-8 text-lg text-fd-muted-foreground", className)}
-    >
-      {children}
-    </p>
-  );
-}
-
-export function DocsTitle({
-  children,
-  className,
-  ...props
-}: ComponentProps<"h1">) {
-  return (
-    <h1 {...props} className={cn("text-[1.75em] font-semibold", className)}>
-      {children}
-    </h1>
-  );
-}
-
-export function PageLastUpdate({
-  date: value,
-  ...props
-}: Omit<ComponentProps<"p">, "children"> & { date: Date }) {
-  const [date, setDate] = useState("");
-
-  useEffect(() => {
-    // to the timezone of client
-    setDate(value.toLocaleDateString());
-  }, [value]);
-
-  return (
-    <p
-      {...props}
-      className={cn("text-sm text-fd-muted-foreground", props.className)}
-    >
-      {t("Last updated on")} {date}
-    </p>
-  );
-}
-
 export {
-  MarkdownCopyButton,
-  ViewOptionsPopover,
-} from "@/layouts/shared/page-actions";
-import { t } from "@/utils/t";
+  DocsBody,
+  DocsDescription,
+  DocsTitle,
+  EditOnGitHub,
+  PageLastUpdate,
+} from "@/layouts/notebook/page/parts";
+export { MarkdownCopyButton, ViewOptionsPopover } from "@/layouts/shared/page-actions";

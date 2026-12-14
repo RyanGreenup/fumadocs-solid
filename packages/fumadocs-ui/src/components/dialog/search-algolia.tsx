@@ -1,128 +1,83 @@
-"use client";
-
 import type { SortedResult } from "fumadocs-core/search";
-
-import {
-  type AlgoliaOptions,
-  useAlgoliaSearch,
-} from "fumadocs-core/search/client";
-import { useOnChange } from "fumadocs-core/utils/use-on-change";
-import { type ReactNode, useMemo, useState } from "react";
-
-import type { SearchLink, TagItem } from "@/contexts/search";
+import type { BaseIndex } from "fumadocs-core/search/algolia";
+import type { AlgoliaOptions } from "fumadocs-core/search/client";
 
 import { useI18n } from "@/contexts/i18n";
 
-import {
-  SearchDialog,
-  SearchDialogClose,
-  SearchDialogContent,
-  SearchDialogFooter,
-  SearchDialogHeader,
-  SearchDialogIcon,
-  SearchDialogInput,
-  SearchDialogList,
-  SearchDialogOverlay,
-  type SharedProps,
-  TagsList,
-  TagsListItem,
-} from "./search";
+import { type PresetOptions, SearchPreset } from "./search-preset";
 
-export interface AlgoliaSearchDialogProps extends SharedProps {
+export interface AlgoliaSearchDialogProps extends PresetOptions {
   searchOptions: AlgoliaOptions;
-  links?: SearchLink[];
-
-  footer?: ReactNode;
-
-  defaultTag?: string;
-  tags?: TagItem[];
-
-  /**
-   * Add the "Powered by Algolia" label, this is useful for free tier users
-   *
-   * @defaultValue false
-   */
   showAlgolia?: boolean;
-
-  /**
-   * Allow to clear tag filters
-   *
-   * @defaultValue false
-   */
-  allowClear?: boolean;
 }
 
-export default function AlgoliaSearchDialog({
-  searchOptions,
-  tags = [],
-  defaultTag,
-  showAlgolia = false,
-  allowClear = false,
-  links = [],
-  footer,
-  ...props
-}: AlgoliaSearchDialogProps) {
-  const [tag, setTag] = useState(defaultTag);
-  const { locale } = useI18n();
-  const search = useAlgoliaSearch({
-    tag,
-    locale,
-    ...searchOptions,
-  });
-  const defaultItems = useMemo<SortedResult[] | null>(() => {
-    if (links.length === 0) return null;
-    return links.map(([name, link]) => ({
-      type: "page",
-      id: name,
-      content: name,
-      url: link,
-    }));
-  }, [links]);
-
-  useOnChange(defaultTag, (v) => {
-    setTag(v);
-  });
-
-  const label = showAlgolia && <AlgoliaTitle />;
-
-  return (
-    <SearchDialog {...search} {...props}>
-      <SearchDialogOverlay />
-      <SearchDialogContent>
-        <SearchDialogHeader>
-          <SearchDialogIcon />
-          <SearchDialogInput />
-          <SearchDialogClose />
-        </SearchDialogHeader>
-        <SearchDialogList defaultItems={defaultItems} />
-        <SearchDialogFooter>
-          {tags.length > 0 ? (
-            <TagsList tag={tag} onTagChange={setTag} allowClear={allowClear}>
-              {tags.map((tag) => (
-                <TagsListItem key={tag.value} value={tag.value}>
-                  {tag.name}
-                </TagsListItem>
-              ))}
-              {label}
-            </TagsList>
-          ) : (
-            label
-          )}
-          {footer}
-        </SearchDialogFooter>
-      </SearchDialogContent>
-    </SearchDialog>
-  );
+async function searchAlgolia(
+  { client, indexName, tag, locale, onSearch }: AlgoliaOptions,
+  query: string,
+): Promise<SortedResult[]> {
+  if (!query.trim()) return [];
+  const filters = [];
+  if (tag) filters.push(`tag:${JSON.stringify(tag)}`);
+  if (locale) filters.push(`locale:${JSON.stringify(locale)}`);
+  const response = onSearch
+    ? await onSearch(query, tag, locale)
+    : await client.searchForHits({
+        requests: [
+          {
+            type: "default",
+            indexName,
+            query,
+            distinct: 5,
+            hitsPerPage: 10,
+            filters: filters.length ? filters.join(" AND ") : undefined,
+          },
+        ],
+      });
+  const hits: BaseIndex[] = response.results[0].hits;
+  const pages = new Set<string>();
+  const items: SortedResult[] = [];
+  for (const hit of hits) {
+    if (!pages.has(hit.url)) {
+      pages.add(hit.url);
+      items.push({
+        id: hit.url,
+        type: "page",
+        breadcrumbs: hit.breadcrumbs,
+        url: hit.url,
+        content: hit.title,
+      });
+    }
+    items.push({
+      id: hit.objectID,
+      type: hit.content === hit.section ? "heading" : "text",
+      url: hit.section_id ? `${hit.url}#${hit.section_id}` : hit.url,
+      content: hit.content,
+      table: hit.table,
+    });
+  }
+  return items;
 }
 
-function AlgoliaTitle() {
+export default function AlgoliaSearchDialog(props: AlgoliaSearchDialogProps) {
+  const i18n = useI18n();
   return (
-    <a
-      href="https://algolia.com"
-      rel="noreferrer noopener"
-      className="ms-auto text-xs text-fd-muted-foreground"
-    >
-      Search powered by Algolia
-    </a>
+    <SearchPreset
+      options={props}
+      client={(tag) => {
+        const options = { tag, locale: i18n.locale, ...props.searchOptions };
+        return (query) => searchAlgolia(options, query);
+      }}
+      label={
+        props.showAlgolia && (
+          <a
+            href="https://algolia.com"
+            rel="noreferrer noopener"
+            class="ms-auto text-xs text-fd-muted-foreground"
+          >
+            Search powered by Algolia
+          </a>
+        )
+      }
+    />
   );
 }

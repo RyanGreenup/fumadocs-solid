@@ -1,14 +1,8 @@
-import type {
-  I18nConfig,
-  SingularTranslationsAPI,
-  TranslationsAPI,
-} from "fumadocs-core/i18n";
+import type { I18nConfig, SingularTranslationsAPI, TranslationsAPI } from "fumadocs-core/i18n";
 
 import type { I18nProviderProps } from "@/contexts/i18n";
 
-export function i18nProvider(
-  translations: SingularTranslationsAPI,
-): I18nProviderProps;
+export function i18nProvider(translations: SingularTranslationsAPI): I18nProviderProps;
 export function i18nProvider<Languages extends string>(
   translations: TranslationsAPI<Languages>,
   lang?: NoInfer<Languages> | (string & {}),
@@ -32,9 +26,7 @@ export function i18nProvider(
   };
 }
 
-export interface I18nUIConfig<
-  Languages extends string,
-> extends I18nConfig<Languages> {
+export interface I18nUIConfig<Languages extends string> extends I18nConfig<Languages> {
   provider: (locale?: Languages | (string & {})) => I18nProviderProps;
 }
 

@@ -1,19 +1,14 @@
-"use client";
+import type { JSX } from "@solidjs/web";
+import { createParts, type PartProps, usePart, usePrimitive } from "@ui-sdk/solid/primitive";
 import type { TOCItemType } from "fumadocs-core/toc";
-
 import {
-  createParts,
-  usePart,
-  usePrimitive,
-  type PartProps,
-} from "@ui-sdk/react/primitive";
-import {
-  type ReactNode,
+  type Accessor,
   createContext,
-  use,
-  useRef,
-  useSyncExternalStore,
-} from "react";
+  createEffect,
+  createSignal,
+  omit,
+  useContext,
+} from "solid-js";
 
 import { cn } from "@/utils/cn";
 
@@ -21,10 +16,12 @@ import { toc, type TOCItemInfo as Info, type TOCOptions } from "./toc";
 
 export type TOCItemInfo = Info<TOCItemType>;
 
-type TOCApi = ReturnType<typeof usePrimitive<typeof toc>>["api"];
-
-const TOCContext = createContext<TOCItemType[]>([]);
-const TOCApiContext = createContext<TOCApi | null>(null);
+type Selector<T> = (items: TOCItemInfo[]) => T;
+const TOCContext = createContext<{
+  items: TOCItemType[];
+  infos: Accessor<TOCItemInfo[]>;
+  selected: WeakMap<Selector<unknown>, unknown>;
+}>();
 
 const parts = createParts(toc, {
   scrollArea: "div",
@@ -37,75 +34,69 @@ export const TOCList = parts.List;
 export const TOCTrack = parts.Track;
 
 export function useTOCItems(): TOCItemType[] {
-  return use(TOCContext);
+  return useContext(TOCContext)?.items ?? [];
 }
 
 export interface TOCProviderProps extends Pick<TOCOptions, "single"> {
   toc: TOCItemType[];
-  children?: ReactNode;
+  children?: JSX.Element;
 }
 
-export function TOCProvider({
-  toc: items,
-  single,
-  children,
-}: TOCProviderProps) {
-  const handle = usePrimitive(toc, { items, single });
+export function TOCProvider(props: TOCProviderProps) {
+  const handle = usePrimitive(toc, () => ({
+    items: props.toc,
+    single: props.single,
+  }));
+  const [infos, setInfos] = createSignal<TOCItemInfo[]>([]);
+  const context = {
+    get items() {
+      return props.toc;
+    },
+    infos,
+    selected: new WeakMap<Selector<unknown>, unknown>(),
+  };
+
+  createEffect(
+    () => props.toc,
+    () => {
+      const update = () => setInfos(handle.api.infos() as TOCItemInfo[]);
+      update();
+      return handle.api.subscribe(update);
+    },
+  );
 
   return (
-    <TOCContext value={items}>
-      {usePart(
-        handle,
-        "root",
-        {},
-        {
-          children,
-          render: (props) => (
-            <TOCApiContext value={handle.api}>{props.children}</TOCApiContext>
-          ),
+    <TOCContext value={context}>
+      {usePart(handle, "root", undefined, {
+        get children() {
+          return props.children;
         },
-        "div",
-      )}
+        render: (root) => root.children,
+      })}
     </TOCContext>
   );
 }
 
-function useTOCApi(): TOCApi {
-  const api = use(TOCApiContext);
-  if (!api) throw new Error("Component must be used under <TOCProvider />.");
-  return api;
-}
-
-const NO_ITEMS: Info[] = [];
-
-/** subscribe to a value of the heading states, it must be stable between updates */
+/** Read a selection in JSX or a memo. Equal selections retain their identity. */
 export function useTOCSelector<T>(
-  select: (items: TOCItemInfo[]) => T,
+  select: Selector<T>,
   isEqual: (a: T, b: T) => boolean = Object.is,
 ): T {
-  const api = useTOCApi();
-  const cache = useRef<{ items: Info[]; value: T } | null>(null);
-  const read = () => {
-    const items = api.infos();
-    const prev = cache.current;
-    if (prev && prev.items === items) return prev.value;
-    const next = select(items as TOCItemInfo[]);
-    const value = prev && isEqual(prev.value, next) ? prev.value : next;
-    cache.current = { items, value };
-    return value;
-  };
-  return useSyncExternalStore(api.subscribe, read, () => {
-    const prev = cache.current;
-    if (prev) return prev.value;
-    const value = select(NO_ITEMS as TOCItemInfo[]);
-    cache.current = { items: NO_ITEMS, value };
-    return value;
-  });
+  const context = useContext(TOCContext);
+  if (!context) throw new Error("Component must be used under <TOCProvider />.");
+  const value = select(context.infos());
+  if (isEqual === Object.is) return value;
+  const cache = context.selected;
+  if (cache.has(select)) {
+    const previous = cache.get(select) as T;
+    if (isEqual(previous, value)) return previous;
+  }
+  cache.set(select, value);
+  return value;
 }
 
 const selectItems = (items: TOCItemInfo[]) => items;
-const selectActiveId = (items: TOCItemInfo[]) =>
-  items.find((item) => item.active)?.id;
+const selectActiveId = (items: TOCItemInfo[]) => items.find((item) => item.active)?.id;
 const selectActiveIds = (items: TOCItemInfo[]) =>
   items.filter((item) => item.active).map((item) => item.id);
 
@@ -113,36 +104,39 @@ export function useItems(): TOCItemInfo[] {
   return useTOCSelector(selectItems);
 }
 
-/** the id of the top-most active heading */
+/** The id of the top-most active heading. */
 export function useActiveAnchor(): string | undefined {
   return useTOCSelector(selectActiveId);
 }
 
-/** the ids of every active heading */
+/** The ids of every active heading. */
 export function useActiveAnchors(): string[] {
-  return useTOCSelector(selectActiveIds, (a, b) => a.join() === b.join());
+  return useTOCSelector(
+    selectActiveIds,
+    (a, b) => a.length === b.length && a.every((id, i) => id === b[i]),
+  );
 }
 
 export type TOCItemProps = Omit<PartProps<"a", { active: boolean }>, "href"> & {
   href: string;
-  /** scroll the item into view of the TOC when it becomes active */
+  /** Scroll the item into view of the TOC when it becomes active. */
   autoScroll?: boolean;
 };
 
-export function TOCItem({ href, autoScroll, ...props }: TOCItemProps) {
-  return <parts.Item value={href} autoScroll={autoScroll} {...props} />;
+export function TOCItem(props: TOCItemProps) {
+  return <parts.Item value={props.href} {...omit(props, "href")} />;
 }
 
-export function TOCScrollArea({ className, ...props }: PartProps<"div">) {
+export function TOCScrollArea(props: PartProps<"div">) {
   return (
     <parts.ScrollArea
-      className={(state) =>
+      {...props}
+      class={(state) =>
         cn(
           "relative min-h-0 text-sm overflow-x-clip overflow-y-auto overscroll-contain [scrollbar-width:none] mask-[linear-gradient(to_bottom,transparent,white_16px,white_calc(100%-16px),transparent)] py-3",
-          typeof className === "function" ? className(state) : className,
+          typeof props.class === "function" ? props.class(state) : props.class,
         )
       }
-      {...props}
     />
   );
 }

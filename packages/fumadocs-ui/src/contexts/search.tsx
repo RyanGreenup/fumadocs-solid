@@ -1,35 +1,29 @@
-"use client";
+import type { JSX } from "@solidjs/web";
+import { createDialogController, type DialogController } from "@ui-sdk/solid/dialog";
 import {
-  createDialogController,
-  type DialogController,
-} from "@ui-sdk/react/dialog";
-import {
-  type ComponentType,
+  type Component,
   createContext,
+  createSignal,
+  dynamicComponent,
   lazy,
-  type ReactNode,
-  Suspense,
-  use,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from "react";
+  Loading,
+  onSettled,
+  Show,
+  useContext,
+} from "solid-js";
 
 import type { DefaultSearchDialogProps } from "@/components/dialog/search-default";
 
 import { useHotKey } from "@/utils/hotkey";
 
 interface HotKey {
-  display: ReactNode;
+  display: JSX.Element;
 
   /**
    * Key code or a function determining whether the key is pressed.
    */
   key: string | ((e: KeyboardEvent) => boolean);
 }
-
-/** built-in ui-sdk dialog controller, connects the triggers to the dialog */
-const dialogController = createDialogController();
 
 export interface SharedProps {
   open: boolean;
@@ -44,9 +38,7 @@ export interface TagItem {
   value: string;
 }
 
-export interface SearchProviderProps<
-  DialogProps extends SharedProps = DefaultSearchDialogProps,
-> {
+export interface SearchProviderProps<DialogProps extends SharedProps = DefaultSearchDialogProps> {
   /**
    * Preload search dialog before opening it
    *
@@ -70,16 +62,16 @@ export interface SearchProviderProps<
   /**
    * Replace default search dialog, allowing you to use other solutions such as Algolia Search
    *
-   * It receives the `open` and `onOpenChange` prop, can be lazy loaded with `React.lazy()`
+   * It receives `open` and `onOpenChange` and can be loaded with `lazy()`.
    */
-  SearchDialog?: ComponentType<DialogProps>;
+  SearchDialog?: Component<DialogProps>;
 
   /**
    * Additional props to the dialog
    */
   options?: Partial<DialogProps>;
 
-  children?: ReactNode;
+  children?: JSX.Element;
 }
 
 interface SearchContextType {
@@ -90,61 +82,61 @@ interface SearchContextType {
   dialogController: DialogController;
 }
 
-const SearchContext = createContext<SearchContextType>({
-  enabled: false,
-  open: false,
-  hotKey: [],
-  setOpenSearch: () => undefined,
-  dialogController,
-});
+const SearchContext = createContext<SearchContextType | null>(null);
 
 export function useSearchContext(): SearchContextType {
-  return use(SearchContext);
-}
-
-const noop = () => () => {};
-
-function MetaOrControl() {
-  // `false` on the server and during hydration
-  const isClient = useSyncExternalStore(
-    noop,
-    () => true,
-    () => false,
+  return (
+    useContext(SearchContext) ?? {
+      enabled: false,
+      open: false,
+      hotKey: [],
+      setOpenSearch: () => undefined,
+      dialogController: createDialogController(),
+    }
   );
-
-  return isClient && /Windows|Linux/i.test(navigator.userAgent) ? "Ctrl" : "⌘";
 }
 
-const DEFAULT_HOT_KEYS: HotKey[] = [
-  {
-    key: (e) => e.metaKey || e.ctrlKey,
-    display: <MetaOrControl />,
-  },
-  {
-    key: "k",
-    display: "K",
-  },
-];
+function createDefaultHotKeys(): HotKey[] {
+  const [modifier, setModifier] = createSignal("⌘");
+  onSettled(() => {
+    if (/Windows|Linux/i.test(navigator.userAgent)) setModifier("Ctrl");
+  });
+  return [
+    {
+      key: (e) => e.metaKey || e.ctrlKey,
+      get display() {
+        return modifier();
+      },
+    },
+    { key: "k", display: "K" },
+  ];
+}
 
-const DefaultSearchDialog = lazy(
-  () => import("@/components/dialog/search-default"),
-);
+const DefaultSearchDialog = lazy(() => import("@/components/dialog/search-default"));
 
-export function SearchProvider<
-  DialogProps extends SharedProps = DefaultSearchDialogProps,
->({
-  SearchDialog = DefaultSearchDialog,
-  children,
-  options,
-  hotKey = DEFAULT_HOT_KEYS,
-  links,
-}: SearchProviderProps<DialogProps>) {
-  const [isOpen, setIsOpen] = useState(false);
+export function SearchProvider<DialogProps extends SharedProps = DefaultSearchDialogProps>(
+  props: SearchProviderProps<DialogProps>,
+) {
+  const [isOpen, setIsOpen] = createSignal(false);
+  const defaultHotKeys = createDefaultHotKeys();
+  const dialogController = createDialogController();
+  const SearchDialog = dynamicComponent(() => props.SearchDialog ?? DefaultSearchDialog);
+  const context: SearchContextType = {
+    enabled: true,
+    get open() {
+      return isOpen();
+    },
+    get hotKey() {
+      return props.hotKey ?? defaultHotKeys;
+    },
+    setOpenSearch: setIsOpen,
+    dialogController,
+  };
+
   useHotKey((e) => {
     if (
-      hotKey.every((v) =>
-        typeof v.key === "string" ? e.key === v.key : v.key(e),
-      )
+      context.hotKey.length > 0 &&
+      context.hotKey.every((v) => (typeof v.key === "string" ? e.key === v.key : v.key(e)))
     ) {
       setIsOpen((open) => !open);
       e.preventDefault();
@@ -152,39 +144,23 @@ export function SearchProvider<
   });
 
   return (
-    <SearchContext
-      value={useMemo(
-        () => ({
-          enabled: true,
-          open: isOpen,
-          hotKey,
-          dialogController,
-          setOpenSearch: setIsOpen,
-        }),
-        [isOpen, hotKey],
-      )}
-    >
-      <Suspense fallback={null}>
-        {/* @ts-expect-error -- assume all required props are filled */}
+    <SearchContext value={context}>
+      <Loading fallback={null}>
         <SearchDialog
-          open={isOpen}
+          open={isOpen()}
           onOpenChange={setIsOpen}
-          links={links}
+          links={props.links}
           dialogController={dialogController}
-          {...options}
+          {...props.options}
         />
-      </Suspense>
-
-      {children}
+      </Loading>
+      {props.children}
     </SearchContext>
   );
 }
 
-/**
- * Show children only when search is enabled via React Context
- */
-export function SearchOnly({ children }: { children: ReactNode }) {
+export function SearchOnly(props: { children: JSX.Element }) {
   const search = useSearchContext();
 
-  if (search.enabled) return children;
+  return <Show when={search.enabled}>{props.children}</Show>;
 }

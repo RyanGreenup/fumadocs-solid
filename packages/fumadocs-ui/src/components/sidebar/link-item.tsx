@@ -1,8 +1,7 @@
-"use client";
-import type { HTMLAttributes } from "react";
+import type { JSX } from "@solidjs/web";
+import { For, omit, Show } from "solid-js";
 
-import { usePathname } from "fumadocs-core/framework";
-
+import { usePathname } from "@/framework";
 import { isLinkItemActive, type LinkItemType } from "@/layouts/shared";
 
 import type * as Base from "./base";
@@ -23,55 +22,60 @@ export function createLinkItemRenderer({
   SidebarFolderTrigger,
   SidebarItem,
 }: InternalComponents) {
-  /**
-   * Render sidebar items from page tree
-   */
-  return function SidebarLinkItem({
-    item,
-    ...props
-  }: HTMLAttributes<HTMLElement> & {
-    item: Exclude<LinkItemType, { type: "icon" }>;
-  }) {
+  return function SidebarLinkItem(
+    props: Omit<JSX.HTMLAttributes<HTMLElement>, "ref"> & {
+      ref?: (element: HTMLElement) => void;
+      item: Exclude<LinkItemType, { type: "icon" }>;
+    },
+  ): JSX.Element {
     const pathname = usePathname();
-    const active = isLinkItemActive(item, pathname);
-    if (item.type === "custom") return <div {...props}>{item.children}</div>;
-
-    if (item.type === "menu")
-      return (
-        <SidebarFolder {...props}>
-          {item.url ? (
-            <SidebarFolderLink
-              href={item.url}
-              active={active}
-              external={item.external}
-            >
-              {item.icon}
-              {item.text}
-            </SidebarFolderLink>
-          ) : (
-            <SidebarFolderTrigger>
-              {item.icon}
-              {item.text}
-            </SidebarFolderTrigger>
-          )}
-          <SidebarFolderContent>
-            {item.items.map((child, i) => (
-              <SidebarLinkItem key={i} item={child} />
-            ))}
-          </SidebarFolderContent>
-        </SidebarFolder>
-      );
-
+    const rest = omit(props, "item");
     return (
-      <SidebarItem
-        href={item.url}
-        icon={item.icon}
-        external={item.external}
-        active={active}
-        {...props}
-      >
-        {item.text}
-      </SidebarItem>
+      <Show when={props.item} keyed>
+        {(item) => {
+          if (item.type === "custom") return <div {...rest}>{item.children}</div>;
+          if (item.type === "menu")
+            return (
+              <SidebarFolder {...rest}>
+                <Show
+                  when={item.url}
+                  fallback={
+                    <SidebarFolderTrigger>
+                      {item.icon}
+                      {item.text}
+                    </SidebarFolderTrigger>
+                  }
+                >
+                  {(url) => (
+                    <SidebarFolderLink
+                      href={url()}
+                      active={isLinkItemActive(item, pathname())}
+                      external={item.external}
+                    >
+                      {item.icon}
+                      {item.text}
+                    </SidebarFolderLink>
+                  )}
+                </Show>
+                <SidebarFolderContent>
+                  <For each={item.items}>{(child) => <SidebarLinkItem item={child} />}</For>
+                </SidebarFolderContent>
+              </SidebarFolder>
+            );
+
+          return (
+            <SidebarItem
+              href={item.url}
+              icon={item.icon}
+              external={item.external}
+              active={isLinkItemActive(item, pathname())}
+              {...rest}
+            >
+              {item.text}
+            </SidebarItem>
+          );
+        }}
+      </Show>
     );
   };
 }

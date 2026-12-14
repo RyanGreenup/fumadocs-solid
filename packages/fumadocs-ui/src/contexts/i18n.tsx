@@ -1,8 +1,7 @@
-"use client";
+import type { JSX } from "@solidjs/web";
 import type { I18nConfig } from "fumadocs-core/i18n";
-
-import { usePathname, useRouter } from "fumadocs-core/framework";
-import { createContext, type ReactNode, use, useMemo, useRef } from "react";
+import { createContext, useContext } from "solid-js";
+import { usePathname, useRouter } from "@/framework";
 
 interface LocaleItem {
   name: string;
@@ -11,70 +10,52 @@ interface LocaleItem {
 
 interface LocaleContextType {
   locale?: string;
-  onChange?: (v: string) => void;
+  onChange?: (value: string) => void;
   locales?: LocaleItem[];
 }
 
 const LocaleContext = createContext<LocaleContextType>({});
 
-export function useI18n(): LocaleContextType {
-  return use(LocaleContext);
+export function useI18n() {
+  return useContext(LocaleContext);
 }
 
 export interface I18nProviderProps extends Partial<
   Pick<I18nConfig, "defaultLanguage" | "hideLocale">
 > {
   locale?: string;
-  onLocaleChange?: (v: string) => void;
+  onLocaleChange?: (value: string) => void;
   locales?: LocaleItem[];
-  children?: ReactNode;
+  children?: JSX.Element;
 }
 
-export function I18nProvider({
-  locales = [],
-  locale,
-  defaultLanguage,
-  hideLocale = "never",
-  onLocaleChange,
-  children,
-}: I18nProviderProps) {
+export function I18nProvider(props: I18nProviderProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const onChange = (value: string) => {
-    if (onLocaleChange) {
-      return onLocaleChange(value);
-    }
-    let path = pathname;
-    if (
-      hideLocale === "never" ||
-      (hideLocale === "default-locale" && locale !== defaultLanguage)
-    ) {
-      const end = pathname.indexOf("/", 1);
-      path = end === -1 ? "/" : pathname.slice(end);
-    }
-
-    // With `always`, middleware uses the prefix to update the locale cookie before redirecting.
-    if (hideLocale !== "default-locale" || value !== defaultLanguage) {
-      path = `/${value}${path === "/" ? "" : path}`;
-    }
-
-    router.push(path);
+  const context: LocaleContextType = {
+    get locale() {
+      return props.locale;
+    },
+    get locales() {
+      return props.locales;
+    },
+    onChange(value) {
+      if (props.onLocaleChange) return props.onLocaleChange(value);
+      const { hideLocale = "never", defaultLanguage, locale } = props;
+      let path = pathname();
+      if (
+        hideLocale === "never" ||
+        (hideLocale === "default-locale" && locale !== defaultLanguage)
+      ) {
+        const end = path.indexOf("/", 1);
+        path = end === -1 ? "/" : path.slice(end);
+      }
+      // With `always`, middleware reads the prefix before redirecting.
+      if (hideLocale !== "default-locale" || value !== defaultLanguage) {
+        path = `/${value}${path === "/" ? "" : path}`;
+      }
+      router.push(path);
+    },
   };
-  const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
-
-  return (
-    <LocaleContext
-      value={useMemo(
-        () => ({
-          locale,
-          locales,
-          onChange: (v) => onChangeRef.current(v),
-        }),
-        [locale, locales],
-      )}
-    >
-      {children}
-    </LocaleContext>
-  );
+  return <LocaleContext value={context}>{props.children}</LocaleContext>;
 }

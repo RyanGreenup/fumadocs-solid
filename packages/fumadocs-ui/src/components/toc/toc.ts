@@ -95,14 +95,11 @@ export const toc = definePrimitive({
 
     const onIntersect = (changes: IntersectionObserverEntry[]) => {
       for (const change of changes) {
-        if (change.intersectionRatio >= VISIBLE_RATIO)
-          visible.add(change.target.id);
+        if (change.intersectionRatio >= VISIBLE_RATIO) visible.add(change.target.id);
         else visible.delete(change.target.id);
       }
       if (activeId === undefined || !visible.has(activeId))
-        activeId =
-          ids().find((id) => visible.has(id)) ??
-          findAbove(changes[0]?.rootBounds ?? null);
+        activeId = ids().find((id) => visible.has(id)) ?? findAbove(changes[0]?.rootBounds ?? null);
       publish();
     };
 
@@ -158,8 +155,7 @@ export const toc = definePrimitive({
       infos(): TOCItemInfo[] {
         const { items } = context.options();
         const state = context.store.get();
-        if (cache && cache.items === items && cache.state === state)
-          return cache.value;
+        if (cache && cache.items === items && cache.state === state) return cache.value;
 
         const seen = new Set(state.visible);
         const value = (items ?? []).flatMap((original) => {
@@ -187,8 +183,7 @@ export const toc = definePrimitive({
         return {
           href: part.key,
           "data-active": String(isActive(state, part.key)),
-          "aria-current":
-            getAnchorId(part.key) === state.activeId ? "location" : undefined,
+          "aria-current": getAnchorId(part.key) === state.activeId ? "location" : undefined,
         };
       },
       on: {

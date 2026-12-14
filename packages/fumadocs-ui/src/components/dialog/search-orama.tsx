@@ -1,135 +1,102 @@
-"use client";
-
 import type { SortedResult } from "fumadocs-core/search";
+import type { OramaCloudOptions } from "fumadocs-core/search/client";
+import type { OramaIndex } from "fumadocs-core/search/orama-cloud";
 
-import {
-  type OramaCloudOptions,
-  useOramaCloudSearch,
-} from "fumadocs-core/search/client";
-import { useOnChange } from "fumadocs-core/utils/use-on-change";
-import { type ReactNode, useMemo, useState } from "react";
+import { type PresetOptions, SearchPreset } from "./search-preset";
 
-import type { SearchLink, TagItem } from "@/contexts/search";
-
-import {
-  SearchDialog,
-  SearchDialogClose,
-  SearchDialogContent,
-  SearchDialogFooter,
-  SearchDialogHeader,
-  SearchDialogIcon,
-  SearchDialogInput,
-  SearchDialogList,
-  SearchDialogOverlay,
-  type SharedProps,
-  TagsList,
-  TagsListItem,
-} from "./search";
-
-export interface OramaSearchDialogProps extends SharedProps {
-  links?: SearchLink[];
+export interface OramaSearchDialogProps extends PresetOptions {
   client: OramaCloudOptions["client"];
   searchOptions?: OramaCloudOptions["params"];
   index?: OramaCloudOptions["index"];
-
-  footer?: ReactNode;
-
-  defaultTag?: string;
-  tags?: TagItem[];
-
-  /**
-   * Add the "Powered by Orama" label
-   *
-   * @defaultValue true
-   */
   showOrama?: boolean;
-
-  /**
-   * Allow to clear tag filters
-   *
-   * @defaultValue false
-   */
-  allowClear?: boolean;
 }
 
-/**
- * Orama Cloud integration
- */
-export default function OramaSearchDialog({
-  client,
-  searchOptions,
-  tags = [],
-  defaultTag,
-  showOrama = true,
-  allowClear = false,
-  index,
-  footer,
-  links = [],
-  ...props
-}: OramaSearchDialogProps) {
-  const [tag, setTag] = useState(defaultTag);
-  const search = useOramaCloudSearch({
-    client,
-    index,
-    params: searchOptions,
-    tag,
+async function searchOrama(
+  { client, index, params, tag }: OramaCloudOptions,
+  query: string,
+): Promise<SortedResult[]> {
+  const items: SortedResult[] = [];
+  if (index === "crawler") {
+    const result = await client.search({
+      datasources: [],
+      ...params,
+      term: query,
+      where: {
+        category: tag ? { eq: tag[0].toUpperCase() + tag.slice(1) } : undefined,
+        ...params?.where,
+      },
+      limit: 10,
+    });
+    for (const { id, document } of result?.hits ?? []) {
+      items.push(
+        { id, type: "page", content: document.title, url: document.path },
+        { id: `page${id}`, type: "text", content: document.content, url: document.path },
+      );
+    }
+    return items;
+  }
+
+  const result = await client.search({
+    datasources: [],
+    properties: ["title", "section", "content"],
+    ...params,
+    term: query,
+    limit: 20,
+    where: { ...(tag !== undefined && { tag }), ...params?.where },
+    groupBy: { properties: ["page_id"], max_results: 7, ...params?.groupBy },
   });
-
-  const defaultItems = useMemo<SortedResult[] | null>(() => {
-    if (links.length === 0) return null;
-
-    return links.map(([name, link]) => ({
-      type: "page",
-      id: name,
-      content: name,
-      url: link,
-    }));
-  }, [links]);
-
-  useOnChange(defaultTag, (v) => {
-    setTag(v);
-  });
-
-  const label = showOrama && <Label />;
-
-  return (
-    <SearchDialog {...search} {...props}>
-      <SearchDialogOverlay />
-      <SearchDialogContent>
-        <SearchDialogHeader>
-          <SearchDialogIcon />
-          <SearchDialogInput />
-          <SearchDialogClose />
-        </SearchDialogHeader>
-        <SearchDialogList defaultItems={defaultItems} />
-        <SearchDialogFooter>
-          {tags.length > 0 ? (
-            <TagsList tag={tag} onTagChange={setTag} allowClear={allowClear}>
-              {tags.map((tag) => (
-                <TagsListItem key={tag.value} value={tag.value}>
-                  {tag.name}
-                </TagsListItem>
-              ))}
-              {label}
-            </TagsList>
-          ) : (
-            label
-          )}
-          {footer}
-        </SearchDialogFooter>
-      </SearchDialogContent>
-    </SearchDialog>
-  );
+  for (const group of result?.groups ?? []) {
+    let first = true;
+    for (const hit of group.result) {
+      const doc: OramaIndex = hit.document;
+      if (first) {
+        first = false;
+        items.push({
+          id: doc.page_id,
+          type: "page",
+          content: doc.title,
+          breadcrumbs: doc.breadcrumbs,
+          url: doc.url,
+        });
+        if (items.length === 80) return items;
+      }
+      items.push({
+        id: doc.id,
+        type: doc.content === doc.section ? "heading" : "text",
+        content: doc.content,
+        url: doc.section_id ? `${doc.url}#${doc.section_id}` : doc.url,
+        table: doc.table,
+      });
+      if (items.length === 80) return items;
+    }
+  }
+  return items;
 }
 
-function Label() {
+export default function OramaSearchDialog(props: OramaSearchDialogProps) {
   return (
-    <a
-      href="https://orama.com"
-      rel="noreferrer noopener"
-      className="ms-auto text-xs text-fd-muted-foreground"
-    >
-      Search powered by Orama
-    </a>
+    <SearchPreset
+      options={props}
+      client={(tag) => {
+        const options = {
+          client: props.client,
+          index: props.index,
+          params: props.searchOptions,
+          tag,
+        };
+        return (query) => searchOrama(options, query);
+      }}
+      label={
+        props.showOrama !== false && (
+          <a
+            href="https://orama.com"
+            rel="noreferrer noopener"
+            class="ms-auto text-xs text-fd-muted-foreground"
+          >
+            Search powered by Orama
+          </a>
+        )
+      }
+    />
   );
 }

@@ -160,7 +160,7 @@ export default defineConfig({
 });
 ```
 
-Complete presets: `base`, `cliCfg`, `solid`, `vanillaExtractSolid`, `react`.
+Complete presets: `base`, `cliCfg`, `solid`, `vanillaExtractSolid`.
 Integration presets: `vite`, `tanstackRouter`, `playwright`, `electron`.
 
 Then add overrides only for files whose shape a tool dictates, each with a

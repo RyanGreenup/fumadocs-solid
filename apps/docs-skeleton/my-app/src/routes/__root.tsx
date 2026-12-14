@@ -1,11 +1,6 @@
-import {
-  createRootRoute,
-  HeadContent,
-  Outlet,
-  Scripts,
-} from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Scripts } from "@tanstack/solid-router";
 import { RootProvider } from "fumadocs-ui/provider/tanstack";
-import * as React from "react";
+import type { JSX } from "@solidjs/web";
 
 import appCss from "@/styles/app.css?url";
 
@@ -25,19 +20,17 @@ export const Route = createRootRoute({
     ],
     links: [{ rel: "stylesheet", href: appCss }],
   }),
-  component: RootComponent,
+  shellComponent: RootDocument,
 });
 
-function RootComponent() {
+function RootDocument(props: { children: JSX.Element }) {
   return (
-    <html suppressHydrationWarning>
+    <html lang="en">
       <head>
         <HeadContent />
       </head>
-      <body className="flex flex-col min-h-screen">
-        <RootProvider>
-          <Outlet />
-        </RootProvider>
+      <body class="flex flex-col min-h-screen">
+        <RootProvider>{props.children}</RootProvider>
         <Scripts />
       </body>
     </html>
