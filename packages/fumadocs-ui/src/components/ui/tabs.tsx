@@ -185,9 +185,10 @@ export function Tabs(props: TabsProps) {
         "children",
         "onValueChange",
       )}
-      ref={mergeRefs<HTMLDivElement>(props.ref, (el) => {
+      ref={(el) => {
         root = el;
-      })}
+        mergeRefs<HTMLDivElement>(props.ref)(el);
+      }}
       controller={controller()}
       onValueChange={onValueChange}
     >
@@ -204,9 +205,10 @@ export function TabsContent(props: PanelProps) {
   return (
     <TabsPanel
       {...omit(props, "id")}
-      ref={mergeRefs<HTMLDivElement>(props.ref, (el) => {
+      ref={(el) => {
         panels.set(props, el);
-      })}
+        mergeRefs<HTMLDivElement>(props.ref)(el);
+      }}
     />
   );
 }

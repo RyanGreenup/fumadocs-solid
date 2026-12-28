@@ -367,9 +367,10 @@ export function SearchDialogContent(
       finalFocus={returnFocus()}
       {...omit(props, "children", "onKeyDownCapture", "ref")}
       // the content mounts on open, so listen from its ref
-      ref={mergeRefs<HTMLDivElement>(props.ref, (el) => {
+      ref={(el) => {
         el.addEventListener("focusin", onFocusIn);
-      })}
+        mergeRefs<HTMLDivElement>(props.ref)(el);
+      }}
       class={(state) =>
         cn(
           "fixed m-0 p-0 left-1/2 top-4 md:top-[max(--spacing(4),calc(50%-250px))] z-50 w-[calc(100%-1rem)] max-w-screen-sm -translate-x-1/2 rounded-xl border bg-fd-popover text-fd-popover-foreground shadow-2xl overflow-hidden data-closed:animate-fd-dialog-out data-open:animate-fd-dialog-in focus-visible:outline-hidden",

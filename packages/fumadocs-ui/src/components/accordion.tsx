@@ -43,9 +43,10 @@ export function Accordions(props: ComponentProps<typeof Root>) {
     <Root
       aria-label={t("Accordion", { note: "aria-label" })}
       {...props}
-      ref={mergeRefs<HTMLDivElement>(props.ref, (el) => {
+      ref={(el) => {
         root = el;
-      })}
+        mergeRefs<HTMLDivElement>(props.ref)(el);
+      }}
       controller={controller()}
     />
   );
