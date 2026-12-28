@@ -68,13 +68,15 @@ function TOCList(
 
 export function TOC(props: TOCProps) {
   const layout = useDocsLayout();
+  const header = createMemo(() => props.header, { lazy: true });
+  const footer = createMemo(() => props.footer, { lazy: true });
   const chatOpen = createMemo(() => {
     const chat = layout.props.aiChat;
     return chat?.open && "panel" in chat;
   });
   return (
     <Show
-      when={Base.useTOCItems().length > 0 || props.header || props.footer}
+      when={Base.useTOCItems().length > 0 || header() || footer()}
       fallback={
         <div
           id="nd-toc-placeholder"
@@ -94,7 +96,7 @@ export function TOC(props: TOCProps) {
           props.container?.class,
         )}
       >
-        {props.header}
+        {header()}
         <h3
           id="toc-title"
           class="inline-flex items-center gap-1.5 text-sm text-fd-muted-foreground"
@@ -103,7 +105,7 @@ export function TOC(props: TOCProps) {
           {t("On this page")}
         </h3>
         <TOCList style={props.style} list={props.list} />
-        {props.footer}
+        {footer()}
       </div>
     </Show>
   );

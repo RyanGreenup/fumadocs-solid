@@ -5,6 +5,7 @@ import { Button } from "@ui-sdk/solid/button";
 import {
   type Component,
   createContext,
+  createMemo,
   dynamicComponent,
   omit,
   Show,
@@ -72,9 +73,10 @@ export function CodeBlock(props: CodeBlockProps) {
       value
     );
   };
+  const title = createMemo(() => props.title);
   const viewportStyle = () => {
     const style = props.viewportProps?.style;
-    const padding = props.title ? undefined : "calc(var(--spacing) * 8)";
+    const padding = title() ? undefined : "calc(var(--spacing) * 8)";
     const numbers = props["data-line-numbers"];
     const counter =
       numbers || numbers === ""
@@ -112,7 +114,7 @@ export function CodeBlock(props: CodeBlockProps) {
       )}
     >
       <Show
-        when={props.title}
+        when={title()}
         fallback={actions(
           "absolute top-3 right-2 z-2 backdrop-blur-lg rounded-lg text-fd-muted-foreground",
         )}

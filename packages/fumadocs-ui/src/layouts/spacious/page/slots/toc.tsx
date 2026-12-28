@@ -46,8 +46,10 @@ export type TOCProps = TOCContent & { container?: ComponentProps<"div"> };
 
 export function TOC(props: TOCProps) {
   const layout = useSpaciousLayout();
+  const header = createMemo(() => props.header, { lazy: true });
+  const footer = createMemo(() => props.footer, { lazy: true });
   return (
-    <Show when={useTOCItems().length > 0 || props.header || props.footer}>
+    <Show when={useTOCItems().length > 0 || header() || footer()}>
       <div
         id="nd-toc"
         role="navigation"
@@ -63,7 +65,7 @@ export function TOC(props: TOCProps) {
           props.container?.class,
         )}
       >
-        {props.header}
+        {header()}
         <h3
           id="toc-title"
           class="inline-flex items-center gap-1.5 text-sm text-fd-muted-foreground"
@@ -72,7 +74,7 @@ export function TOC(props: TOCProps) {
           {t("On this page")}
         </h3>
         <TOCList {...props} style={props.style ?? "block"} />
-        {props.footer}
+        {footer()}
       </div>
     </Show>
   );

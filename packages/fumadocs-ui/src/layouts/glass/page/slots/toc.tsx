@@ -33,6 +33,8 @@ export interface TOCProps {
 
 export function TOC(props: TOCProps) {
   const layout = useGlassLayout();
+  const header = createMemo(() => props.header, { lazy: true });
+  const footer = createMemo(() => props.footer, { lazy: true });
   const [hover, setHover] = createSignal(false);
   const [mobileOpen, setMobileOpen] = createSignal(false);
   const [focused, setFocused] = createSignal(false);
@@ -102,7 +104,7 @@ export function TOC(props: TOCProps) {
   }
 
   return (
-    <Show when={useTOCItems().length > 0 || props.header || props.footer}>
+    <Show when={useTOCItems().length > 0 || header() || footer()}>
       <div
         class={cn(
           "fixed inset-0 z-10 backdrop-blur-sm transition-opacity duration-300 [mask-image:radial-gradient(circle_at_center_right,white,white_200px,transparent_500px)] xl:hidden",
@@ -170,7 +172,7 @@ export function TOC(props: TOCProps) {
         }}
       >
         <div class="flex flex-col xl:items-end xl:text-end">
-          {props.header}
+          {header()}
           <h3
             id="nd-toc-title"
             class={cn(
@@ -184,7 +186,7 @@ export function TOC(props: TOCProps) {
             {t("On this page")}
           </h3>
           <TOCPanel />
-          {props.footer}
+          {footer()}
         </div>
       </TOCScrollArea>
     </Show>

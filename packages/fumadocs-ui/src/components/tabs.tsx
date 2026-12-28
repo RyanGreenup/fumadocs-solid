@@ -67,6 +67,11 @@ export function Tabs(props: TabsProps) {
     },
     collection: [] as TabProps[],
   };
+  const label = createMemo(() => props.label, { lazy: true });
+  const name = () => {
+    const value = label();
+    return typeof value === "string" ? value : "Tabs";
+  };
   const defaultValue = () => {
     if (props.defaultValue !== undefined) return props.defaultValue;
     const item = props.items?.[props.defaultIndex ?? 0];
@@ -85,12 +90,12 @@ export function Tabs(props: TabsProps) {
       defaultValue={defaultValue()}
     >
       <Show when={props.items}>
-        <TabsList
-          aria-label={typeof props.label === "string" ? props.label : "Tabs"}
-        >
-          <Show when={props.label}>
-            {(label) => (
-              <span class="text-sm font-medium my-auto me-auto">{label()}</span>
+        <TabsList aria-label={name()}>
+          <Show when={label()}>
+            {(content) => (
+              <span class="text-sm font-medium my-auto me-auto">
+                {content()}
+              </span>
             )}
           </Show>
           <For each={props.items}>

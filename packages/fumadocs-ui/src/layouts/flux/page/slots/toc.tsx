@@ -23,6 +23,8 @@ export type TOCProps = TOCPopoverOptions;
 
 export function TOC(props: TOCProps) {
   const [container, setContainer] = createSignal<HTMLElement | null>(null);
+  const header = createMemo(() => props.header, { lazy: true });
+  const footer = createMemo(() => props.footer, { lazy: true });
   onSettled(() => {
     setContainer(document.getElementById("flux-layout-slot"));
   });
@@ -30,9 +32,9 @@ export function TOC(props: TOCProps) {
   return (
     <Show when={container()} keyed>
       {(target) => (
-        <Show when={useTOCItems().length > 0 || props.header || props.footer}>
+        <Show when={useTOCItems().length > 0 || header() || footer()}>
           <Portal mount={target}>
-            <TOCPanel {...props} />
+            <TOCPanel {...props} header={header()} footer={footer()} />
           </Portal>
         </Show>
       )}

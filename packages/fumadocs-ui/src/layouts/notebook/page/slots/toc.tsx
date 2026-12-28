@@ -28,9 +28,11 @@ export type TOCPopoverProps = TOCPopoverOptions;
 
 export function TOC(props: TOCProps) {
   const layout = useNotebookLayout();
+  const header = createMemo(() => props.header, { lazy: true });
+  const footer = createMemo(() => props.footer, { lazy: true });
   return (
     <Show
-      when={useTOCItems().length > 0 || props.header || props.footer}
+      when={useTOCItems().length > 0 || header() || footer()}
       fallback={
         <div
           id="nd-toc-placeholder"
@@ -52,7 +54,7 @@ export function TOC(props: TOCProps) {
           props.container?.class,
         )}
       >
-        {props.header}
+        {header()}
         <h3
           id="toc-title"
           class="inline-flex items-center gap-1.5 text-sm text-fd-muted-foreground"
@@ -61,7 +63,7 @@ export function TOC(props: TOCProps) {
           {t("On this page")}
         </h3>
         <TOCList {...props} class="ms-px" />
-        {props.footer}
+        {footer()}
       </div>
     </Show>
   );
