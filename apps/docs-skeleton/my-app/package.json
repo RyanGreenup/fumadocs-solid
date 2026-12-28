@@ -9,8 +9,10 @@
     "start": "vite preview",
     "preview": "vite preview",
     "test": "vitest run --config tests/mdx/vitest.config.ts",
-    "types:check": "tsc --noEmit",
+    "check-types": "tsc --noEmit",
     "lint": "oxlint",
+    "format": "oxfmt -c ../../../packages/oxlint-config/oxfmt.json --write .",
+    "fix": "oxlint --fix",
     "stress:docs": "node scripts/gen-stress-docs.ts",
     "stress:clean": "node scripts/gen-stress-docs.ts --clean"
   },
