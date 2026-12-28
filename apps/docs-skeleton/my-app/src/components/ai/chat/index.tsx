@@ -55,7 +55,11 @@ export interface AIChatOptions<Message extends UIMessage = UIMessage> {
   toMessage?: (
     text: string,
   ) => Parameters<AbstractChat<Message>["sendMessage"]>[0];
-  renderPart?: (part: Message["parts"][number], live: boolean) => JSX.Element;
+  /** Called once per part. Read the accessors in JSX, so the part updates in place. */
+  renderPart?: (
+    part: () => Message["parts"][number],
+    live: () => boolean,
+  ) => JSX.Element;
   description?: JSX.Element;
   suggestions?: string[];
 }
@@ -545,10 +549,7 @@ function Message(props: { message: UIMessage; last: boolean }) {
               return value.type === "text" ? value : undefined;
             });
             return (
-              <Show
-                when={content()}
-                fallback={state.renderPart?.(part(), live())}
-              >
+              <Show when={content()} fallback={state.renderPart?.(part, live)}>
                 {(value) => (
                   <Show when={value().text}>
                     <Loading fallback={null}>

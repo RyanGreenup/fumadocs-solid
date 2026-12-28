@@ -9,7 +9,7 @@ import {
   type Tool,
   type UIMessage,
 } from "ai";
-import { createStore, merge, onSettled, reconcile } from "solid-js";
+import { createStore, merge, onSettled, reconcile, Show } from "solid-js";
 
 import { type AIChatClientData, AIChatProvider, AIChatSearch } from "./chat";
 
@@ -138,7 +138,17 @@ export function AIChat(props: { children: JSX.Element }) {
   );
 }
 
-function renderPart(part: ChatUIMessage["parts"][number], live: boolean) {
-  if (part.type === "tool-search")
-    return <AIChatSearch part={part} live={live} />;
+function renderPart(
+  part: () => ChatUIMessage["parts"][number],
+  live: () => boolean,
+) {
+  const search = () => {
+    const value = part();
+    return value.type === "tool-search" ? value : undefined;
+  };
+  return (
+    <Show when={search()}>
+      {(value) => <AIChatSearch part={value()} live={live()} />}
+    </Show>
+  );
 }
