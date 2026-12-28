@@ -600,6 +600,7 @@
   },
   "devDependencies": {
     "@solidjs/compiler": "catalog:solid2",
+    "@solidjs/diagnostics": "catalog:solid2",
     "@solidjs/vite-plugin": "catalog:solid2",
     "@solidjs/web": "catalog:solid2",
     "@tailwindcss/node": "^4.3.5",

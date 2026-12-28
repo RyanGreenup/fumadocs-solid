@@ -166,7 +166,14 @@ export default defineConfig({
   server: {
     port: 3000,
   },
-  ssr: { noExternal: ["fumadocs-ui"] },
+  ssr: {
+    noExternal: [
+      "fumadocs-ui",
+      // Depending on @solidjs/diagnostics makes the Solid plugin externalize
+      // this, but pnpm does not link it here, so every dev page would fail.
+      "@solidjs/signals",
+    ],
+  },
   plugins: [
     solidMdx(),
     sqlite(),
