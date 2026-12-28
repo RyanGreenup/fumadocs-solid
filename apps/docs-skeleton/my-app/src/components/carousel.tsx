@@ -132,9 +132,11 @@ export function Slide(props: SlideProps): JSX.Element {
         {props.children}
       </div>
       <Show when={props.caption}>
-        <div class="text-center text-sm text-fd-muted-foreground">
-          {props.caption}
-        </div>
+        {(caption) => (
+          <div class="text-center text-sm text-fd-muted-foreground">
+            {caption()}
+          </div>
+        )}
       </Show>
     </CarouselItem>
   );

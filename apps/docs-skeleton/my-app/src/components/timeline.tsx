@@ -1,10 +1,6 @@
-import { ChevronDown } from "@lucide/solid";
 import type { JSX } from "@solidjs/web";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "fumadocs-ui/components/ui/collapsible";
+
+import { ChevronDown } from "@lucide/solid";
 import {
   Timeline as TimelineRoot,
   TimelineConnector,
@@ -15,7 +11,12 @@ import {
   TimelineTitle,
   type TimelineStatus,
 } from "@ui-sdk/solid/timeline";
-import { Show } from "solid-js";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "fumadocs-ui/components/ui/collapsible";
+import { createMemo, Show } from "solid-js";
 
 import { cn } from "../lib/cn";
 
@@ -23,7 +24,9 @@ import { cn } from "../lib/cn";
 export function inlineCode(text: string): JSX.Element {
   return (
     <>
-      {text.split(/`([^`]+)`/).map((part, index) => (index % 2 === 1 ? <code>{part}</code> : part))}
+      {text
+        .split(/`([^`]+)`/)
+        .map((part, index) => (index % 2 === 1 ? <code>{part}</code> : part))}
     </>
   );
 }
@@ -67,6 +70,10 @@ export interface TimelineStepProps {
 
 /** One step in a `Timeline`. The body is MDX, so Markdown, inline code and code blocks work. */
 export function TimelineStep(props: TimelineStepProps) {
+  const title = createMemo(() => {
+    const value = props.title;
+    return typeof value === "string" ? inlineCode(value) : value;
+  });
   return (
     <TimelineItem
       status={props.status}
@@ -85,10 +92,13 @@ export function TimelineStep(props: TimelineStepProps) {
       <TimelineConnector class="absolute top-9 bottom-1 start-4 w-px -translate-x-1/2 bg-fd-muted-foreground/30 group-last:hidden rtl:translate-x-1/2 data-complete:bg-fd-primary/60" />
       <div class="col-start-2 flex min-h-8 flex-wrap items-baseline gap-x-3 gap-y-1 pt-1">
         <TimelineTitle class="font-semibold text-fd-foreground data-upcoming:text-fd-muted-foreground">
-          {typeof props.title === "string" ? inlineCode(props.title) : props.title}
+          {title()}
         </TimelineTitle>
         <Show when={props.time}>
-          <TimelineTime datetime={props.datetime} class="text-xs text-fd-muted-foreground">
+          <TimelineTime
+            datetime={props.datetime}
+            class="text-xs text-fd-muted-foreground"
+          >
             {props.time}
           </TimelineTime>
         </Show>

@@ -60,9 +60,11 @@ function Field(props: FieldProps & { children: JSX.Element }): JSX.Element {
       </FieldLabel>
       {props.children}
       <Show when={props.description}>
-        <FieldDescription class="text-xs text-fd-muted-foreground">
-          {props.description}
-        </FieldDescription>
+        {(description) => (
+          <FieldDescription class="text-xs text-fd-muted-foreground">
+            {description()}
+          </FieldDescription>
+        )}
       </Show>
     </SdkField>
   );
@@ -139,7 +141,7 @@ export function InputGroup(props: InputGroupProps): JSX.Element {
         )}
       >
         <Show when={props.start}>
-          <span class={affix}>{props.start}</span>
+          {(start) => <span class={affix}>{start()}</span>}
         </Show>
         <SdkInput
           type={props.type ?? "text"}
@@ -148,7 +150,7 @@ export function InputGroup(props: InputGroupProps): JSX.Element {
           class="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-fd-muted-foreground"
         />
         <Show when={props.end}>
-          <span class={affix}>{props.end}</span>
+          {(end) => <span class={affix}>{end()}</span>}
         </Show>
         <Show when={props.clearable}>
           <InputClear
