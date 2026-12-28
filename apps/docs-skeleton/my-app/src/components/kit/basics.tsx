@@ -53,7 +53,6 @@ export interface ButtonProps {
 
 /** A button, or a link styled as one when it has an `href`. */
 export function Button(props: ButtonProps): JSX.Element {
-  const href = props.href;
   return (
     <SdkButton
       class={cn(
@@ -64,7 +63,11 @@ export function Button(props: ButtonProps): JSX.Element {
       )}
       disabled={props.disabled}
       onClick={props.onClick}
-      render={href === undefined ? undefined : (p) => <a {...p} href={href} />}
+      render={
+        props.href === undefined
+          ? undefined
+          : (p) => <a {...p} href={props.href} />
+      }
     >
       {props.children}
     </SdkButton>

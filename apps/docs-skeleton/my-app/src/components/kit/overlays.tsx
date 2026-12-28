@@ -152,13 +152,16 @@ export interface MenuItemProps {
 }
 
 export function MenuItem(props: MenuItemProps): JSX.Element {
-  const href = props.href;
   return (
     <SdkMenuItem
       disabled={props.disabled}
       onSelect={props.onSelect}
       class={popupItem}
-      render={href === undefined ? undefined : (p) => <a {...p} href={href} />}
+      render={
+        props.href === undefined
+          ? undefined
+          : (p) => <a {...p} href={props.href} />
+      }
     >
       {props.children}
     </SdkMenuItem>
