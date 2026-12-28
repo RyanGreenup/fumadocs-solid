@@ -14,13 +14,9 @@ import type { DefaultSearchDialogProps } from "./search-default";
 
 import { SearchPreset } from "./search-preset";
 
-interface Index {
-  type: "simple" | "advanced";
-  db: AnyZBSearch;
-}
-
 interface Database {
-  locales: Map<string, Index>;
+  type: ExportedData["type"];
+  db: AnyZBSearch;
   filterLocale: boolean;
 }
 
@@ -31,15 +27,10 @@ async function loadDatabase(api: string): Promise<Database> {
   if (!response.ok)
     throw new Error(`Failed to load the search index from ${api}`);
   const data: ExportedData = await response.json();
-  const locales = new Map<string, Index>();
-  const entries = data.type === "i18n" ? data.data : { "": data };
-  for (const [locale, index] of Object.entries(entries)) {
-    // Loading the exported snapshot supplies the index schema.
-    const db = create({ schema: { _: "string" } });
-    load(db, index);
-    locales.set(locale, { type: index.type, db });
-  }
-  return { locales, filterLocale: data.type !== "i18n" && data.i18n === true };
+  // Loading the exported snapshot supplies the index schema.
+  const db = create({ schema: { _: "string" } });
+  load(db, data);
+  return { type: data.type, db, filterLocale: data.i18n === true };
 }
 
 async function searchStatic(
@@ -56,12 +47,9 @@ async function searchStatic(
     });
     cache.set(api, pending);
   }
-  const { locales, filterLocale } = await pending;
-  const index = locales.get(locale ?? "") ?? locales.values().next().value;
-  if (!index) return [];
-  const { db } = index;
+  const { type, db, filterLocale } = await pending;
   const where = filterLocale && locale ? { locale: { eq: locale } } : {};
-  if (index.type === "simple") {
+  if (type === "simple") {
     const result = await search<
       AnyZBSearch,
       { title: string; url: string; breadcrumbs?: string[] }

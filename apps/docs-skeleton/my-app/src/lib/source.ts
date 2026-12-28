@@ -5,7 +5,7 @@ import {
   loader,
   type MetaData,
   type PageData,
-  type Source,
+  type StaticSource,
 } from "fumadocs-core/source";
 
 import { docsRoute } from "./shared";
@@ -44,7 +44,7 @@ const metas = Object.entries(metadata).map(([path, data]) => ({
 }));
 
 export const source = loader<
-  Source<{ pageData: (typeof pages)[number]["data"]; metaData: MetaData }>
+  StaticSource<{ pageData: (typeof pages)[number]["data"]; metaData: MetaData }>
 >({
   source: { files: [...pages, ...metas] },
   baseUrl: docsRoute,

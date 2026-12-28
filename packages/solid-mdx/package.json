@@ -28,7 +28,7 @@
     "esbuild": "^0.28.2",
     "estree-util-value-to-estree": "^3.5.0",
     "estree-util-visit": "^2.0.0",
-    "fumadocs-core": "16.20.4",
+    "fumadocs-core": "17.0.7",
     "unist-util-visit": "^5.2.0",
     "vfile": "^6.0.3",
     "zod": "^4.6.7"

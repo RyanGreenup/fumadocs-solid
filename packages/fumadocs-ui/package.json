@@ -594,7 +594,6 @@
     "micromark-extension-gfm-table": "^2.1.2",
     "property-information": "^7.2.0",
     "scroll-into-view-if-needed": "^3.2.1",
-    "shiki": "^4.6.0",
     "zbsearch": "^4.0.4"
   },
   "devDependencies": {
@@ -605,7 +604,7 @@
     "@tailwindcss/oxide": "^4.3.5",
     "@tanstack/solid-router": "catalog:solid2",
     "@types/node": "^26.6.11",
-    "fumadocs-core": "16.20.4",
+    "fumadocs-core": "17.0.7",
     "jsdom": "catalog:",
     "solid-js": "catalog:solid2",
     "tailwindcss": "^4.3.5",
@@ -617,7 +616,7 @@
   "peerDependencies": {
     "@solidjs/web": "^2.0.5",
     "@tanstack/solid-router": "^2.0.0-rc.11",
-    "fumadocs-core": "^16.20.4",
+    "fumadocs-core": "^17.0.7",
     "solid-js": "^2.0.5",
     "takumi-js": "*"
   },

@@ -1,24 +1,34 @@
-import { defaultShikiFactory } from "fumadocs-core/highlight/shiki/full";
+import {
+  createHighlights,
+  type HighlightsHighlighter,
+  type HighlightsOptions,
+} from "fumadocs-core/highlight/highlights";
+import { createMemo, omit } from "solid-js";
+
+import type { Components } from "@/hast";
 
 import * as Base from "./dynamic-codeblock.core";
 
 export type DynamicCodeblockProps = Omit<
   Base.DynamicCodeblockProps,
-  "highlighter" | "options"
+  "highlighter" | "components"
 > & {
-  options?: Base.DynamicCodeblockProps["options"];
+  options?: HighlightsOptions & { components?: Partial<Components> };
 };
 
-const defaultOptions = {
-  themes: { light: "github-light", dark: "github-dark" },
-};
+let defaultHighlighter: HighlightsHighlighter | undefined;
 
 export function DynamicCodeBlock(props: DynamicCodeblockProps) {
+  const highlighter = createMemo(() => {
+    if (!props.options) return (defaultHighlighter ??= createHighlights());
+    const { components, ...options } = props.options;
+    return createHighlights(options);
+  });
   return (
     <Base.DynamicCodeBlock
-      {...props}
-      highlighter={() => defaultShikiFactory.getOrInit()}
-      options={props.options ?? defaultOptions}
+      {...omit(props, "options")}
+      highlighter={highlighter()}
+      components={props.options?.components}
     />
   );
 }

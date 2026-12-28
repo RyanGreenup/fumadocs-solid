@@ -1,11 +1,6 @@
 import type { Highlighter } from "fumadocs-core/highlight";
-import type { HighlighterCore } from "shiki";
 
 import { type ComponentProps, dynamic } from "@solidjs/web";
-import {
-  createShikiHighlighter,
-  type ShikiHighlighterOptions,
-} from "fumadocs-core/highlight/shiki";
 import { createMemo, Loading, omit } from "solid-js";
 
 import { CodeBlock, type CodeBlockProps, Pre } from "@/components/codeblock";
@@ -13,53 +8,28 @@ import { type Components, toJsx } from "@/hast";
 import { cn } from "@/utils/cn";
 
 export interface DynamicCodeblockProps {
-  highlighter:
-    | HighlighterCore
-    | (() => HighlighterCore | PromiseLike<HighlighterCore>);
+  highlighter: Highlighter;
   lang: string;
   code: string;
   /** Props for the default `pre` renderer. */
   codeblock?: CodeBlockProps;
   /** Show plain code while the language loads. Defaults to true. */
   wrapInSuspense?: boolean;
-  options: ShikiHighlighterOptions & { components?: Partial<Components> };
+  /** Components to render the highlighted code with. */
+  components?: Partial<Components>;
 }
-
-type BlockProps = Omit<DynamicCodeblockProps, "highlighter" | "options">;
 
 export function createDynamicCodeBlock({
   highlighter,
 }: {
   highlighter: Highlighter;
 }) {
-  return function DynamicCodeBlock(props: BlockProps) {
-    return <Base {...props} highlighter={highlighter} />;
-  };
-}
-
-export function DynamicCodeBlock(props: DynamicCodeblockProps) {
-  const instance = createMemo(() => {
-    const { components, ...options } = props.options;
-    return createShikiHighlighter(props.highlighter, {
-      defaultColor: false,
-      ...options,
-    });
-  });
-  return (
-    <Base
-      {...omit(props, "highlighter", "options")}
-      highlighter={instance()}
-      components={props.options.components}
-    />
+  return (props: Omit<DynamicCodeblockProps, "highlighter">) => (
+    <DynamicCodeBlock {...props} highlighter={highlighter} />
   );
 }
 
-function Base(
-  props: BlockProps & {
-    highlighter: Highlighter;
-    components?: Partial<Components>;
-  },
-) {
+export function DynamicCodeBlock(props: DynamicCodeblockProps) {
   function DefaultPre(pre: ComponentProps<"pre">) {
     return (
       <CodeBlock

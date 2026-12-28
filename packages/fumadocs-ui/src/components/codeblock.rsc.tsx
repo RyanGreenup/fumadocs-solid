@@ -3,11 +3,8 @@ import type {
   HighlightHastOptions,
 } from "fumadocs-core/highlight";
 
-import {
-  defaultShikiFactory,
-  wasmShikiFactory,
-} from "fumadocs-core/highlight/shiki/full";
-import { createMemo } from "solid-js";
+import { createHighlights } from "fumadocs-core/highlight/highlights";
+import { createMemo, omit } from "solid-js";
 
 import type { Components } from "@/hast";
 
@@ -18,7 +15,11 @@ import {
   DynamicCodeBlock,
 } from "./dynamic-codeblock.core";
 
-export type ServerCodeBlockProps = HighlightHastOptions & {
+// `structure` and `meta` were never applied here, so they are not accepted.
+export type ServerCodeBlockProps = Omit<
+  HighlightHastOptions,
+  "structure" | "meta"
+> & {
   code: string;
   components?: Partial<Components>;
   /** Props for the default `pre` renderer. */
@@ -26,24 +27,28 @@ export type ServerCodeBlockProps = HighlightHastOptions & {
 };
 
 export function ServerCodeBlock(props: ServerCodeBlockProps) {
-  const options = createMemo(() => {
-    const { code, lang, codeblock, engine, ...options } = props;
-    return "theme" in options || "themes" in options
-      ? options
-      : { ...options, themes: { light: "github-light", dark: "github-dark" } };
-  });
+  const highlighter = createMemo(
+    () =>
+      props.highlighter ??
+      createHighlights({
+        ...omit(
+          props,
+          "code",
+          "lang",
+          "codeblock",
+          "components",
+          "highlighter",
+        ),
+      }),
+  );
 
   return (
     <DynamicCodeBlock
       code={props.code}
       lang={props.lang}
       codeblock={props.codeblock}
-      highlighter={
-        props.engine === "oniguruma"
-          ? () => wasmShikiFactory.getOrInit()
-          : () => defaultShikiFactory.getOrInit()
-      }
-      options={options()}
+      components={props.components}
+      highlighter={highlighter()}
     />
   );
 }
