@@ -58,6 +58,7 @@ export default defineConfig(async () => ({
       "tests/mdx/preview.test.tsx",
       "tests/mdx/carousel.test.tsx",
       "tests/mdx/kit.test.tsx",
+      "tests/mdx/reactivity.test.tsx",
     ],
     provide: { compiled: await compileFixtures() },
     browser: {
