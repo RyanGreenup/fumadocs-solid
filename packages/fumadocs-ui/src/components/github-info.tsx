@@ -70,25 +70,10 @@ const formatterOptions: Intl.NumberFormatOptions = {
 
 const defaultFormatter = new Intl.NumberFormat(undefined, formatterOptions);
 
-const pending = new Map<string, Promise<RepositoryInfo>>();
-
 export function GithubInfo(props: GithubInfoProps) {
   const info = createMemo(() => {
     const { repo, owner, token, baseUrl, fetchOptions } = props;
-    if (token || fetchOptions) {
-      return fetchRepositoryInfo({ repo, owner, token, baseUrl, fetchOptions });
-    }
-
-    // Deduplicate concurrent public requests without caching credentials or failures.
-    const key = `${baseUrl ?? "https://api.github.com"}/repos/${owner}/${repo}`;
-    let request = pending.get(key);
-    if (!request) {
-      request = fetchRepositoryInfo({ repo, owner, baseUrl }).finally(() =>
-        pending.delete(key),
-      );
-      pending.set(key, request);
-    }
-    return request;
+    return fetchRepositoryInfo({ repo, owner, token, baseUrl, fetchOptions });
   });
   const formatter = createMemo(() =>
     props.locale
