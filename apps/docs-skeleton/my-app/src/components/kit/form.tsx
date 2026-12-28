@@ -35,7 +35,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/solid/select";
-import { For, Show } from "solid-js";
+import { createMemo, For, Show } from "solid-js";
 
 import { cn } from "../../lib/cn";
 import { controlBox, focusRing, popup, popupItem, textControl } from "./styles";
@@ -225,7 +225,7 @@ export interface SelectProps extends FieldProps {
 }
 
 export function Select(props: SelectProps): JSX.Element {
-  const items = () => props.items.map(toOption);
+  const items = createMemo(() => props.items.map(toOption));
   return (
     <Field {...props}>
       <SdkSelect
@@ -247,14 +247,14 @@ export function Select(props: SelectProps): JSX.Element {
           />
         </SelectTrigger>
         <SelectContent class={popup} sideOffset={4}>
-          <For each={items()}>
+          <For each={items()} keyed={(item) => item.value}>
             {(item) => (
               <SelectItem
-                value={item.value}
-                disabled={item.disabled}
+                value={item().value}
+                disabled={item().disabled}
                 class={cn(popupItem, "relative pe-8")}
               >
-                {item.label}
+                {item().label}
                 <SelectItemIndicator class="absolute end-2 flex">
                   <Check aria-hidden="true" class="size-4" />
                 </SelectItemIndicator>
@@ -278,7 +278,7 @@ export interface SegmentGroupProps {
 
 /** A row of buttons where one is chosen, with a highlight that slides to it. */
 export function SegmentGroup(props: SegmentGroupProps): JSX.Element {
-  const items = () => props.items.map(toOption);
+  const items = createMemo(() => props.items.map(toOption));
   return (
     <SegmentedControl
       aria-label={props.label}
@@ -290,17 +290,17 @@ export function SegmentGroup(props: SegmentGroupProps): JSX.Element {
       )}
     >
       <SegmentedControlIndicator class="absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-md bg-fd-background shadow-sm transition-all duration-200 not-data-visible:hidden" />
-      <For each={items()}>
+      <For each={items()} keyed={(item) => item.value}>
         {(item) => (
           <SegmentedControlItem
-            value={item.value}
-            disabled={item.disabled}
+            value={item().value}
+            disabled={item().disabled}
             class={cn(
               "relative z-10 rounded-md px-3 py-1 font-medium text-fd-muted-foreground transition-colors hover:text-fd-foreground data-checked:text-fd-foreground",
               focusRing,
             )}
           >
-            {item.label}
+            {item().label}
           </SegmentedControlItem>
         )}
       </For>
