@@ -49,6 +49,15 @@ describe("search", () => {
     expect([...search("zzzz")]).toStrictEqual([]);
   });
 
+  it("returns every fuzzysort match", () => {
+    const rows = Array.from({ length: 25 }, (_, index) => ({
+      rowId: String(index),
+      text: "turing",
+    }));
+
+    expect([...fuzzysortSearch()(rows)("turing")]).toHaveLength(rows.length);
+  });
+
   it("applies the fuzzysort threshold", () => {
     const loose = fuzzysortSearch({ threshold: 0 })(ROWS);
     const strict = fuzzysortSearch({ threshold: 1 })(ROWS);

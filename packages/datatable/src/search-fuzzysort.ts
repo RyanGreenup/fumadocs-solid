@@ -31,6 +31,8 @@ function fuzzysortSearch(options: FuzzysortSearchOptions = {}): SearchProvider {
       fuzzysort
         .go(query, targets, {
           key: "prepared",
+          // Show every match; the default stops at 10.
+          limit: 0,
           threshold: options.threshold ?? DEFAULT_THRESHOLD,
         })
         .map((result) => result.obj.rowId);
