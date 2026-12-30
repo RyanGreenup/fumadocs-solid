@@ -1,42 +1,54 @@
 import type { JSX } from "@solidjs/web";
+import type { Component } from "solid-js";
 
 import { For, omit, Show } from "solid-js";
 
+import type { LinkItemType } from "@/layouts/shared";
+
 import { usePathname } from "@/framework";
-import { isLinkItemActive, type LinkItemType } from "@/layouts/shared";
+import { isLinkItemActive } from "@/layouts/shared";
 
-import type * as Base from "./base";
+import type {
+  SidebarFolder as BaseFolder,
+  SidebarFolderContent as BaseFolderContent,
+  SidebarFolderLink as BaseFolderLink,
+  SidebarFolderTrigger as BaseFolderTrigger,
+  SidebarItem as BaseItem,
+} from "./base";
 
-type InternalComponents = Pick<
-  typeof Base,
-  | "SidebarFolder"
-  | "SidebarFolderLink"
-  | "SidebarFolderContent"
-  | "SidebarFolderTrigger"
-  | "SidebarItem"
->;
+interface InternalComponents {
+  SidebarFolder: typeof BaseFolder;
+  SidebarFolderContent: typeof BaseFolderContent;
+  SidebarFolderLink: typeof BaseFolderLink;
+  SidebarFolderTrigger: typeof BaseFolderTrigger;
+  SidebarItem: typeof BaseItem;
+}
 
+type LinkItemProps = Omit<JSX.HTMLAttributes<HTMLElement>, "ref"> & {
+  ref?: (element: HTMLElement) => void;
+  item: Exclude<LinkItemType, { type: "icon" }>;
+};
+
+/**
+ * Creates the component that renders a navigation link in a layout's sidebar.
+ */
 export function createLinkItemRenderer({
   SidebarFolder,
   SidebarFolderContent,
   SidebarFolderLink,
   SidebarFolderTrigger,
   SidebarItem,
-}: InternalComponents) {
-  return function SidebarLinkItem(
-    props: Omit<JSX.HTMLAttributes<HTMLElement>, "ref"> & {
-      ref?: (element: HTMLElement) => void;
-      item: Exclude<LinkItemType, { type: "icon" }>;
-    },
-  ): JSX.Element {
+}: InternalComponents): Component<LinkItemProps> {
+  return function SidebarLinkItem(props: LinkItemProps): JSX.Element {
     const pathname = usePathname();
     const rest = omit(props, "item");
     return (
       <Show when={props.item} keyed>
         {(item) => {
-          if (item.type === "custom")
+          if (item.type === "custom") {
             return <div {...rest}>{item.children}</div>;
-          if (item.type === "menu")
+          }
+          if (item.type === "menu") {
             return (
               <SidebarFolder {...rest}>
                 <Show
@@ -66,6 +78,7 @@ export function createLinkItemRenderer({
                 </SidebarFolderContent>
               </SidebarFolder>
             );
+          }
 
           return (
             <SidebarItem

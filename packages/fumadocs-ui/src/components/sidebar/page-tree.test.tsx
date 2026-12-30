@@ -1,19 +1,37 @@
-import type * as PageTree from "fumadocs-core/page-tree";
+import type { Root as PageTreeRoot } from "fumadocs-core/page-tree";
+import type { Mock } from "vitest";
 
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { TreeContextProvider } from "@/contexts/tree";
 import { FrameworkContext } from "@/framework";
+import { present } from "@/utils/present";
 
-import * as Base from "./base";
+import {
+  SidebarContent,
+  SidebarFolder,
+  SidebarFolderContent,
+  SidebarFolderLink,
+  SidebarFolderTrigger,
+  SidebarItem,
+  SidebarProvider,
+  SidebarSeparator,
+} from "./base";
 import { SidebarTreeCursor } from "./cursor";
 import { createPageTreeRenderer } from "./page-tree";
 
-const SidebarPageTree = createPageTreeRenderer(Base);
+const SidebarPageTree = createPageTreeRenderer({
+  SidebarFolder,
+  SidebarFolderContent,
+  SidebarFolderLink,
+  SidebarFolderTrigger,
+  SidebarItem,
+  SidebarSeparator,
+});
 
-const tree: PageTree.Root = {
+const tree: PageTreeRoot = {
   name: "Docs",
   children: [
     { type: "page", name: "Intro", url: "/docs" },
@@ -38,37 +56,42 @@ const tree: PageTree.Root = {
   ],
 };
 
-beforeAll(() => {
-  window.matchMedia ??= ((query: string) => ({
-    matches: false,
-    media: query,
-    addEventListener() {},
-    removeEventListener() {},
-  })) as unknown as typeof window.matchMedia;
-});
+let cleanup!: (() => void) | undefined;
 
-let cleanup: (() => void) | undefined;
-afterEach(() => cleanup?.());
-
-function mount(initialPath = "/docs") {
+function mount(initialPath = "/docs"): {
+  host: HTMLElement;
+  push: Mock<(url: string) => string>;
+} {
   const [pathname, setPathname] = createSignal(initialPath);
-  const push = vi.fn((url: string) => setPathname(url));
+  const push = vi.fn<(url: string) => string>((url) => setPathname(url));
   const host = document.createElement("div");
   document.body.append(host);
   const dispose = render(
     () => (
-      <FrameworkContext value={{ pathname, router: { push, replace: push } }}>
+      <FrameworkContext
+        value={{
+          pathname,
+          router: {
+            push: (value) => {
+              push(value);
+            },
+            replace: (value) => {
+              push(value);
+            },
+          },
+        }}
+      >
         <TreeContextProvider tree={tree}>
-          <Base.SidebarProvider>
-            <Base.SidebarContent>
+          <SidebarProvider>
+            <SidebarContent>
               {() => (
                 <nav id="nd-sidebar">
                   <SidebarPageTree />
                 </nav>
               )}
-            </Base.SidebarContent>
+            </SidebarContent>
             <SidebarTreeCursor />
-          </Base.SidebarProvider>
+          </SidebarProvider>
         </TreeContextProvider>
       </FrameworkContext>
     ),
@@ -82,20 +105,28 @@ function mount(initialPath = "/docs") {
   return { host, push };
 }
 
-function rows(host: HTMLElement) {
-  return [...host.querySelectorAll<HTMLElement>("[role=treeitem]")].map(
-    (item) => item.querySelector("[data-slot=tree-label]")!.textContent!.trim(),
+function labelOf(row: Element): string | undefined {
+  return row.querySelector("[data-slot=tree-label]")?.textContent.trim();
+}
+
+function rows(host: HTMLElement): (string | undefined)[] {
+  return [...host.querySelectorAll("[role=treeitem]")].map((row) =>
+    labelOf(row),
   );
 }
 
-function item(host: HTMLElement, name: string) {
-  return [...host.querySelectorAll<HTMLElement>("[role=treeitem]")].find(
-    (el) =>
-      el.querySelector("[data-slot=tree-label]")!.textContent!.trim() === name,
-  )!;
+function item(host: HTMLElement, name: string): HTMLElement {
+  const found = [...host.querySelectorAll<HTMLElement>("[role=treeitem]")].find(
+    (el) => labelOf(el) === name,
+  );
+  return present(found, name);
 }
 
-function press(target: EventTarget, key: string, init: KeyboardEventInit = {}) {
+function press(
+  target: EventTarget,
+  key: string,
+  init: KeyboardEventInit = {},
+): void {
   target.dispatchEvent(
     new KeyboardEvent("keydown", {
       key,
@@ -107,97 +138,176 @@ function press(target: EventTarget, key: string, init: KeyboardEventInit = {}) {
   flush();
 }
 
-function cursor(host: HTMLElement) {
-  return host.querySelector("[data-cursor]")?.textContent?.trim() ?? null;
+function cursor(host: HTMLElement): string | undefined {
+  return host.querySelector("[data-cursor]")?.textContent.trim();
 }
 
-test("the page tree is one navigation tree with the current page as its tab stop", () => {
-  const { host } = mount("/docs/charts/line");
-  const root = host.querySelector("[role=tree]")!;
-  expect(root.getAttribute("aria-label")).toBe("Docs");
-  expect(rows(host)).toEqual([
-    "Intro",
-    "Charts",
-    "Bar",
-    "Line",
-    "API",
-    "Client",
-  ]);
-  const line = item(host, "Line");
-  expect(line.getAttribute("aria-current")).toBe("page");
-  expect(line.tabIndex).toBe(0);
-  expect(
-    [...host.querySelectorAll("[role=treeitem]")].filter(
-      (el) => (el as HTMLElement).tabIndex === 0,
-    ),
-  ).toHaveLength(1);
-  expect(host.querySelector("p")!.getAttribute("aria-hidden")).toBe("true");
-});
+/** Presses a key with Alt, and returns the label of the row under the cursor. */
+function alt(host: HTMLElement, key: string): string | undefined {
+  press(document.activeElement ?? document.body, key.toLowerCase(), {
+    altKey: true,
+    code: `Key${key}`,
+  });
+  return cursor(host);
+}
 
-test("arrow keys move, expand and collapse", () => {
-  const { host } = mount("/docs");
-  expect(rows(host)).not.toContain("Bar");
-  const intro = item(host, "Intro");
-  intro.focus();
-  press(intro, "ArrowDown");
-  const charts = item(host, "Charts");
-  expect(document.activeElement).toBe(charts);
-  press(charts, "ArrowRight");
-  expect(charts.getAttribute("aria-expanded")).toBe("true");
-  expect(rows(host)).toContain("Bar");
-  press(charts, "ArrowRight");
-  expect(document.activeElement).toBe(item(host, "Bar"));
-  press(document.activeElement!, "ArrowLeft");
-  expect(document.activeElement).toBe(charts);
-  press(charts, "ArrowLeft");
-  expect(charts.getAttribute("aria-expanded")).toBe("false");
-});
+function isExpanded(host: HTMLElement, name: string): string | null {
+  return item(host, name).getAttribute("aria-expanded");
+}
 
-test("a folder that isn't collapsible stays open", () => {
-  const { host } = mount("/docs");
-  const api = item(host, "API");
-  expect(api.getAttribute("aria-expanded")).toBe("true");
-  api.focus();
-  press(api, "ArrowLeft");
-  expect(rows(host)).toContain("Client");
-});
+describe("sidebar page tree", () => {
+  beforeAll(() => {
+    vi.stubGlobal("matchMedia", (query: string): Partial<MediaQueryList> => ({
+      matches: false,
+      media: query,
+      addEventListener: vi.fn<() => void>(),
+      removeEventListener: vi.fn<() => void>(),
+    }));
+  });
 
-test("Alt+J/K move the remote cursor without moving focus", () => {
-  const { host } = mount("/docs");
-  const outside = document.createElement("button");
-  document.body.append(outside);
-  outside.focus();
-  try {
-    press(outside, "j", { altKey: true, code: "KeyJ" });
-    expect(cursor(host)).toBe("Intro");
-    press(outside, "j", { altKey: true, code: "KeyJ" });
-    expect(cursor(host)).toBe("Charts");
-    press(outside, "k", { altKey: true, code: "KeyK" });
-    expect(cursor(host)).toBe("Intro");
-    expect(document.activeElement).toBe(outside);
-    press(outside, "Escape");
-    expect(cursor(host)).toBeNull();
-  } finally {
-    outside.remove();
-  }
-});
+  afterEach(() => cleanup?.());
 
-test("Alt+L expands, enters and opens; Alt+H collapses and goes to the parent", () => {
-  const { host, push } = mount("/docs");
-  const body = document.body;
-  press(body, "j", { altKey: true, code: "KeyJ" });
-  press(body, "j", { altKey: true, code: "KeyJ" });
-  expect(cursor(host)).toBe("Charts");
-  press(body, "l", { altKey: true, code: "KeyL" });
-  expect(item(host, "Charts").getAttribute("aria-expanded")).toBe("true");
-  press(body, "l", { altKey: true, code: "KeyL" });
-  expect(cursor(host)).toBe("Bar");
-  press(body, "h", { altKey: true, code: "KeyH" });
-  expect(cursor(host)).toBe("Charts");
-  press(body, "h", { altKey: true, code: "KeyH" });
-  expect(item(host, "Charts").getAttribute("aria-expanded")).toBe("false");
-  press(body, "j", { altKey: true, code: "KeyJ" });
-  expect(cursor(host)).toBe("API");
-  press(body, "Enter", { altKey: true, code: "Enter" });
-  expect(push).toHaveBeenCalledWith("/docs/api");
+  it(
+    "the page tree is one navigation tree named after its root",
+    { timeout: 5000 },
+    () => {
+      const { host } = mount("/docs/charts/line");
+
+      expect(
+        host.querySelector("[role=tree]")?.getAttribute("aria-label"),
+      ).toBe("Docs");
+      expect(rows(host)).toStrictEqual([
+        "Intro",
+        "Charts",
+        "Bar",
+        "Line",
+        "API",
+        "Client",
+      ]);
+      expect(host.querySelector("p")?.getAttribute("aria-hidden")).toBe("true");
+    },
+  );
+
+  it("the current page is the tree's only tab stop", { timeout: 5000 }, () => {
+    const { host } = mount("/docs/charts/line");
+    const line = item(host, "Line");
+    const tabStops = [
+      ...host.querySelectorAll<HTMLElement>("[role=treeitem]"),
+    ].filter((el) => el.tabIndex === 0);
+
+    expect(line.getAttribute("aria-current")).toBe("page");
+    expect(tabStops).toStrictEqual([line]);
+  });
+
+  it("arrow keys move and expand", { timeout: 5000 }, () => {
+    const { host } = mount("/docs");
+
+    expect(rows(host)).not.toContain("Bar");
+
+    const intro = item(host, "Intro");
+    intro.focus();
+    press(intro, "ArrowDown");
+    const charts = item(host, "Charts");
+
+    expect(document.activeElement).toBe(charts);
+
+    press(charts, "ArrowRight");
+
+    expect(isExpanded(host, "Charts")).toBe("true");
+    expect(rows(host)).toContain("Bar");
+
+    press(charts, "ArrowRight");
+
+    expect(document.activeElement).toBe(item(host, "Bar"));
+  });
+
+  it(
+    "the left arrow key goes to the parent, then collapses it",
+    { timeout: 5000 },
+    () => {
+      const { host } = mount("/docs/charts/bar");
+      const charts = item(host, "Charts");
+      const bar = item(host, "Bar");
+      bar.focus();
+      press(bar, "ArrowLeft");
+
+      expect(document.activeElement).toBe(charts);
+
+      press(charts, "ArrowLeft");
+
+      expect(isExpanded(host, "Charts")).toBe("false");
+    },
+  );
+
+  it("a folder that isn't collapsible stays open", { timeout: 5000 }, () => {
+    const { host } = mount("/docs");
+    const api = item(host, "API");
+
+    expect(api.getAttribute("aria-expanded")).toBe("true");
+
+    api.focus();
+    press(api, "ArrowLeft");
+
+    expect(rows(host)).toContain("Client");
+  });
+
+  it(
+    "alt+J/K move the remote cursor without moving focus",
+    { timeout: 5000 },
+    () => {
+      const { host } = mount("/docs");
+      const outside = document.createElement("button");
+      document.body.append(outside);
+      outside.focus();
+      try {
+        expect([alt(host, "J"), alt(host, "J"), alt(host, "K")]).toStrictEqual([
+          "Intro",
+          "Charts",
+          "Intro",
+        ]);
+        expect(document.activeElement).toBe(outside);
+
+        press(outside, "Escape");
+
+        expect(cursor(host)).toBeUndefined();
+      } finally {
+        outside.remove();
+      }
+    },
+  );
+
+  it(
+    "alt+L expands and enters a folder, Alt+H goes to the parent and collapses it",
+    { timeout: 5000 },
+    () => {
+      const { host } = mount("/docs");
+
+      expect([alt(host, "J"), alt(host, "J"), alt(host, "L")]).toStrictEqual([
+        "Intro",
+        "Charts",
+        "Charts",
+      ]);
+      expect(isExpanded(host, "Charts")).toBe("true");
+      expect([alt(host, "L"), alt(host, "H"), alt(host, "H")]).toStrictEqual([
+        "Bar",
+        "Charts",
+        "Charts",
+      ]);
+      expect(isExpanded(host, "Charts")).toBe("false");
+    },
+  );
+
+  it("alt+Enter opens the page under the cursor", { timeout: 5000 }, () => {
+    const { host, push } = mount("/docs");
+
+    expect([alt(host, "J"), alt(host, "J"), alt(host, "J")]).toStrictEqual([
+      "Intro",
+      "Charts",
+      "API",
+    ]);
+
+    press(document.body, "Enter", { altKey: true, code: "Enter" });
+
+    expect(push).toHaveBeenCalledWith("/docs/api");
+  });
 });

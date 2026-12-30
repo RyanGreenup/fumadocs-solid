@@ -1,269 +1,272 @@
 import type { JSX } from "@solidjs/web";
-import type * as PageTree from "fumadocs-core/page-tree";
+import type {
+  Item as PageTreeItem,
+  Folder as PageTreeFolder,
+  Separator as PageTreeSeparator,
+  Node as PageTreeNode,
+} from "fumadocs-core/page-tree";
+import type { Component, Accessor } from "solid-js";
 
+import { createTreeController, Tree } from "@ui-sdk/solid/tree";
 import {
-  createTreeController,
-  Tree,
-  type TreeItemData,
-} from "@ui-sdk/solid/tree";
-import {
-  type Component,
+  dynamicComponent,
+  Show,
+  For,
   createMemo,
   createSignal,
-  For,
-  onCleanup,
-  onSettled,
-  Show,
   untrack,
+  onSettled,
 } from "solid-js";
 
-import { useTreeContext, useTreePath } from "@/contexts/tree";
+import { useTreePath, useTreeContext } from "@/contexts/tree";
 import { usePathname } from "@/framework";
+import { solidNode } from "@/utils/solid-node";
 import { isActive } from "@/utils/urls";
 
-import * as Base from "./base";
-import { useSidebar } from "./base";
+import type {
+  SidebarSeparator as BaseSeparator,
+  SidebarFolder as BaseFolder,
+  SidebarFolderLink as BaseFolderLink,
+  SidebarFolderContent as BaseFolderContent,
+  SidebarFolderTrigger as BaseFolderTrigger,
+  SidebarItem as BaseItem,
+  SidebarTreeHandle,
+} from "./base";
+import type { TreeIndex } from "./page-tree/data";
 
-interface TreeIndex {
-  items: TreeItemData[];
-  values: Map<PageTree.Node, string>;
-  urls: Map<string, string>;
-  pinned: string[];
+import { useSidebar, SidebarTreeContext } from "./base";
+import { textOf, initialExpanded, indexTree } from "./page-tree/data";
+
+interface SidebarPageTreeComponents {
+  Item: Component<{ item: PageTreeItem }>;
+  Folder: Component<{ item: PageTreeFolder; children: JSX.Element }>;
+  Separator: Component<{ item: PageTreeSeparator }>;
 }
 
-function textOf(name: unknown): string {
-  return typeof name === "string" ? name : "";
+interface InternalComponents {
+  SidebarSeparator: typeof BaseSeparator;
+  SidebarFolder: typeof BaseFolder;
+  SidebarFolderLink: typeof BaseFolderLink;
+  SidebarFolderContent: typeof BaseFolderContent;
+  SidebarFolderTrigger: typeof BaseFolderTrigger;
+  SidebarItem: typeof BaseItem;
 }
 
-/** The page tree as ui-sdk tree data, so the tree knows rows it hasn't rendered. */
-function indexTree(root: { children: PageTree.Node[] }): TreeIndex {
-  const values = new Map<PageTree.Node, string>();
-  const urls = new Map<string, string>();
-  const pinned: string[] = [];
-  function walk(nodes: PageTree.Node[], path: string): TreeItemData[] {
-    const out: TreeItemData[] = [];
-    nodes.forEach((node, i) => {
-      if (node.type === "separator") return;
-      if (node.type === "folder") {
-        const value = node.$id ?? `${path}/${i}:${textOf(node.name)}`;
-        values.set(node, value);
-        if (node.collapsible === false) pinned.push(value);
-        if (node.index) urls.set(value, node.index.url);
-        out.push({
-          value,
-          label: textOf(node.name),
-          href: node.index?.url,
-          children: walk(node.children, value),
-        });
-        return;
+/** What every node needs to render itself and the nodes below it. */
+interface NodeContext {
+  parts: InternalComponents;
+  /** Replacements that the caller passed to the page tree. */
+  custom: Partial<SidebarPageTreeComponents>;
+  index: Accessor<TreeIndex>;
+}
+
+interface NodeProps<Node> {
+  node: Node;
+  context: NodeContext;
+}
+
+function SeparatorNode(props: NodeProps<PageTreeSeparator>): JSX.Element {
+  const Separator = dynamicComponent(
+    () => props.context.parts.SidebarSeparator,
+  );
+  return (
+    <Show
+      when={props.context.custom.Separator}
+      keyed
+      fallback={
+        <Separator>
+          {solidNode(props.node.icon)}
+          {solidNode(props.node.name)}
+        </Separator>
       }
-      values.set(node, node.url);
-      urls.set(node.url, node.url);
-      out.push({ value: node.url, label: textOf(node.name), href: node.url });
-    });
-    return out;
-  }
-  return { items: walk(root.children, ""), values, urls, pinned };
+    >
+      {(Custom) => <Custom item={props.node} />}
+    </Show>
+  );
 }
 
-export interface SidebarPageTreeComponents {
-  Item: Component<{ item: PageTree.Item }>;
-  Folder: Component<{ item: PageTree.Folder; children: JSX.Element }>;
-  Separator: Component<{ item: PageTree.Separator }>;
-}
-
-type InternalComponents = Pick<
-  typeof Base,
-  | "SidebarSeparator"
-  | "SidebarFolder"
-  | "SidebarFolderLink"
-  | "SidebarFolderContent"
-  | "SidebarFolderTrigger"
-  | "SidebarItem"
->;
-
-function initialExpanded(
-  index: TreeIndex,
-  root: { children: PageTree.Node[] },
-  defaultOpenLevel: number,
-  pathname: string,
-): string[] {
-  const open: string[] = [...index.pinned];
-  function walk(nodes: PageTree.Node[], depth: number): boolean {
-    let hasActive = false;
-    for (const node of nodes) {
-      if (node.type === "page") {
-        if (isActive(node.url, pathname)) hasActive = true;
-      } else if (node.type === "folder") {
-        const value = index.values.get(node)!;
-        const active =
-          walk(node.children, depth + 1) ||
-          (!!node.index && isActive(node.index.url, pathname));
-        if (active || (node.defaultOpen ?? defaultOpenLevel >= depth))
-          open.push(value);
-        if (active) hasActive = true;
-      }
-    }
-    return hasActive;
-  }
-  walk(root.children, 1);
-  return open;
-}
-
-export function createPageTreeRenderer({
-  SidebarFolder,
-  SidebarFolderContent,
-  SidebarFolderLink,
-  SidebarFolderTrigger,
-  SidebarSeparator,
-  SidebarItem,
-}: InternalComponents) {
-  return function SidebarPageTree(
-    components: Partial<SidebarPageTreeComponents>,
-  ) {
-    const tree = useTreeContext();
-    const pathname = usePathname();
-    const index = createMemo(() => indexTree(tree.root));
-
-    function renderNode(node: PageTree.Node): JSX.Element {
-      if (node.type === "separator") {
-        return (
-          <Show
-            when={components.Separator}
-            keyed
-            fallback={
-              <SidebarSeparator>
-                {node.icon as JSX.Element}
-                {node.name as JSX.Element}
-              </SidebarSeparator>
-            }
-          >
-            {(Separator) => <Separator item={node} />}
-          </Show>
-        );
-      }
-
-      if (node.type === "folder") {
-        return (
-          <Show
-            when={components.Folder}
-            keyed
-            fallback={
-              <SidebarFolder
-                value={index().values.get(node)}
-                label={textOf(node.name)}
-                collapsible={node.collapsible}
-                active={useTreePath().includes(node)}
-                defaultOpen={node.defaultOpen}
-              >
-                <Show
-                  when={node.index}
-                  keyed
-                  fallback={
-                    <SidebarFolderTrigger>
-                      {node.icon as JSX.Element}
-                      {node.name as JSX.Element}
-                    </SidebarFolderTrigger>
-                  }
-                >
-                  {(index) => (
-                    <SidebarFolderLink
-                      href={index.url}
-                      active={isActive(index.url, pathname())}
-                      external={index.external}
-                    >
-                      {node.icon as JSX.Element}
-                      {node.name as JSX.Element}
-                    </SidebarFolderLink>
-                  )}
-                </Show>
-                <SidebarFolderContent>
-                  <For each={node.children}>{renderNode}</For>
-                </SidebarFolderContent>
-              </SidebarFolder>
-            }
-          >
-            {(Folder) => (
-              <Folder item={node}>
-                <For each={node.children}>{renderNode}</For>
-              </Folder>
-            )}
-          </Show>
-        );
-      }
-
-      return (
-        <Show
-          when={components.Item}
-          keyed
-          fallback={
-            <SidebarItem
-              value={index().values.get(node)}
-              label={textOf(node.name)}
-              href={node.url}
-              external={node.external}
-              active={isActive(node.url, pathname())}
-              icon={node.icon as JSX.Element}
-            >
-              {node.name as JSX.Element}
-            </SidebarItem>
-          }
+function PageNode(props: NodeProps<PageTreeItem>): JSX.Element {
+  const pathname = usePathname();
+  const Item = dynamicComponent(() => props.context.parts.SidebarItem);
+  return (
+    <Show
+      when={props.context.custom.Item}
+      keyed
+      fallback={
+        <Item
+          value={props.context.index().values.get(props.node)}
+          label={textOf(props.node.name)}
+          href={props.node.url}
+          external={props.node.external}
+          active={isActive(props.node.url, pathname())}
+          icon={solidNode(props.node.icon)}
         >
-          {(Item) => <Item item={node} />}
-        </Show>
-      );
-    }
+          {solidNode(props.node.name)}
+        </Item>
+      }
+    >
+      {(Custom) => <Custom item={props.node} />}
+    </Show>
+  );
+}
 
-    const nodes = () => <For each={tree.root.children}>{renderNode}</For>;
-    if (untrack(() => components.Folder || components.Item)) return nodes();
+function FolderName(props: NodeProps<PageTreeFolder>): JSX.Element {
+  const pathname = usePathname();
+  const Trigger = dynamicComponent(
+    () => props.context.parts.SidebarFolderTrigger,
+  );
+  const FolderLink = dynamicComponent(
+    () => props.context.parts.SidebarFolderLink,
+  );
+  return (
+    <Show
+      when={props.node.index}
+      keyed
+      fallback={
+        <Trigger>
+          {solidNode(props.node.icon)}
+          {solidNode(props.node.name)}
+        </Trigger>
+      }
+    >
+      {(page) => (
+        <FolderLink
+          href={page.url}
+          active={isActive(page.url, pathname())}
+          external={page.external}
+        >
+          {solidNode(props.node.icon)}
+          {solidNode(props.node.name)}
+        </FolderLink>
+      )}
+    </Show>
+  );
+}
 
-    const sidebar = useSidebar();
-    const current = createMemo(() => {
-      for (const [value, url] of index().urls)
-        if (isActive(url, pathname())) return value;
-      return null;
-    });
-    const [expanded, setExpandedRaw] = createSignal<string[]>(
-      untrack(() =>
-        initialExpanded(
-          index(),
-          tree.root,
-          sidebar.defaultOpenLevel,
-          pathname(),
-        ),
-      ),
+function FolderNode(props: NodeProps<PageTreeFolder>): JSX.Element {
+  const Folder = dynamicComponent(() => props.context.parts.SidebarFolder);
+  const Content = dynamicComponent(
+    () => props.context.parts.SidebarFolderContent,
+  );
+  const children = (): JSX.Element => (
+    <TreeNodes nodes={props.node.children} context={props.context} />
+  );
+  return (
+    <Show
+      when={props.context.custom.Folder}
+      keyed
+      fallback={
+        <Folder
+          value={props.context.index().values.get(props.node)}
+          label={textOf(props.node.name)}
+          collapsible={props.node.collapsible}
+          active={useTreePath().includes(props.node)}
+          defaultOpen={props.node.defaultOpen}
+        >
+          <FolderName {...props} />
+          <Content>{children()}</Content>
+        </Folder>
+      }
+    >
+      {(Custom) => <Custom item={props.node}>{children()}</Custom>}
+    </Show>
+  );
+}
+
+function TreeNodes(props: {
+  nodes: PageTreeNode[];
+  context: NodeContext;
+}): JSX.Element {
+  return (
+    <For each={props.nodes}>
+      {(node) => {
+        if (node.type === "separator") {
+          return <SeparatorNode node={node} context={props.context} />;
+        }
+        return node.type === "folder" ? (
+          <FolderNode node={node} context={props.context} />
+        ) : (
+          <PageNode node={node} context={props.context} />
+        );
+      }}
+    </For>
+  );
+}
+
+/** Registers the nodes inside it with the sidebar as one ui-sdk tree. */
+function TreeRoot(props: {
+  index: Accessor<TreeIndex>;
+  children: JSX.Element;
+}): JSX.Element {
+  const tree = useTreeContext();
+  const pathname = usePathname();
+  const sidebar = useSidebar();
+  const current = createMemo(() => {
+    const path = pathname();
+    return [...props.index().urls].find(([, url]) => isActive(url, path))?.[0];
+  });
+  const [expanded, setExpandedRaw] = createSignal<string[]>(
+    untrack(() =>
+      initialExpanded(props.index(), tree.root, {
+        defaultOpenLevel: sidebar.defaultOpenLevel,
+        pathname: pathname(),
+      }),
+    ),
+  );
+  const setExpanded = (next: string[]): void => {
+    setExpandedRaw([...new Set([...props.index().pinned, ...next])]);
+  };
+  const controller = createTreeController();
+  const handle: SidebarTreeHandle = {
+    controller,
+    items: () => props.index().items,
+    expanded,
+    setExpanded,
+    current,
+  };
+  onSettled(() => sidebar.registerTree(handle));
+
+  return (
+    <Tree
+      aria-label="Docs"
+      mode="none"
+      items={props.index().items}
+      current={current()}
+      expanded={expanded()}
+      onExpandedChange={(next) => {
+        setExpanded(next);
+      }}
+      controller={controller}
+      class="contents"
+    >
+      <SidebarTreeContext value={handle}>{props.children}</SidebarTreeContext>
+    </Tree>
+  );
+}
+
+/** Creates the component that renders the page tree with a layout's sidebar parts. */
+function createPageTreeRenderer(
+  parts: InternalComponents,
+): Component<Partial<SidebarPageTreeComponents>> {
+  return function SidebarPageTree(custom): JSX.Element {
+    const tree = useTreeContext();
+    const index = createMemo(() => indexTree(tree.root));
+    const context: NodeContext = { parts, custom, index };
+    // Custom folders and items are not tree items, so they render as a plain list.
+    const isPlain = untrack(() => Boolean(custom.Folder ?? custom.Item));
+    const nodes = (): JSX.Element => (
+      <TreeNodes nodes={tree.root.children} context={context} />
     );
-    const setExpanded = (next: string[]) =>
-      setExpandedRaw([...new Set([...index().pinned, ...next])]);
-    const controller = createTreeController();
-    const handle: Base.SidebarTreeHandle = {
-      controller,
-      items: () => index().items,
-      expanded,
-      setExpanded,
-      current,
-    };
-    let unregister: (() => void) | undefined;
-    onSettled(() => {
-      unregister = sidebar.registerTree(handle);
-    });
-    onCleanup(() => unregister?.());
-
     return (
-      <Tree
-        aria-label="Docs"
-        mode="none"
-        items={index().items}
-        current={current()}
-        expanded={expanded()}
-        onExpandedChange={(next) => setExpanded(next)}
-        controller={controller}
-        class="contents"
+      <Show
+        when={isPlain}
+        fallback={<TreeRoot index={index}>{nodes()}</TreeRoot>}
       >
-        <Base.SidebarTreeContext value={handle}>
-          {nodes()}
-        </Base.SidebarTreeContext>
-      </Tree>
+        {nodes()}
+      </Show>
     );
   };
 }
+
+export type { SidebarPageTreeComponents };
+export { createPageTreeRenderer };
