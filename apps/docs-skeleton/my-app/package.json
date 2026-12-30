@@ -11,9 +11,9 @@
     "preview": "vite preview",
     "test": "vitest run --config tests/mdx/vitest.config.ts",
     "check-types": "tsc --noEmit",
-    "lint": "oxlint",
+    "lint": "oxlint --type-aware --type-check . && oxfmt -c oxfmt.config.ts --check .",
     "format": "oxfmt -c oxfmt.config.ts --write .",
-    "fix": "oxlint --fix",
+    "fix": "oxlint --fix --fix-suggestions --type-aware --type-check .",
     "stress:docs": "node scripts/gen-stress-docs.ts",
     "stress:clean": "node scripts/gen-stress-docs.ts --clean"
   },
