@@ -1,0 +1,10 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // The Vercel preset writes the build to .vercel/output, not dist.
+    "build": {
+      "outputs": [".vercel/output/**"]
+    }
+  }
+}
