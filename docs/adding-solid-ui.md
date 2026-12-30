@@ -40,7 +40,7 @@ Before you start, the app must:
 
 - Use Solid 2.0 (`solid-js` from the `solid2` catalog).
 - Build with Vite and `@solidjs/vite-plugin`.
-- Pass `pnpm run check` (see [aligning-a-package.md](aligning-a-package.md)).
+- Pass `cargo xtask check` (see [aligning-a-package.md](aligning-a-package.md)).
 
 Run every command below from the app directory, for example
 `apps/storybook/web`.
@@ -163,6 +163,7 @@ const additionalIgnorePatterns = ["src/components/ui/**", "src/lib/utils.ts"];
 
 export default defineConfig({
   extends: [solid, vite, tanstackRouter],
+  settings: solid.settings,
   ignorePatterns: ["src/routeTree.gen.ts", ...additionalIgnorePatterns],
   // ...
 });
@@ -237,7 +238,7 @@ from the nav in `src/routes/__root.tsx`.
 
 2. Run `pnpm dev` and open the page. Check that the components use the theme
    (rounded card, dark primary button) and that they respond to clicks.
-3. Run `pnpm run check` at the repository root.
+3. Run `cargo xtask check` at the repository root.
 
 In development, the browser console may show `RUN_WITH_ANCESTOR_OWNER` warnings
 from `src/components/ui/button.tsx`. They come from Solid's development checks
