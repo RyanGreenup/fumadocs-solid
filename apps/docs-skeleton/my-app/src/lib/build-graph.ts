@@ -2,6 +2,7 @@ import { source } from "@/lib/source";
 
 import type { Graph } from "../components/graph-view";
 
+/** The docs pages, and the links that their text makes to each other. */
 export function buildGraph(): Graph {
   const pages = source.getPages();
   const graph: Graph = { links: [], nodes: [] };
@@ -14,15 +15,11 @@ export function buildGraph(): Graph {
       description: page.data.description,
     });
 
-    const { extractedReferences = [] } = page.data;
-    for (const ref of extractedReferences) {
+    for (const ref of page.data.extractedReferences) {
       const refPage = source.getPageByHref(ref.href);
-      if (!refPage) continue;
-
-      graph.links.push({
-        source: page.url,
-        target: refPage.page.url,
-      });
+      if (refPage) {
+        graph.links.push({ source: page.url, target: refPage.page.url });
+      }
     }
   }
 

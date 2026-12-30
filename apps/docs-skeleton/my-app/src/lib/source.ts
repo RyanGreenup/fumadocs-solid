@@ -1,12 +1,7 @@
 import type { StructuredData } from "fumadocs-core/mdx-plugins/remark-structure";
+import type { MetaData, PageData, StaticSource } from "fumadocs-core/source";
 
-import {
-  llms,
-  loader,
-  type MetaData,
-  type PageData,
-  type StaticSource,
-} from "fumadocs-core/source";
+import { llms, loader } from "fumadocs-core/source";
 
 import { docsRoute } from "./shared";
 
@@ -27,16 +22,18 @@ const metadata = import.meta.glob<MetaData>("/content/docs/**/meta.json", {
   import: "default",
 });
 const base = "/content/docs/";
-const pages = Object.entries(documents).map(([path, doc]) => ({
-  type: "page" as const,
-  path: path.slice(base.length),
-  data: {
-    ...doc.frontmatter,
-    structuredData: doc.structuredData,
-    extractedReferences: doc.extractedReferences,
-    markdown: doc._markdown,
-  },
-}));
+const pages = Object.entries(documents).map(
+  ([path, { _markdown: markdown, ...doc }]) => ({
+    type: "page" as const,
+    path: path.slice(base.length),
+    data: {
+      ...doc.frontmatter,
+      structuredData: doc.structuredData,
+      extractedReferences: doc.extractedReferences,
+      markdown,
+    },
+  }),
+);
 const metas = Object.entries(metadata).map(([path, data]) => ({
   type: "meta" as const,
   path: path.slice(base.length),

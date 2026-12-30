@@ -1,3 +1,6 @@
+import type { InferToolOutput } from "ai";
+import type { DocumentData } from "flexsearch";
+
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { createFileRoute } from "@tanstack/solid-router";
 import {
@@ -7,9 +10,9 @@ import {
   streamText,
   tool,
   toUIMessageStream,
-  type InferToolOutput,
 } from "ai";
-import { Document, type DocumentData } from "flexsearch";
+import { Document } from "flexsearch";
+import { env } from "node:process";
 import { z } from "zod";
 
 import { source } from "@/lib/source";
@@ -22,9 +25,9 @@ interface CustomDocument extends DocumentData {
   description: string;
   content: string;
 }
-let searchServer: Document<CustomDocument> | undefined;
+let searchServer!: Document<CustomDocument> | undefined;
 
-function createSearchServer() {
+function createSearchServer(): Document<CustomDocument> {
   const search = new Document<CustomDocument>({
     document: {
       id: "url",
@@ -45,8 +48,18 @@ function createSearchServer() {
   return search;
 }
 
+const requestSchema = z.object({
+  messages: z
+    .array(
+      z.custom<ChatUIMessage>(
+        (message) => typeof message === "object" && message !== null,
+      ),
+    )
+    .default([]),
+});
+
 const openrouter = createOpenRouter({
-  apiKey: process.env.OPENROUTER_API_KEY,
+  apiKey: env.OPENROUTER_API_KEY,
 });
 
 /** Define the system prompt. Update it to provide more specific information. */
@@ -58,34 +71,45 @@ const systemPrompt = [
   "If you cannot find the answer in search results, say you do not know and suggest a better search query.",
 ].join("\n");
 
+const searchTool = tool({
+  description: "Search the docs content and return raw JSON results.",
+  inputSchema: z.object({
+    query: z.string(),
+    limit: z.number().int().min(1).max(100).default(10),
+  }),
+  async execute({ query, limit }): Promise<InferToolOutput<SearchTool>> {
+    searchServer ??= createSearchServer();
+    const results = await searchServer.searchAsync(query, {
+      limit,
+      merge: true,
+      enrich: true,
+    });
+    return results;
+  },
+}) satisfies SearchTool;
+
 export const Route = createFileRoute("/api/chat")({
   server: {
     handlers: {
       POST: async (ctx) => {
         const req = ctx.request;
-        const reqJson = await req.json();
+        const { messages } = requestSchema.parse(await req.json());
 
         const result = streamText({
           model: openrouter.chat(
-            process.env.OPENROUTER_MODEL ?? "anthropic/claude-sonnet-5.5",
+            env.OPENROUTER_MODEL ?? "anthropic/claude-sonnet-5.5",
           ),
           stopWhen: stepCountIs(5),
           tools: {
             search: searchTool,
           },
           instructions: systemPrompt,
-          messages: await convertToModelMessages<ChatUIMessage>(
-            reqJson.messages ?? [],
-            {
-              convertDataPart(part) {
-                if (part.type === "data-client")
-                  return {
-                    type: "text",
-                    text: `[Client Context: ${JSON.stringify(part.data)}]`,
-                  };
-              },
-            },
-          ),
+          messages: await convertToModelMessages<ChatUIMessage>(messages, {
+            convertDataPart: (part) => ({
+              type: "text",
+              text: `[Client Context: ${JSON.stringify(part.data)}]`,
+            }),
+          }),
           toolChoice: "auto",
         });
 
@@ -96,19 +120,3 @@ export const Route = createFileRoute("/api/chat")({
     },
   },
 });
-
-const searchTool = tool({
-  description: "Search the docs content and return raw JSON results.",
-  inputSchema: z.object({
-    query: z.string(),
-    limit: z.number().int().min(1).max(100).default(10),
-  }),
-  async execute({ query, limit }): Promise<InferToolOutput<SearchTool>> {
-    searchServer ??= createSearchServer();
-    return searchServer.searchAsync(query, {
-      limit,
-      merge: true,
-      enrich: true,
-    });
-  },
-}) satisfies SearchTool;

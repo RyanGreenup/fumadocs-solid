@@ -12,6 +12,7 @@ export const homeLinks = [
   { text: "Examples", url: `${docsRoute}/${componentGuide}#follow-a-question` },
 ];
 
+/** The options that every layout of the site shares. */
 export function baseOptions(): BaseLayoutProps {
   return {
     nav: {

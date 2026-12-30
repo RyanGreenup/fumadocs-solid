@@ -18,20 +18,19 @@ const llmMiddleware = createMiddleware().server(({ next, request }) => {
   // files like `/docs/page.md` are served by their routes
   if (
     url.pathname.startsWith(docsRoute) &&
-    !/\.(md|txt)$/.test(url.pathname) &&
+    !url.pathname.endsWith(".md") &&
+    !url.pathname.endsWith(".txt") &&
     isMarkdownPreferred(request)
   ) {
     url.pathname += ".md";
 
     // this URL has two representations, selected by `Accept`
-    throw redirect({ href: url.href, headers: { Vary: "Accept" } });
+    redirect({ throw: true, href: url.href, headers: { Vary: "Accept" } });
   }
 
   return next();
 });
 
-export const startInstance = createStart(() => {
-  return {
-    requestMiddleware: [csrfMiddleware, llmMiddleware],
-  };
-});
+export const startInstance = createStart(() => ({
+  requestMiddleware: [csrfMiddleware, llmMiddleware],
+}));

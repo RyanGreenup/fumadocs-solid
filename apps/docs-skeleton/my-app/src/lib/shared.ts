@@ -9,9 +9,14 @@ export const gitConfig = {
   branch: "main",
 };
 
-export function getPageImageUrl(page: { slugs: string[]; locale?: string }) {
+/** The address of a page's social preview image, and its path segments. */
+export function getPageImageUrl(page: { slugs: string[]; locale?: string }): {
+  segments: string[];
+  url: string;
+} {
   const segments = [...page.slugs, "image.webp"];
 
-  const prefix = page.locale ? `/${page.locale}` : "";
+  const locale = page.locale ?? "";
+  const prefix = locale === "" ? "" : `/${locale}`;
   return { segments, url: `${prefix}${docsImageRoute}/${segments.join("/")}` };
 }

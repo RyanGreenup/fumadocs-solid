@@ -1,4 +1,4 @@
-import "@tanstack/solid-start/server-only";
+// The `.server` suffix makes TanStack Start refuse this file in the browser bundle.
 import { container, image, text } from "takumi-js/helpers";
 import { defaultFallbacks, Renderer } from "takumi-js/node";
 
@@ -7,11 +7,16 @@ import backdrop from "@/assets/social.png?inline";
 const renderer = new Renderer();
 const loadFallbacks = defaultFallbacks();
 
-export async function renderOGImage(props: {
+/** Draws the social preview image of a page. */
+export async function renderOGImage({
+  site,
+  title,
+  description = "",
+}: {
   site: string;
   title: string;
   description?: string;
-}) {
+}): Promise<Response> {
   const card = container({
     style: {
       display: "flex",
@@ -32,22 +37,22 @@ export async function renderOGImage(props: {
           zIndex: -1,
         },
       }),
-      text(props.site, {
+      text(site, {
         marginLeft: 68,
         fontSize: 36,
         fontWeight: 700,
         lineHeight: 1,
       }),
-      text(props.title, {
+      text(title, {
         width: 610,
         marginTop: 68,
-        fontSize: props.title.length > 32 ? 58 : 70,
+        fontSize: title.length > 32 ? 58 : 70,
         lineHeight: 1.1,
         fontWeight: 800,
         letterSpacing: -2,
         lineClamp: 3,
       }),
-      text(props.description ?? "", {
+      text(description, {
         width: 580,
         marginTop: 24,
         fontSize: 30,

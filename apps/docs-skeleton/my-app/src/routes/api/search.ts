@@ -7,11 +7,11 @@ import { source } from "@/lib/source";
 // has no words a reader would search for, and shows in results as raw props.
 const hasProse = (content: string): boolean =>
   content
-    .replace(/<[^>]*>/g, "")
-    .replace(/\{[^}]*\}/g, "")
+    .replaceAll(/\{[^{}]*\}/gu, "")
+    .replaceAll(/<[^<>]*>/gu, "")
     .trim() !== "";
 
-const server = createFromSource(source, {
+const { GET: search } = createFromSource(source, {
   // https://docs.orama.com/docs/orama-js/supported-languages
   language: "english",
   buildIndex: (page) => {
@@ -34,7 +34,7 @@ const server = createFromSource(source, {
 export const Route = createFileRoute("/api/search")({
   server: {
     handlers: {
-      GET: async ({ request }) => server.GET(request),
+      GET: ({ request }) => search(request),
     },
   },
 });

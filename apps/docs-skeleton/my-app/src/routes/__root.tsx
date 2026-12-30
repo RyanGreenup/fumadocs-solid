@@ -6,6 +6,20 @@ import { RootProvider } from "fumadocs-ui/provider/tanstack";
 import { appName } from "@/lib/shared";
 import siteCss from "@/styles/site.css?url";
 
+function RootDocument(props: { children: JSX.Element }): JSX.Element {
+  return (
+    <html lang="en">
+      <head>
+        <HeadContent />
+      </head>
+      <body class="flex flex-col min-h-screen">
+        <RootProvider>{props.children}</RootProvider>
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
 export const Route = createRootRoute({
   head: () => ({
     meta: [
@@ -27,17 +41,3 @@ export const Route = createRootRoute({
   }),
   shellComponent: RootDocument,
 });
-
-function RootDocument(props: { children: JSX.Element }) {
-  return (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body class="flex flex-col min-h-screen">
-        <RootProvider>{props.children}</RootProvider>
-        <Scripts />
-      </body>
-    </html>
-  );
-}

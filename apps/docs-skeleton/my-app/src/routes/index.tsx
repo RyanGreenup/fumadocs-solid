@@ -1,3 +1,5 @@
+import type { JSX } from "@solidjs/web";
+
 import { ArrowRight, ArrowUpRight, Blocks } from "@lucide/solid";
 import { createFileRoute, Link } from "@tanstack/solid-router";
 import { HomeLayout } from "fumadocs-ui/layouts/home";
@@ -35,17 +37,7 @@ const home = {
   ],
 };
 
-export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: `${appName} ${home.tagline}` },
-      { name: "description", content: home.description },
-    ],
-  }),
-  component: Home,
-});
-
-function Home() {
+function Home(): JSX.Element {
   return (
     <HomeLayout {...baseOptions()} class="home" links={homeLinks}>
       <section class="home-hero">
@@ -71,9 +63,9 @@ function Home() {
           <For each={home.guides}>
             {(guide) => (
               <Link to="/docs/$" params={{ _splat: guide.slug }}>
-                <span class={"home-sprite home-sprite-" + guide.icon}>
+                <span class={`home-sprite home-sprite-${guide.icon}`}>
                   <img
-                    src={"/home/" + guide.icon + ".png"}
+                    src={`/home/${guide.icon}.png`}
                     alt=""
                     width="48"
                     height="48"
@@ -104,3 +96,13 @@ function Home() {
     </HomeLayout>
   );
 }
+
+export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: `${appName} ${home.tagline}` },
+      { name: "description", content: home.description },
+    ],
+  }),
+  component: Home,
+});

@@ -7,7 +7,7 @@ export const Route = createFileRoute("/llms-full.txt")({
     handlers: {
       GET: async ({ request }) =>
         (await docsLlms.serve(new URL(request.url).pathname)) ??
-        new Response(null, { status: 404 }),
+        new Response(undefined, { status: 404 }),
     },
   },
 });

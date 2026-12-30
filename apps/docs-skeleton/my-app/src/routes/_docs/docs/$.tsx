@@ -1,4 +1,6 @@
+import type { JSX } from "@solidjs/web";
 import type { TOCItemType } from "fumadocs-core/toc";
+import type { Component } from "solid-js";
 
 import { dynamic } from "@solidjs/web";
 import {
@@ -6,6 +8,7 @@ import {
   Link,
   notFound,
   rootRouteId,
+  useLoaderData,
 } from "@tanstack/solid-router";
 import { createServerFn } from "@tanstack/solid-start";
 import {
@@ -17,7 +20,7 @@ import {
   PageBreadcrumb,
   ViewOptionsPopover,
 } from "fumadocs-ui/layouts/docs/page";
-import { createMemo, lazyModule, type Component } from "solid-js";
+import { createMemo, lazyModule } from "solid-js";
 
 import { mdxComponents } from "@/components/mdx";
 import { appName, getPageImageUrl, gitConfig } from "@/lib/shared";
@@ -36,30 +39,16 @@ const pages = Object.fromEntries(
   ),
 );
 
-export const Route = createFileRoute("/_docs/docs/$")({
-  component: Page,
-  loader: async ({ params }) => {
-    const data = await serverLoader({ data: params._splat?.split("/") ?? [] });
-    await pages[data.path].preload();
-    return data;
-  },
-  head: ({ loaderData }) => ({
-    meta: loaderData
-      ? [
-          { title: `${loaderData.title} · ${appName}` },
-          { name: "description", content: loaderData.description },
-          { property: "og:title", content: loaderData.title },
-          { property: "og:image", content: loaderData.imageUrl },
-        ]
-      : [],
-  }),
-});
+function pageNotFound(): never {
+  notFound({ routeId: rootRouteId, throw: true });
+  // `notFound` does not say in its type that it throws.
+  throw new Error("Page not found");
+}
 
 const serverLoader = createServerFn({ method: "GET" })
   .validator((slugs: string[]) => slugs)
   .handler(({ data: slugs }) => {
-    const page = source.getPage(slugs);
-    if (!page) throw notFound({ routeId: rootRouteId });
+    const page = source.getPage(slugs) ?? pageNotFound();
     return {
       path: `/content/docs/${page.path}`,
       title: page.data.title,
@@ -69,8 +58,8 @@ const serverLoader = createServerFn({ method: "GET" })
     };
   });
 
-function Page() {
-  const data = Route.useLoaderData();
+function Page(): JSX.Element {
+  const data = useLoaderData({ from: "/_docs/docs/$" });
   const page = createMemo(() => {
     const load = pages[data().path];
     return load.peek() ?? load();
@@ -110,3 +99,22 @@ function Page() {
     </DocsPage>
   );
 }
+
+export const Route = createFileRoute("/_docs/docs/$")({
+  component: Page,
+  loader: async ({ params: { _splat: path } }) => {
+    const data = await serverLoader({ data: path?.split("/") ?? [] });
+    await pages[data.path].preload();
+    return data;
+  },
+  head: ({ loaderData }) => ({
+    meta: loaderData
+      ? [
+          { title: `${loaderData.title} · ${appName}` },
+          { name: "description", content: loaderData.description },
+          { property: "og:title", content: loaderData.title },
+          { property: "og:image", content: loaderData.imageUrl },
+        ]
+      : [],
+  }),
+});
