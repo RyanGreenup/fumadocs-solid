@@ -11,7 +11,10 @@
         "tests/**",
         "package.json",
         "tsconfig.json",
-        "tsdown.config.ts"
+        "tsdown.config.ts",
+        // Gitignored output of generate-artifacts; explicit globs ignore
+        // .gitignore, and hashing it makes a fresh checkout hash differently.
+        "!src/generated/recommended/**"
       ]
     },
     "check-types": {
