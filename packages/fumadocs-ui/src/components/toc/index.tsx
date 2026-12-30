@@ -1,16 +1,13 @@
 import type { JSX } from "@solidjs/web";
+import type { PartProps } from "@ui-sdk/solid/primitive";
 import type { TOCItemType } from "fumadocs-core/toc";
+import type { Accessor } from "solid-js";
 
+import { createParts, usePart, usePrimitive } from "@ui-sdk/solid/primitive";
 import {
-  createParts,
-  type PartProps,
-  usePart,
-  usePrimitive,
-} from "@ui-sdk/solid/primitive";
-import {
-  type Accessor,
   createContext,
   createEffect,
+  createMemo,
   createSignal,
   omit,
   useContext,
@@ -18,15 +15,16 @@ import {
 
 import { cn } from "@/utils/cn";
 
-import { toc, type TOCItemInfo as Info, type TOCOptions } from "./toc";
+import type { TOCItemInfo as Info, TOCOptions } from "./toc";
 
-export type TOCItemInfo = Info<TOCItemType>;
+import { toc } from "./toc";
+
+type TOCItemInfo = Info<TOCItemType>;
 
 type Selector<T> = (items: TOCItemInfo[]) => T;
 const TOCContext = createContext<{
   items: TOCItemType[];
   infos: Accessor<TOCItemInfo[]>;
-  selected: WeakMap<Selector<unknown>, unknown>;
 }>();
 
 const parts = createParts(toc, {
@@ -36,19 +34,21 @@ const parts = createParts(toc, {
   track: "div",
 });
 
-export const TOCList = parts.List;
-export const TOCTrack = parts.Track;
+const TOCList = parts.List;
+const TOCTrack = parts.Track;
 
-export function useTOCItems(): TOCItemType[] {
-  return useContext(TOCContext)?.items ?? [];
+/** Reads the items of the table of contents. */
+function useTOCItems(): TOCItemType[] {
+  return useContext(TOCContext).items;
 }
 
-export interface TOCProviderProps extends Pick<TOCOptions, "single"> {
+interface TOCProviderProps extends Pick<TOCOptions, "single"> {
   toc: TOCItemType[];
   children?: JSX.Element;
 }
 
-export function TOCProvider(props: TOCProviderProps) {
+/** Tracks which headings are in view for the table of contents inside it. */
+function TOCProvider(props: TOCProviderProps): JSX.Element {
   const handle = usePrimitive(toc, () => ({
     items: props.toc,
     single: props.single,
@@ -59,13 +59,23 @@ export function TOCProvider(props: TOCProviderProps) {
       return props.toc;
     },
     infos,
-    selected: new WeakMap<Selector<unknown>, unknown>(),
   };
 
+  // The primitive returns the items it was given, without their full type.
+  const originals = new WeakMap<object, TOCItemType>();
   createEffect(
     () => props.toc,
-    () => {
-      const update = () => setInfos(handle.api.infos() as TOCItemInfo[]);
+    (items) => {
+      for (const item of items) {
+        originals.set(item, item);
+      }
+      const update = (): void => {
+        const next = handle.api.infos().flatMap((info) => {
+          const original = originals.get(info.original);
+          return original ? [{ ...info, original }] : [];
+        });
+        setInfos(next);
+      };
       update();
       return handle.api.subscribe(update);
     },
@@ -73,69 +83,63 @@ export function TOCProvider(props: TOCProviderProps) {
 
   return (
     <TOCContext value={context}>
-      {usePart(handle, "root", undefined, {
-        get children() {
-          return props.children;
-        },
-        render: (root) => root.children,
-      })}
+      {usePart(handle, "root", undefined, { render: () => props.children })}
     </TOCContext>
   );
 }
 
 /** Read a selection in JSX or a memo. Equal selections retain their identity. */
-export function useTOCSelector<T>(
+function useTOCSelector<T>(
   select: Selector<T>,
   isEqual: (a: T, b: T) => boolean = Object.is,
 ): T {
   const context = useContext(TOCContext);
-  if (!context)
-    throw new Error("Component must be used under <TOCProvider />.");
-  const value = select(context.infos());
-  if (isEqual === Object.is) return value;
-  const cache = context.selected;
-  if (cache.has(select)) {
-    const previous = cache.get(select) as T;
-    if (isEqual(previous, value)) return previous;
+  if (isEqual === Object.is) {
+    return select(context.infos());
   }
-  cache.set(select, value);
-  return value;
+  // The memo only changes, and reruns its reader, for a selection that is not equal.
+  // oxlint-disable-next-line solid/reactivity -- the caller reads the selection in its own tracking scope
+  return createMemo(() => select(context.infos()), { equals: isEqual })();
 }
 
-const selectItems = (items: TOCItemInfo[]) => items;
-const selectActiveId = (items: TOCItemInfo[]) =>
+const selectItems = (items: TOCItemInfo[]): TOCItemInfo[] => items;
+const selectActiveId = (items: TOCItemInfo[]): string | undefined =>
   items.find((item) => item.active)?.id;
-const selectActiveIds = (items: TOCItemInfo[]) =>
+const selectActiveIds = (items: TOCItemInfo[]): string[] =>
   items.filter((item) => item.active).map((item) => item.id);
 
-export function useItems(): TOCItemInfo[] {
+/** Reads every item with whether its heading is active. */
+function useItems(): TOCItemInfo[] {
   return useTOCSelector(selectItems);
 }
 
 /** The id of the top-most active heading. */
-export function useActiveAnchor(): string | undefined {
+function useActiveAnchor(): string | undefined {
   return useTOCSelector(selectActiveId);
 }
 
 /** The ids of every active heading. */
-export function useActiveAnchors(): string[] {
+function useActiveAnchors(): string[] {
   return useTOCSelector(
     selectActiveIds,
     (a, b) => a.length === b.length && a.every((id, i) => id === b[i]),
   );
 }
 
-export type TOCItemProps = Omit<PartProps<"a", { active: boolean }>, "href"> & {
+type TOCItemProps = Omit<PartProps<"a", { active: boolean }>, "href"> & {
   href: string;
   /** Scroll the item into view of the TOC when it becomes active. */
   autoScroll?: boolean;
 };
 
-export function TOCItem(props: TOCItemProps) {
-  return <parts.Item value={props.href} {...omit(props, "href")} />;
+/** A link to a heading, marked while the heading is active. */
+function TOCItem(props: TOCItemProps): JSX.Element {
+  const rest = omit(props, "href");
+  return <parts.Item value={props.href} {...rest} />;
 }
 
-export function TOCScrollArea(props: PartProps<"div">) {
+/** The scrolling area that keeps the active item in view. */
+function TOCScrollArea(props: PartProps<"div">): JSX.Element {
   return (
     <parts.ScrollArea
       {...props}
@@ -148,3 +152,17 @@ export function TOCScrollArea(props: PartProps<"div">) {
     />
   );
 }
+
+export type { TOCItemInfo, TOCProviderProps, TOCItemProps };
+export {
+  TOCList,
+  TOCTrack,
+  useTOCItems,
+  TOCProvider,
+  useTOCSelector,
+  useItems,
+  useActiveAnchor,
+  useActiveAnchors,
+  TOCItem,
+  TOCScrollArea,
+};

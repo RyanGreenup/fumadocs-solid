@@ -1,4 +1,4 @@
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 import type { TOCItemType } from "fumadocs-core/toc";
 
 import { createMemo, omit, Show } from "solid-js";
@@ -6,26 +6,35 @@ import { createMemo, omit, Show } from "solid-js";
 import { cn } from "@/utils/cn";
 import { t } from "@/utils/t";
 
-import type { TOCItemInfo, TOCTrackLayout } from "./toc";
+import type { TOCTrackLayout } from "./toc";
+import type { ItemBox } from "./track";
 
-import { TOCTrack, useTOCItems } from ".";
-import { createItem, lineOffset } from "./item";
+import { useTOCItems } from ".";
+import { createItem } from "./item";
+import { stepOf } from "./toc";
+import {
+  clipTrack,
+  drawTrack,
+  followTrack,
+  LineTrack,
+  measureItems,
+  trackElements,
+} from "./track";
 
-export interface TOCItemsProps extends ComponentProps<"div"> {
+interface TOCItemsProps extends ComponentProps<"div"> {
   thumbBox?: boolean;
 }
 
-export function TOCItems(props: TOCItemsProps) {
+/** A list beside a curved line, highlighted at the active items. */
+function TOCItems(props: TOCItemsProps): JSX.Element {
   const track = createMemo(() => {
     const items = useTOCItems();
     return items.length > 0 && { items, thumbBox: props.thumbBox !== false };
   });
 
+  const rest = omit(props, "thumbBox", "children");
   return (
-    <div
-      {...omit(props, "thumbBox", "children")}
-      class={cn("relative flex flex-col", props.class)}
-    >
+    <div {...rest} class={cn("relative flex flex-col", props.class)}>
       <Show when={track()} keyed>
         {(options) => <ThumbTrack {...options} />}
       </Show>
@@ -34,7 +43,8 @@ export function TOCItems(props: TOCItemsProps) {
   );
 }
 
-export function TOCEmpty() {
+/** Stands in for the list when the page has no headings. */
+function TOCEmpty(): JSX.Element {
   return (
     <div class="rounded-lg border bg-fd-card p-3 text-xs text-fd-muted-foreground">
       {t("No Headings")}
@@ -42,165 +52,139 @@ export function TOCEmpty() {
   );
 }
 
-interface ItemPosition {
-  x: number;
-  top: number;
-  bottom: number;
+interface TrackBox extends ItemBox {
   /** length of the track until `top` */
   offset: number;
 }
 
+interface ActiveBox extends TrackBox {
+  index: number;
+  step: number | undefined;
+}
+
+/** Joins the items with curves, and measures how far along the line each one is. */
+function joinBoxes(
+  boxes: Map<string, ItemBox>,
+  lengthOf: (path: string) => number,
+): { line: string; placed: Map<string, TrackBox> } {
+  const placed = new Map<string, TrackBox>();
+  const line: string[] = [];
+  let length = 0;
+  let last!: ItemBox | undefined;
+  for (const [url, box] of boxes) {
+    const { x, top, bottom } = box;
+    if (last) {
+      const curve = `C ${last.x} ${top - 4} ${x} ${last.bottom + 4} ${x} ${top}`;
+      line.push(`${curve} L${x} ${bottom}`);
+      length += lengthOf(`M${last.x} ${last.bottom} ${curve}`);
+    } else {
+      line.push(`M${x} ${top} L${x} ${bottom}`);
+    }
+    placed.set(url, { ...box, offset: length });
+    length += bottom - top;
+    last = box;
+  }
+  return { line: line.join(" "), placed };
+}
+
+interface ThumbRange {
+  start: number;
+  end: number;
+  isUp: boolean;
+}
+
+function movesUp(
+  previous: ThumbRange | undefined,
+  start: number,
+  end: number,
+): boolean {
+  if (!previous) {
+    return false;
+  }
+  const isSame = previous.start === start && previous.end === end;
+  return isSame ? previous.isUp : previous.start > start || previous.end > end;
+}
+
+/** Moves the thumb to the end of the active range that it travels towards. */
+function moveThumb(
+  thumb: HTMLElement,
+  [first, last]: [ActiveBox, ActiveBox],
+  isUp: boolean,
+): void {
+  const { step } = isUp ? first : last;
+  const distance = isUp ? first.offset : last.offset + last.bottom - last.top;
+  thumb.style.offsetDistance = `${distance}px`;
+  thumb.style.opacity = step === undefined ? "1" : "0";
+}
+
 function createLayout(items: TOCItemType[], thumbBox: boolean): TOCTrackLayout {
   return (track, spy) => {
-    const container = track.parentElement!;
-    const svg = track.querySelector("svg")!;
-    const path = svg.querySelector("path")!;
-    const steps = svg.getElementsByTagName("g");
-    const thumb = thumbBox ? track.querySelector("div") : null;
+    const { container, svg } = trackElements(track);
+    const thumb = thumbBox
+      ? (track.querySelector("div") ?? undefined)
+      : undefined;
     const segment = document.createElementNS(
       "http://www.w3.org/2000/svg",
       "path",
     );
-    const positions = new Map<string, ItemPosition>();
-    let previous: { start: number; end: number; isUp: boolean } | undefined;
-
-    const update = (infos: TOCItemInfo[]) => {
-      let start = -1;
-      let end = -1;
-      for (const [i, info] of infos.entries()) {
-        if (!info.active || !positions.has(info.original.url)) continue;
-        if (start === -1) start = i;
-        end = i;
-      }
-      if (start === -1) {
-        svg.style.clipPath = "";
-        if (thumb) thumb.style.opacity = "0";
-        return;
-      }
-
-      const first = positions.get(infos[start]!.original.url)!;
-      const last = positions.get(infos[end]!.original.url)!;
-      svg.style.clipPath = `polygon(0 ${first.top}px, 100% ${first.top}px, 100% ${last.bottom}px, 0 ${last.bottom}px)`;
-      if (!thumb) return;
-
-      const isUp =
-        previous !== undefined &&
-        (previous.start > start ||
-          previous.end > end ||
-          (previous.start === start && previous.end === end && previous.isUp));
-      previous = { start, end, isUp };
-      thumb.style.offsetDistance = `${isUp ? first.offset : last.offset + last.bottom - last.top}px`;
-      thumb.style.opacity =
-        infos[isUp ? start : end]!.original._step === undefined ? "1" : "0";
+    const lengthOf = (path: string): number => {
+      segment.setAttribute("d", path);
+      return segment.getTotalLength();
     };
+    let placed = new Map<string, TrackBox>();
+    let previous!: ThumbRange | undefined;
 
-    // called after layout and before paint, so the track never lags behind the items
-    const observer = new ResizeObserver(() => {
-      if (container.clientHeight === 0) return;
-      const anchors = new Map<string | null, HTMLElement>();
-      for (const anchor of container.getElementsByTagName("a"))
-        anchors.set(anchor.getAttribute("href"), anchor);
-
-      let d = "";
-      let width = 0;
-      let height = 0;
-      let length = 0;
-      let last: ItemPosition | undefined;
-      positions.clear();
-
-      for (const item of items) {
-        const anchor = anchors.get(item.url);
-        if (!anchor) continue;
-
-        const styles = getComputedStyle(anchor);
-        const x = lineOffset(item.depth, "default") + 0.5;
-        const top = anchor.offsetTop + parseFloat(styles.paddingTop);
-        const bottom =
-          anchor.offsetTop +
-          anchor.clientHeight -
-          parseFloat(styles.paddingBottom);
-
-        if (last) {
-          const curve = `C ${last.x} ${top - 4} ${x} ${last.bottom + 4} ${x} ${top}`;
-          d += ` ${curve} L${x} ${bottom}`;
-          if (thumb) {
-            segment.setAttribute("d", `M${last.x} ${last.bottom} ${curve}`);
-            length += segment.getTotalLength();
-          }
-        } else {
-          d += `M${x} ${top} L${x} ${bottom}`;
+    return followTrack(container, spy, {
+      measure: () => {
+        const boxes = measureItems(container, items, "default");
+        const joined = joinBoxes(boxes, thumb ? lengthOf : () => 0);
+        ({ placed } = joined);
+        drawTrack({ track, items, boxes, line: joined.line });
+        if (thumb) {
+          thumb.style.offsetPath = `path("${joined.line}")`;
         }
-
-        last = { x, top, bottom, offset: length };
-        positions.set(item.url, last);
-        length += bottom - top;
-        width = Math.max(width, x + 8);
-        height = Math.max(height, bottom);
-      }
-
-      // write after all reads, a write between them forces another layout
-      let step = 0;
-      for (const item of items) {
-        if (item._step === undefined) continue;
-        const position = positions.get(item.url);
-        const g = steps[step++];
-        if (position && g)
-          g.setAttribute(
-            "transform",
-            `translate(${position.x}, ${(position.top + position.bottom) / 2})`,
-          );
-      }
-      path.setAttribute("d", d);
-      track.style.width = `${width}px`;
-      track.style.height = `${height}px`;
-      if (thumb) thumb.style.offsetPath = `path("${d}")`;
-      update(spy.infos());
+      },
+      update: () => {
+        const active = spy.infos().flatMap((info, index): ActiveBox[] => {
+          const box = placed.get(info.original.url);
+          return info.active && box
+            ? [{ ...box, index, step: stepOf(info.original) }]
+            : [];
+        });
+        const first = active.at(0);
+        const last = active.at(-1);
+        clipTrack(svg, first, last);
+        if (!thumb) {
+          return;
+        }
+        if (!first || !last) {
+          thumb.style.opacity = "0";
+          return;
+        }
+        const isUp = movesUp(previous, first.index, last.index);
+        previous = { start: first.index, end: last.index, isUp };
+        moveThumb(thumb, [first, last], isUp);
+      },
     });
-
-    observer.observe(container);
-    const unsubscribe = spy.subscribe(() => update(spy.infos()));
-    return () => {
-      observer.disconnect();
-      unsubscribe();
-    };
   };
 }
 
-function ThumbTrack(props: { items: TOCItemType[]; thumbBox: boolean }) {
+function ThumbTrack(props: {
+  items: TOCItemType[];
+  thumbBox: boolean;
+}): JSX.Element {
   const layout = createMemo(() => createLayout(props.items, props.thumbBox));
 
   return (
-    <TOCTrack
-      layout={layout()}
-      class="absolute top-0 inset-s-0 origin-center rtl:-scale-x-100"
-    >
-      <svg
-        aria-hidden="true"
-        class="absolute size-full [clip-path:polygon(0_0,100%_0,100%_0,0_0)] transition-[clip-path]"
-      >
-        <path class="stroke-fd-primary" stroke-width="1" fill="none" />
-        {props.items.map(
-          (item) =>
-            item._step !== undefined && (
-              <g>
-                <circle r="8" class="fill-fd-primary" />
-                <text
-                  text-anchor="middle"
-                  alignment-baseline="central"
-                  dominant-baseline="middle"
-                  class="fill-fd-primary-foreground font-medium text-xs leading-none font-mono rtl:-scale-x-100"
-                >
-                  {item._step}
-                </text>
-              </g>
-            ),
-        )}
-      </svg>
-      {props.thumbBox && (
+    <LineTrack layout={layout()} items={props.items}>
+      <Show when={props.thumbBox}>
         <div class="absolute left-0 size-1 bg-fd-primary rounded-full opacity-0 transition-[opacity,offset-distance]" />
-      )}
-    </TOCTrack>
+      </Show>
+    </LineTrack>
   );
 }
 
-export const TOCItem = createItem("default");
+const TOCItem = createItem("default");
+
+export type { TOCItemsProps };
+export { TOCItems, TOCEmpty, TOCItem };
