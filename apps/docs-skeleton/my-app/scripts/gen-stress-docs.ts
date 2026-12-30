@@ -4,8 +4,8 @@
 //   node scripts/gen-stress-docs.ts [--count 1000] [--depth 7] [--seed 42] [--clean]
 
 import { faker } from "@faker-js/faker";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 
 const { values: args } = parseArgs({
@@ -18,15 +18,6 @@ const { values: args } = parseArgs({
 });
 
 const root = join(import.meta.dirname, "../content/docs/stress");
-rmSync(root, { recursive: true, force: true });
-if (args.clean) {
-  console.log(`Removed ${root}`);
-  process.exit(0);
-}
-
-const total = Number(args.count);
-const maxDepth = Number(args.depth);
-faker.seed(Number(args.seed));
 
 interface Folder {
   slug: string;
@@ -39,16 +30,19 @@ interface Folder {
 }
 
 const title = (words: string): string =>
-  words.replace(/\b\w/gu, (c) => c.toUpperCase());
+  words.replaceAll(/\b\w/gu, (c) => c.toUpperCase());
 
 function slugFor(folder: Folder, words: string): string {
   const base = words
     .toLowerCase()
-    .replace(/[^a-z0-9]+/gu, "-")
-    .replace(/^-|-$/gu, "");
+    .replaceAll(/[^a-z0-9]+/gu, "-")
+    .replaceAll(/^-|-$/gu, "");
   let slug = base;
-  for (let i = 2; folder.used.has(slug) || slug === "index"; i++)
-    slug = `${base}-${i}`;
+  let copy = 1;
+  while (folder.used.has(slug) || slug === "index") {
+    copy += 1;
+    slug = `${base}-${copy}`;
+  }
   folder.used.add(slug);
   return slug;
 }
@@ -74,34 +68,39 @@ function newFolder(
   return folder;
 }
 
-const tree = newFolder(undefined, "Stress Test", 0);
-tree.slug = "stress";
-const folders = [tree];
-let pages = 1; // every folder has an index page
-
 // Grow the tree one node at a time from a random folder, so the shape is
 // uneven: some branches end up wide and shallow, others narrow and deep.
-while (pages < total) {
-  const parent = faker.helpers.arrayElement(folders);
-  const words = faker.helpers.arrayElement([
-    () => faker.hacker.noun(),
-    () => `${faker.hacker.adjective()} ${faker.hacker.noun()}`,
-    () => faker.commerce.department(),
-    () => faker.company.buzzNoun(),
-    () => `${faker.word.adjective()} ${faker.word.noun()}`,
-  ])();
-  if (parent.depth < maxDepth && faker.datatype.boolean({ probability: 0.3 })) {
-    folders.push(newFolder(parent, words, parent.depth + 1));
-  } else {
-    parent.pages.push({ slug: slugFor(parent, words), title: title(words) });
+function growTree(total: number, maxDepth: number): Folder[] {
+  const tree = newFolder(undefined, "Stress Test", 0);
+  tree.slug = "stress";
+  const folders = [tree];
+  // Every folder has an index page.
+  for (let pages = 1; pages < total; pages += 1) {
+    const parent = faker.helpers.arrayElement(folders);
+    const words = faker.helpers.arrayElement([
+      () => faker.hacker.noun(),
+      () => `${faker.hacker.adjective()} ${faker.hacker.noun()}`,
+      () => faker.commerce.department(),
+      () => faker.company.buzzNoun(),
+      () => `${faker.word.adjective()} ${faker.word.noun()}`,
+    ])();
+    if (
+      parent.depth < maxDepth &&
+      faker.datatype.boolean({ probability: 0.3 })
+    ) {
+      folders.push(newFolder(parent, words, parent.depth + 1));
+    } else {
+      parent.pages.push({ slug: slugFor(parent, words), title: title(words) });
+    }
   }
-  pages++;
+  return folders;
 }
 
 function urlOf(folder: Folder): string {
   const parts: string[] = [];
-  for (let f: Folder | undefined = folder; f; f = f.parent)
+  for (let f: Folder | undefined = folder; f; f = f.parent) {
     parts.unshift(f.slug);
+  }
   return `/docs/${parts.join("/")}`;
 }
 
@@ -111,7 +110,7 @@ function body(pageTitle: string, folder: Folder): string {
     .slice(0, 3);
   const sections = faker.number.int({ min: 2, max: 5 });
   const out: string[] = [faker.lorem.paragraph({ min: 2, max: 5 })];
-  for (let i = 0; i < sections; i++) {
+  for (let i = 0; i < sections; i += 1) {
     out.push(
       `## ${title(faker.lorem.words({ min: 2, max: 4 }))}`,
       faker.lorem.paragraphs({ min: 1, max: 3 }, "\n\n"),
@@ -120,7 +119,7 @@ function body(pageTitle: string, folder: Folder): string {
       out.push(`### ${title(faker.lorem.words(3))}`, faker.lorem.paragraph());
     }
     switch (faker.number.int(3)) {
-      case 0:
+      case 0: {
         out.push(
           Array.from(
             { length: faker.number.int({ min: 3, max: 6 }) },
@@ -128,16 +127,18 @@ function body(pageTitle: string, folder: Folder): string {
           ).join("\n"),
         );
         break;
-      case 1:
+      }
+      case 1: {
         out.push(
           [
             "```ts",
-            `const ${faker.hacker.noun().replace(/\W/gu, "")} = ${JSON.stringify({ id: faker.string.uuid(), port: faker.internet.port() })};`,
+            `const ${faker.hacker.noun().replaceAll(/\W/gu, "")} = ${JSON.stringify({ id: faker.string.uuid(), port: faker.internet.port() })};`,
             "```",
           ].join("\n"),
         );
         break;
-      case 2:
+      }
+      case 2: {
         out.push(
           [
             "| Name | Version | Owner |",
@@ -150,8 +151,10 @@ function body(pageTitle: string, folder: Folder): string {
           ].join("\n"),
         );
         break;
-      default:
+      }
+      default: {
         break;
+      }
     }
   }
   if (siblings.length > 0) {
@@ -165,25 +168,47 @@ function body(pageTitle: string, folder: Folder): string {
   return out.join("\n\n");
 }
 
-function page(file: string, pageTitle: string, folder: Folder): void {
+function page(pageTitle: string, folder: Folder): string {
   const frontmatter = `---\ntitle: ${JSON.stringify(pageTitle)}\ndescription: ${JSON.stringify(faker.company.catchPhrase())}\n---`;
-  writeFileSync(file, `${frontmatter}\n\n${body(pageTitle, folder)}\n`);
+  return `${frontmatter}\n\n${body(pageTitle, folder)}\n`;
 }
 
-function write(folder: Folder, dir: string): void {
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(
-    join(dir, "meta.json"),
-    `${JSON.stringify({ title: folder.title }, null, 2)}\n`,
+/** The text of every file in a folder, by path. */
+function filesOf(folder: Folder, dir: string): [path: string, text: string][] {
+  return [
+    [
+      join(dir, "meta.json"),
+      `${JSON.stringify({ title: folder.title }, undefined, 2)}\n`,
+    ],
+    [join(dir, "index.md"), page(folder.title, folder)],
+    ...folder.pages.map((item): [string, string] => [
+      join(dir, `${item.slug}.md`),
+      page(item.title, folder),
+    ]),
+    ...folder.folders.flatMap((child) => filesOf(child, join(dir, child.slug))),
+  ];
+}
+
+async function main(): Promise<void> {
+  await rm(root, { recursive: true, force: true });
+  if (args.clean) {
+    process.stdout.write(`Removed ${root}\n`);
+    return;
+  }
+
+  faker.seed(Number(args.seed));
+  const total = Number(args.count);
+  const folders = growTree(total, Number(args.depth));
+  await Promise.all(
+    filesOf(folders[0], root).map(async ([path, text]) => {
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, text);
+    }),
   );
-  page(join(dir, "index.md"), folder.title, folder);
-  for (const p of folder.pages)
-    page(join(dir, `${p.slug}.md`), p.title, folder);
-  for (const f of folder.folders) write(f, join(dir, f.slug));
+  const deepest = Math.max(...folders.map((folder) => folder.depth));
+  process.stdout.write(
+    `Wrote ${total} pages in ${folders.length} folders (max depth ${deepest}) to ${root}\n`,
+  );
 }
 
-write(tree, root);
-const deepest = Math.max(...folders.map((f) => f.depth));
-console.log(
-  `Wrote ${pages} pages in ${folders.length} folders (max depth ${deepest}) to ${root}`,
-);
+await main();
