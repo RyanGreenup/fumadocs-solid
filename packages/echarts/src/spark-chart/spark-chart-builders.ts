@@ -201,7 +201,6 @@ function buildSparkOption(
     color: cfg.colors,
     grid: {
       bottom: GRID_PADDING,
-      containLabel: false,
       left: GRID_PADDING,
       right: GRID_PADDING,
       top: GRID_PADDING,
