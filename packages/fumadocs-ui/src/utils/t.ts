@@ -11,8 +11,10 @@ export interface TextOptions {
  */
 export function t(text: string, options?: TextOptions): string {
   const variables = options?.variables;
-  if (!variables) return text;
-  return text.replace(/\{(\w+)\}/g, (match, name: string) =>
-    Object.hasOwn(variables, name) ? variables[name]! : match,
+  if (!variables) {
+    return text;
+  }
+  return text.replaceAll(/\{(?<name>\w+)\}/gu, (match, name: string) =>
+    Object.hasOwn(variables, name) ? variables[name] : match,
   );
 }

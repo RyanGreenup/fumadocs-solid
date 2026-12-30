@@ -1,23 +1,26 @@
-export {};
+import { vi } from "vitest";
 
-declare global {
-  var __UI_SDK_STRICT__: boolean | undefined;
+vi.stubGlobal("__UI_SDK_STRICT__", true);
+
+if (!("scrollIntoView" in Element.prototype)) {
+  Object.assign(Element.prototype, { scrollIntoView: vi.fn<() => void>() });
 }
-globalThis.__UI_SDK_STRICT__ = true;
-
-Element.prototype.scrollIntoView = function () {};
 globalThis.ResizeObserver ??= class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
+  public observe = vi.fn<() => void>();
+  public unobserve = vi.fn<() => void>();
+  public disconnect = vi.fn<() => void>();
 };
 
 // ui-sdk's recommended stubs for popups in jsdom
-HTMLElement.prototype.showPopover ??= function () {};
-HTMLElement.prototype.hidePopover ??= function () {};
-Element.prototype.getAnimations ??= () => [];
-document.head.append(
-  Object.assign(document.createElement("style"), {
-    textContent: "[popover] { display: block !important }",
-  }),
-);
+if (!("showPopover" in HTMLElement.prototype)) {
+  Object.assign(HTMLElement.prototype, {
+    showPopover: vi.fn<() => void>(),
+    hidePopover: vi.fn<() => void>(),
+  });
+}
+if (!("getAnimations" in Element.prototype)) {
+  Object.assign(Element.prototype, { getAnimations: () => [] });
+}
+
+document.head.innerHTML +=
+  "<style>[popover] { display: block !important }</style>";

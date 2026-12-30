@@ -18,11 +18,12 @@ interface LocaleContextType {
 
 const LocaleContext = createContext<LocaleContextType>({});
 
-export function useI18n() {
+/** Reads the current locale, the available ones and the change handler. */
+function useI18n(): LocaleContextType {
   return useContext(LocaleContext);
 }
 
-export interface I18nProviderProps extends Partial<
+interface I18nProviderProps extends Partial<
   Pick<I18nConfig, "defaultLanguage" | "hideLocale">
 > {
   locale?: string;
@@ -31,7 +32,10 @@ export interface I18nProviderProps extends Partial<
   children?: JSX.Element;
 }
 
-export function I18nProvider(props: I18nProviderProps) {
+/**
+ * Provides the locale, and changes it by rewriting the URL prefix by default.
+ */
+function I18nProvider(props: I18nProviderProps): JSX.Element {
   const router = useRouter();
   const pathname = usePathname();
   const context: LocaleContextType = {
@@ -42,7 +46,10 @@ export function I18nProvider(props: I18nProviderProps) {
       return props.locales;
     },
     onChange(value) {
-      if (props.onLocaleChange) return props.onLocaleChange(value);
+      if (props.onLocaleChange) {
+        props.onLocaleChange(value);
+        return;
+      }
       const { hideLocale = "never", defaultLanguage, locale } = props;
       let path = pathname();
       if (
@@ -61,3 +68,6 @@ export function I18nProvider(props: I18nProviderProps) {
   };
   return <LocaleContext value={context}>{props.children}</LocaleContext>;
 }
+
+export type { LocaleItem, I18nProviderProps };
+export { useI18n, I18nProvider };

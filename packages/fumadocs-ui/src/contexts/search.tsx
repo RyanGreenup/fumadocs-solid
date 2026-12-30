@@ -1,11 +1,9 @@
 import type { JSX } from "@solidjs/web";
+import type { DialogController } from "@ui-sdk/solid/dialog";
+import type { Component } from "solid-js";
 
+import { createDialogController } from "@ui-sdk/solid/dialog";
 import {
-  createDialogController,
-  type DialogController,
-} from "@ui-sdk/solid/dialog";
-import {
-  type Component,
   createContext,
   createSignal,
   dynamicComponent,
@@ -29,26 +27,26 @@ interface HotKey {
   key: string | ((e: KeyboardEvent) => boolean);
 }
 
-export interface SharedProps {
+interface SharedProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   dialogController: DialogController;
 }
 
-export type SearchLink = [name: string, href: string];
+type SearchLink = [name: string, href: string];
 
-export interface TagItem {
+interface TagItem {
   name: string;
   value: string;
 }
 
-export interface SearchProviderProps<
+interface SearchProviderProps<
   DialogProps extends SharedProps = DefaultSearchDialogProps,
 > {
   /**
    * Preload search dialog before opening it
    *
-   * @defaultValue `true`
+   * @default `true`
    * @deprecated Ignored, the dialog is always preloaded
    */
   preload?: boolean;
@@ -61,7 +59,7 @@ export interface SearchProviderProps<
   /**
    * Hotkeys for triggering search dialog
    *
-   * @defaultValue Meta/Ctrl + K
+   * @default Meta/Ctrl + K
    */
   hotKey?: HotKey[];
 
@@ -88,24 +86,31 @@ interface SearchContextType {
   dialogController: DialogController;
 }
 
-const SearchContext = createContext<SearchContextType | null>(null);
+const SearchContext = createContext<SearchContextType | false>(false);
 
-export function useSearchContext(): SearchContextType {
-  return (
-    useContext(SearchContext) ?? {
-      enabled: false,
-      open: false,
-      hotKey: [],
-      setOpenSearch: () => undefined,
-      dialogController: createDialogController(),
-    }
-  );
+/** Reads the search dialog state. Search is disabled without a provider. */
+function useSearchContext(): SearchContextType {
+  const context = useContext(SearchContext);
+  if (context !== false) {
+    return context;
+  }
+  return {
+    enabled: false,
+    open: false,
+    hotKey: [],
+    setOpenSearch() {
+      // Without a provider there is no dialog to open.
+    },
+    dialogController: createDialogController(),
+  };
 }
 
 function createDefaultHotKeys(): HotKey[] {
   const [modifier, setModifier] = createSignal("⌘");
   onSettled(() => {
-    if (/Windows|Linux/i.test(navigator.userAgent)) setModifier("Ctrl");
+    if (/Windows|Linux/iu.test(navigator.userAgent)) {
+      setModifier("Ctrl");
+    }
   });
   return [
     {
@@ -122,9 +127,10 @@ const DefaultSearchDialog = lazy(
   () => import("@/components/dialog/search-default"),
 );
 
-export function SearchProvider<
+/** Provides the search dialog and the hotkey that toggles it. */
+function SearchProvider<
   DialogProps extends SharedProps = DefaultSearchDialogProps,
->(props: SearchProviderProps<DialogProps>) {
+>(props: SearchProviderProps<DialogProps>): JSX.Element {
   const [isOpen, setIsOpen] = createSignal(false);
   const defaultHotKeys = createDefaultHotKeys();
   const dialogController = createDialogController();
@@ -139,7 +145,9 @@ export function SearchProvider<
     get hotKey() {
       return props.hotKey ?? defaultHotKeys;
     },
-    setOpenSearch: setIsOpen,
+    setOpenSearch: (value) => {
+      setIsOpen(value);
+    },
     dialogController,
   };
 
@@ -157,10 +165,12 @@ export function SearchProvider<
 
   return (
     <SearchContext value={context}>
-      <Loading fallback={null}>
+      <Loading fallback={false}>
         <SearchDialog
           open={isOpen()}
-          onOpenChange={setIsOpen}
+          onOpenChange={(value) => {
+            setIsOpen(value);
+          }}
           links={props.links}
           dialogController={dialogController}
           {...props.options}
@@ -171,8 +181,12 @@ export function SearchProvider<
   );
 }
 
-export function SearchOnly(props: { children: JSX.Element }) {
+/** Renders its children only when search is enabled. */
+function SearchOnly(props: { children: JSX.Element }): JSX.Element {
   const search = useSearchContext();
 
   return <Show when={search.enabled}>{props.children}</Show>;
 }
+
+export type { SharedProps, SearchLink, TagItem, SearchProviderProps };
+export { useSearchContext, SearchProvider, SearchOnly };

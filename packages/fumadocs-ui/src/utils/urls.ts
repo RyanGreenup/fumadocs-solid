@@ -1,6 +1,8 @@
-export function normalize(urlOrPath: string) {
-  if (urlOrPath.length > 1 && urlOrPath.endsWith("/"))
+/** Removes the trailing slash of a URL or path, except for the root. */
+export function normalize(urlOrPath: string): string {
+  if (urlOrPath.length > 1 && urlOrPath.endsWith("/")) {
     return urlOrPath.slice(0, -1);
+  }
   return urlOrPath;
 }
 
@@ -12,15 +14,15 @@ export function isActive(
   pathname: string,
   nested = false,
 ): boolean {
-  href = normalize(href);
-  pathname = normalize(pathname);
+  const target = normalize(href);
+  const current = normalize(pathname);
 
-  return href === pathname || (nested && pathname.startsWith(`${href}/`));
+  return target === current || (nested && current.startsWith(`${target}/`));
 }
 
 /** the URL hash without `#`, decoded like the browser does to find its target */
 export function getHash(): string {
-  const hash = window.location.hash.slice(1);
+  const hash = globalThis.location.hash.slice(1);
   try {
     return decodeURIComponent(hash);
   } catch {

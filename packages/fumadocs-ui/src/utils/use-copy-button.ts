@@ -1,24 +1,32 @@
-import { createSignal, onSettled, type Accessor } from "solid-js";
+import type { Accessor } from "solid-js";
 
+import { createSignal, onSettled } from "solid-js";
+
+/** Tracks a copy button: `checked` stays true for a moment after copying. */
 export function useCopyButton(
   onCopy: () => void | Promise<void>,
 ): [checked: Accessor<boolean>, onClick: () => Promise<void>] {
   const [checked, setChecked] = createSignal(false);
-  let timeout: number | undefined;
+  let timeout!: ReturnType<typeof setTimeout> | undefined;
   let attempt = 0;
   onSettled(() => () => {
-    attempt++;
-    window.clearTimeout(timeout);
+    attempt += 1;
+    globalThis.clearTimeout(timeout);
   });
   return [
     checked,
     async () => {
-      const current = ++attempt;
+      attempt += 1;
+      const current = attempt;
       await onCopy();
-      if (current !== attempt) return;
-      window.clearTimeout(timeout);
+      if (current !== attempt) {
+        return;
+      }
+      globalThis.clearTimeout(timeout);
       setChecked(true);
-      timeout = window.setTimeout(() => setChecked(false), 1500);
+      timeout = globalThis.setTimeout(() => {
+        setChecked(false);
+      }, 1500);
     },
   ];
 }
