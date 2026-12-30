@@ -1,3 +1,4 @@
+import { X } from "@lucide/solid";
 import {
   Dialog,
   DialogBackdrop,
@@ -12,7 +13,6 @@ import {
   shortcuts,
   useShortcut,
 } from "@ui-sdk/solid/shortcuts";
-import { X } from "@lucide/solid";
 import { createEffect, createMemo, createSignal, For } from "solid-js";
 
 import { SidebarTreeCursor } from "@/components/sidebar/cursor";
@@ -100,7 +100,7 @@ function goToHeading(delta: 1 | -1) {
   const target = list[index];
   if (!target) return;
   target.scrollIntoView({ block: "start" });
-  history.replaceState(null, "", `#${target.id}`);
+  history.replaceState(history.state, "", `#${target.id}`);
   const anchor = target.querySelector<HTMLElement>("a[href^='#']");
   if (anchor) anchor.focus({ preventScroll: true });
   else {
