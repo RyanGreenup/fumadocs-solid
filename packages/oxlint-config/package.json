@@ -35,7 +35,7 @@
   "scripts": {
     "format": "oxfmt -c oxfmt.json --write .",
     "build": "tsdown",
-    "check-types": "tsgo --noEmit",
+    "check-types": "tsc --noEmit",
     "dev": "tsdown --watch",
     "generate-artifacts": "node scripts/generate/index.ts generate --out-dir src/generated/recommended",
     "lint": "oxlint --type-aware --type-check . && oxfmt -c oxfmt.json --check .",
@@ -57,7 +57,6 @@
     "@oxlint/migrate": "catalog:",
     "@ryangreenup/typescript-config": "workspace:*",
     "@types/node": "catalog:",
-    "@typescript/native-preview": "catalog:",
     "@vitest/eslint-plugin": "catalog:",
     "ajv": "catalog:",
     "bumpp": "catalog:",
@@ -71,18 +70,18 @@
     "eslint-plugin-unicorn": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "tsdown": "catalog:",
-    "typescript": "catalog:",
+    "tsrs": "catalog:",
+    "typescript": "catalog:typescript-legacy",
     "typescript-eslint": "catalog:",
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "oxlint": "^1.89.0",
-    "oxlint-tsgolint": ">=7.0.2004"
+    "oxlint": "^1.92.0",
+    "tsrs": ">=7.1.0"
   },
   "peerDependenciesMeta": {
-    "oxlint-tsgolint": {
+    "tsrs": {
       "optional": true
     }
   }

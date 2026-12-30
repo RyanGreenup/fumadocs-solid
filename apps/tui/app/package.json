@@ -30,6 +30,7 @@
     "@types/bun": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
-    "typescript": "catalog:"
+    "tsrs": "catalog:",
+    "typescript": "catalog:typescript-legacy"
   }
 }

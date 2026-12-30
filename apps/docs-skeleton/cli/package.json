@@ -22,7 +22,7 @@
     "cli": "pnpm run build && node ./dist/index.mjs",
     "test": "vitest run tests/index.test.ts",
     "test:e2e": "vitest run tests/index.e2e.test.ts",
-    "check-types": "tsgo --skipLibCheck --noEmit",
+    "check-types": "tsc --skipLibCheck --noEmit",
     "format": "oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --write .",
     "lint": "oxlint --type-aware --type-check . && oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --check .",
     "fix": "oxlint --fix --fix-suggestions --type-aware --type-check .",
@@ -41,9 +41,9 @@
     "bumpp": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "playwright": "catalog:",
     "tsdown": "catalog:",
+    "tsrs": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

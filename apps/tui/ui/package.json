@@ -67,10 +67,10 @@
     "eslint-plugin-yml": "catalog:",
     "oxfmt": "catalog:tui",
     "oxlint": "catalog:tui",
-    "oxlint-tsgolint": "catalog:tui",
     "solid-js": "catalog:tui",
     "tsdown": "catalog:tui",
-    "typescript": "catalog:"
+    "tsrs": "catalog:tui",
+    "typescript": "catalog:typescript-legacy"
   },
   "peerDependencies": {
     "@opentui/core": "^0.5.14",

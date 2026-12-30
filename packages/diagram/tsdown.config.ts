@@ -14,7 +14,7 @@ export default defineConfig([
     minify: true,
     deps: { alwaysBundle: [/.*/u] },
     outDir: "dist/client",
-    outputOptions: { inlineDynamicImports: true },
+    outputOptions: { codeSplitting: false },
     platform: "browser",
   },
 ]);

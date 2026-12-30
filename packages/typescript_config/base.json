@@ -14,7 +14,7 @@
     "isolatedDeclarations": true,
     "declaration": true,
     "declarationMap": true,
-    // tsgo type-checks; the build tool emits JavaScript and declarations.
+    // tsc type-checks; the build tool emits JavaScript and declarations.
     "noEmit": true,
     "resolveJsonModule": true,
     "moduleDetection": "force",

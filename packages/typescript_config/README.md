@@ -70,7 +70,7 @@ The base and its derived presets also enable:
   needed so declaration generation can process files independently.
 - `declaration` and `declarationMap`: configure declaration output and source
   navigation when an emitting build tool uses these settings.
-- `noEmit`: `tsgo` only type-checks; tsdown or the framework build tool emits
+- `noEmit`: `tsc` only type-checks; tsdown or the framework build tool emits
   JavaScript and any declarations. Setting `declaration: true` alone does not
   override `noEmit`.
 

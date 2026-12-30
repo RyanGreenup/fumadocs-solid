@@ -584,36 +584,40 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fumadocs/tailwind": "^0.1.5",
+    "@fumadocs/tailwind": "catalog:",
     "@lucide/solid": "catalog:",
-    "@types/hast": "^3.0.5",
+    "@types/hast": "catalog:",
     "@ui-sdk/core": "catalog:",
     "@ui-sdk/solid": "catalog:",
-    "class-variance-authority": "^0.7.1",
-    "cn": "^0.5.2",
-    "hast-util-from-dom": "^5.0.1",
-    "micromark": "^4.0.3",
-    "micromark-extension-gfm-table": "^2.1.2",
-    "property-information": "^7.2.0",
-    "scroll-into-view-if-needed": "^3.2.1",
-    "zbsearch": "^4.0.4"
+    "class-variance-authority": "catalog:",
+    "cn": "catalog:",
+    "hast-util-from-dom": "catalog:",
+    "micromark": "catalog:",
+    "micromark-extension-gfm-table": "catalog:",
+    "property-information": "catalog:",
+    "scroll-into-view-if-needed": "catalog:",
+    "zbsearch": "catalog:"
   },
   "devDependencies": {
+    "@ryangreenup/oxlint-config": "workspace:*",
     "@solidjs/compiler": "catalog:solid2",
     "@solidjs/diagnostics": "catalog:solid2",
     "@solidjs/vite-plugin": "catalog:solid2",
     "@solidjs/web": "catalog:solid2",
-    "@tailwindcss/node": "^4.3.5",
-    "@tailwindcss/oxide": "^4.3.5",
+    "@tailwindcss/node": "catalog:",
+    "@tailwindcss/oxide": "catalog:",
     "@tanstack/solid-router": "catalog:solid2",
-    "@types/node": "^26.6.11",
-    "fumadocs-core": "17.0.7",
+    "@types/node": "catalog:",
+    "fumadocs-core": "catalog:",
     "jsdom": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
     "solid-js": "catalog:solid2",
-    "tailwindcss": "^4.3.5",
-    "takumi-js": "^2.22.1",
-    "tsdown": "0.23.8",
-    "typescript": "^6.0.3",
+    "tailwindcss": "catalog:",
+    "takumi-js": "catalog:",
+    "tsdown": "catalog:",
+    "tsrs": "catalog:",
+    "typescript": "catalog:",
     "vitest": "catalog:"
   },
   "peerDependencies": {
@@ -621,7 +625,7 @@
     "@tanstack/solid-router": "^2.0.0-rc.11",
     "fumadocs-core": "^17.0.7",
     "solid-js": "^2.0.5",
-    "takumi-js": "*"
+    "takumi-js": ">=2"
   },
   "peerDependenciesMeta": {
     "@tanstack/solid-router": {

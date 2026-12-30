@@ -3,7 +3,6 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
   dts: {
     sourcemap: true,
-    generator: "tsgo",
   },
   entry: {
     index: "./src/index.ts",

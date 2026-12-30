@@ -91,7 +91,7 @@ Merge these fields into `tsconfig.json` and keep its other compiler options. If
 the project separates Node and renderer configurations, put the main and preload
 files in the Node configuration, and the renderer and any bridge declarations in
 the renderer configuration. `electron-vite build` does not type-check; keep
-running `tsgo --noEmit` (or `tsc --noEmit`) for every configuration.
+running `tsc --noEmit` for every configuration.
 
 ## 2. Create the desktop renderer
 

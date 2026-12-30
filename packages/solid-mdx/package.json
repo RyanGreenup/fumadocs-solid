@@ -16,37 +16,36 @@
     "build": "tsdown",
     "dev": "tsdown --watch",
     "test": "vitest run",
-    "check-types": "tsgo --skipLibCheck --noEmit",
+    "check-types": "tsc --skipLibCheck --noEmit",
     "format": "oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --write .",
     "lint": "oxlint --type-aware --type-check . && oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --check .",
     "fix": "oxlint --fix --fix-suggestions --type-aware --type-check ."
   },
   "dependencies": {
-    "@mdx-js/mdx": "^3.1.1",
+    "@mdx-js/mdx": "catalog:",
     "@solidjs/compiler": "catalog:solid2",
     "@solidjs/vite-plugin": "catalog:solid2",
-    "esbuild": "^0.28.2",
-    "estree-util-value-to-estree": "^3.5.0",
-    "estree-util-visit": "^2.0.0",
-    "fumadocs-core": "17.0.7",
-    "unist-util-visit": "^5.2.0",
-    "vfile": "^6.0.3",
-    "zod": "^4.6.7"
+    "esbuild": "catalog:",
+    "estree-util-value-to-estree": "catalog:",
+    "estree-util-visit": "catalog:",
+    "fumadocs-core": "catalog:",
+    "unist-util-visit": "catalog:",
+    "vfile": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@ryangreenup/oxlint-config": "workspace:*",
     "@ryangreenup/typescript-config": "workspace:*",
     "@solidjs/web": "catalog:solid2",
-    "@types/estree-jsx": "^1.0.5",
-    "@types/hast": "^3.0.5",
-    "@types/mdast": "^4.0.4",
+    "@types/estree-jsx": "catalog:",
+    "@types/hast": "catalog:",
+    "@types/mdast": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native-preview": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "solid-js": "catalog:solid2",
     "tsdown": "catalog:",
+    "tsrs": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
@@ -54,6 +53,6 @@
   "peerDependencies": {
     "@solidjs/web": "^2.0.5",
     "solid-js": "^2.0.5",
-    "vite": "^8.0.0"
+    "vite": ">=8"
   }
 }

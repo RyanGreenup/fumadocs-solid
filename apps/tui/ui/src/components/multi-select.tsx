@@ -49,19 +49,17 @@ export function MultiSelect<T>(props: MultiSelectProps<T>) {
   };
 
   const decorated = createMemo(() =>
-    props.options.map(
-      (option): ListboxOption<T> => ({
-        ...option,
-        gutter: () => {
-          const isChecked = checked().has(keyOf(option.value));
-          return (
-            <text fg={isChecked ? theme.success : theme.textMuted}>
-              {isChecked ? "[x]" : "[ ]"}
-            </text>
-          );
-        },
-      }),
-    ),
+    props.options.map((option): ListboxOption<T> => ({
+      ...option,
+      gutter: () => {
+        const isChecked = checked().has(keyOf(option.value));
+        return (
+          <text fg={isChecked ? theme.success : theme.textMuted}>
+            {isChecked ? "[x]" : "[ ]"}
+          </text>
+        );
+      },
+    })),
   );
 
   return (
