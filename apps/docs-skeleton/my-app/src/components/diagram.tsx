@@ -1,18 +1,18 @@
+import type {
+  Descriptor,
+  DescriptorType,
+  DiagramItem,
+  DiagramModel,
+} from "@ryangreenup/diagram";
 import type { JSX } from "@solidjs/web";
 
-import {
-  buildModel,
-  KINDS,
-  type Descriptor,
-  type DescriptorType,
-  type DiagramItem,
-  type DiagramModel,
-} from "@ryangreenup/diagram";
-import { createSignal, onSettled, Show, untrack } from "solid-js";
+import { buildModel, KINDS } from "@ryangreenup/diagram";
+import { createSignal, For, omit, Show, untrack } from "solid-js";
 
 import { cn } from "../lib/cn";
+import { drawLoaded } from "../lib/draw-loaded";
 
-export type DiagramElementProps = Readonly<Record<string, unknown>> & {
+type DiagramElementProps = Readonly<Record<string, unknown>> & {
   children?: JSX.Element;
 };
 
@@ -35,26 +35,25 @@ function defineElement(role: Role): DiagramElement {
   return (props) => {
     const mark: Mark = { role, props };
     marks.add(mark);
-    return mark as unknown as JSX.Element;
+    return mark;
   };
 }
 
 const isMark = (value: unknown): value is Mark =>
   typeof value === "object" && value !== null && marks.has(value);
 
+const isAccessor = (value: unknown): value is () => unknown =>
+  typeof value === "function";
+
 // Text and anything that isn't a diagram element is dropped, like the whitespace MDX keeps between tags.
 function marksIn(children: unknown): Mark[] {
-  if (typeof children === "function") return marksIn(children());
-  if (Array.isArray(children)) return children.flatMap(marksIn);
+  if (isAccessor(children)) {
+    return marksIn(children());
+  }
+  if (Array.isArray(children)) {
+    return children.flatMap((child) => marksIn(child));
+  }
   return isMark(children) ? [children] : [];
-}
-
-function attributesOf(props: DiagramElementProps): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.keys(props)
-      .filter((name) => name !== "children")
-      .map((name) => [name, props[name]]),
-  );
 }
 
 interface Source {
@@ -63,27 +62,26 @@ interface Source {
   bodies: (() => JSX.Element)[];
 }
 
-function sourceOf(props: DiagramElementProps): Source {
+function sourceOf(diagram: Mark): Source {
   const bodies: Source["bodies"] = [];
   const describe = ({ role, props }: Mark): Descriptor => {
     const isNode = role.type === "node";
     const isRelationship = role.type === "edge" || role.type === "flow";
-    if (isNode) bodies.push(() => props.children);
+    if (isNode) {
+      bodies.push(() => props.children);
+    }
+    const attributes = omit(props, "children");
     return {
       children:
-        isNode || isRelationship ? [] : marksIn(props.children).map(describe),
+        isNode || isRelationship
+          ? []
+          : marksIn(props.children).map((mark) => describe(mark)),
       kind: role.kind,
-      props: attributesOf(props),
+      props: { ...attributes },
       type: role.type,
     };
   };
-  const root: Descriptor = {
-    children: marksIn(props.children).map(describe),
-    kind: "",
-    props: attributesOf(props),
-    type: "diagram",
-  };
-  return { root, bodies };
+  return { root: describe(diagram), bodies };
 }
 
 // Bodies follow the order `sourceOf` met the things in, which is the order of `walk` here.
@@ -91,25 +89,31 @@ function withBodies(root: Descriptor, html: readonly string[]): Descriptor {
   let next = 0;
   const walk = (descriptor: Descriptor): Descriptor => {
     if (descriptor.type === "node") {
-      const body = html[next++]?.trim();
+      const body = html[next]?.trim();
+      next += 1;
       return body ? { ...descriptor, body: { html: body } } : descriptor;
     }
-    return { ...descriptor, children: descriptor.children.map(walk) };
+    return {
+      ...descriptor,
+      children: descriptor.children.map((child) => walk(child)),
+    };
   };
   return walk(root);
 }
 
-function Outline(props: { items: readonly DiagramItem[] }) {
+function Outline(props: { items: readonly DiagramItem[] }): JSX.Element {
   return (
     <Show when={props.items.length > 0}>
       <ul>
-        {props.items.map((item) => (
-          <li>
-            <b>{item.label === "" ? item.kind : item.label}</b> ({item.kind})
-            {item.detail ? `: ${item.detail}` : ""}
-            <Outline items={item.children} />
-          </li>
-        ))}
+        <For each={props.items}>
+          {(item) => (
+            <li>
+              <b>{item.label === "" ? item.kind : item.label}</b> ({item.kind})
+              {(item.detail ?? "") === "" ? "" : `: ${item.detail}`}
+              <Outline items={item.children} />
+            </li>
+          )}
+        </For>
       </ul>
     </Show>
   );
@@ -120,34 +124,46 @@ function Outline(props: { items: readonly DiagramItem[] }) {
  *
  * The server renders an outline; the browser lays the diagram out once it can measure the boxes.
  */
-export function Diagram(props: DiagramElementProps) {
-  const source = untrack(() => sourceOf(props));
+function Diagram(props: DiagramElementProps): JSX.Element {
+  const source = untrack(() =>
+    sourceOf({ role: { type: "diagram", kind: "" }, props }),
+  );
   const outline: DiagramModel = buildModel(source.root);
   const [drawn, setDrawn] = createSignal(false);
   let host!: HTMLDivElement;
   let bodies!: HTMLDivElement;
 
-  onSettled(() => {
-    let stop: (() => void) | undefined;
-    // The view and its layout engine are large, so pages without a diagram never load them.
-    void import("@ryangreenup/diagram/view").then(({ mountDiagram }) => {
-      if (!host.isConnected) return;
+  // The view and its layout engine are large, so pages without a diagram never load them.
+  drawLoaded({
+    host: () => host,
+    load: () => import("@ryangreenup/diagram/view"),
+    draw: ({ mountDiagram }) => {
       const html = Array.from(bodies.children, (body) => body.innerHTML);
-      stop = mountDiagram(host, buildModel(withBodies(source.root, html)));
+      const stop = mountDiagram(
+        host,
+        buildModel(withBodies(source.root, html)),
+      );
       setDrawn(true);
-    });
-    return () => stop?.();
+      return stop;
+    },
   });
 
   return (
     <div
-      class={cn("fd-diagram not-prose my-6", props.class as string | undefined)}
+      class={cn(
+        "fd-diagram not-prose my-6",
+        typeof props.class === "string" && props.class,
+      )}
     >
       <Show when={!drawn()}>
         <figure class="dg-figure">
           <figcaption>
-            {outline.title && <p class="dg-title">{outline.title}</p>}
-            {outline.summary && <p class="dg-summary">{outline.summary}</p>}
+            <Show when={outline.title}>
+              <p class="dg-title">{outline.title}</p>
+            </Show>
+            <Show when={outline.summary}>
+              <p class="dg-summary">{outline.summary}</p>
+            </Show>
           </figcaption>
           <div class="dg-outline">
             <Outline items={outline.items} />
@@ -156,9 +172,7 @@ export function Diagram(props: DiagramElementProps) {
       </Show>
       <div ref={host} />
       <div ref={bodies} hidden>
-        {source.bodies.map((body) => (
-          <div>{body()}</div>
-        ))}
+        <For each={source.bodies}>{(body) => <div>{body()}</div>}</For>
       </div>
     </div>
   );
@@ -172,7 +186,7 @@ const things = Object.fromEntries(
 );
 
 // Given to MDX as components, so a page writes `<Diagram>` without an import.
-export const diagramComponents: Readonly<Record<string, DiagramElement>> = {
+const diagramComponents: Readonly<Record<string, DiagramElement>> = {
   Diagram,
   Boundary: defineElement({ type: "group", kind: "boundary" }),
   Zone: defineElement({ type: "group", kind: "zone" }),
@@ -181,3 +195,6 @@ export const diagramComponents: Readonly<Record<string, DiagramElement>> = {
   Flow: defineElement({ type: "flow", kind: "" }),
   ...things,
 };
+
+export type { DiagramElementProps };
+export { Diagram, diagramComponents };

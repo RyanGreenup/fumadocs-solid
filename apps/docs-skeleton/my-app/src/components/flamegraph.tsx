@@ -6,9 +6,10 @@ import type {
 import type { JSX } from "@solidjs/web";
 
 import { render } from "@solidjs/web";
-import { createSignal, omit, onSettled, Show } from "solid-js";
+import { createSignal, omit, Show } from "solid-js";
 
 import { cn } from "../lib/cn";
+import { drawLoaded } from "../lib/draw-loaded";
 
 export type FlamegraphMdxProps = Omit<FlamegraphProps, "class" | "data"> & {
   class?: string;
@@ -47,11 +48,10 @@ export function Flamegraph(props: FlamegraphMdxProps): JSX.Element {
     "unit",
   );
 
-  onSettled(() => {
-    let dispose: (() => void) | undefined;
-    let cancelled = false;
-    void import("@ryangreenup/flamechart").then((flamechart) => {
-      if (cancelled || !host.isConnected) return;
+  drawLoaded({
+    host: () => host,
+    load: () => import("@ryangreenup/flamechart"),
+    draw: (flamechart) => {
       const frame = (): FlameFrame =>
         props.data ??
         flamechart.foldedToFrame({
@@ -60,15 +60,11 @@ export function Flamegraph(props: FlamegraphMdxProps): JSX.Element {
           unit: props.unit,
         });
       setReady(true);
-      dispose = render(
+      return render(
         () => <flamechart.Flamegraph {...rest} data={frame()} />,
         host,
       );
-    });
-    return () => {
-      cancelled = true;
-      dispose?.();
-    };
+    },
   });
 
   return (

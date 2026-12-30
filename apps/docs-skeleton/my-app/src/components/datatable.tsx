@@ -6,13 +6,14 @@ import type {
 import type { JSX } from "@solidjs/web";
 
 import { render } from "@solidjs/web";
-import { createSignal, omit, onSettled, Show } from "solid-js";
+import { createSignal, omit, Show } from "solid-js";
 
 import { cn } from "../lib/cn";
+import { drawLoaded } from "../lib/draw-loaded";
 
 type Row = Record<string, unknown>;
 
-export type DataTableProps = Omit<
+type DataTableProps = Omit<
   DatatableProps<Row>,
   "class" | "columns" | "height"
 > & {
@@ -36,8 +37,8 @@ const SAMPLE_ROWS = 50;
 
 function titleCase(key: string): string {
   return key
-    .replace(/[_-]+/gu, " ")
-    .replace(/(?<lower>[a-z])(?<upper>[A-Z])/gu, "$<lower> $<upper>")
+    .replaceAll(/[_-]+/gu, " ")
+    .replaceAll(/(?<lower>[a-z])(?<upper>[A-Z])/gu, "$<lower> $<upper>")
     .replace(/^\w/u, (letter) => letter.toUpperCase());
 }
 
@@ -62,7 +63,7 @@ function inferColumn(rows: readonly Row[], key: string): ColumnDef<Row> {
 }
 
 /** The columns of a table, from its `columns` prop or from the fields of its rows. */
-export function resolveColumns(
+function resolveColumns(
   rows: readonly Row[],
   columns: DataTableProps["columns"],
 ): ColumnDef<Row>[] {
@@ -81,18 +82,17 @@ export function resolveColumns(
  * renders a box of its height and the table is loaded and drawn into it after
  * hydration.
  */
-export function DataTable(props: DataTableProps): JSX.Element {
+function DataTable(props: DataTableProps): JSX.Element {
   let host!: HTMLDivElement;
   const [ready, setReady] = createSignal(false);
   const rest = omit(props, "class", "columns", "height");
 
-  onSettled(() => {
-    let dispose: (() => void) | undefined;
-    let cancelled = false;
-    void import("@ryangreenup/datatable").then(({ Datatable }) => {
-      if (cancelled || !host.isConnected) return;
+  drawLoaded({
+    host: () => host,
+    load: () => import("@ryangreenup/datatable"),
+    draw: ({ Datatable }) => {
       setReady(true);
-      dispose = render(
+      return render(
         () => (
           <Datatable
             estimateSize={() => ROW_HEIGHT}
@@ -103,11 +103,7 @@ export function DataTable(props: DataTableProps): JSX.Element {
         ),
         host,
       );
-    });
-    return () => {
-      cancelled = true;
-      dispose?.();
-    };
+    },
   });
 
   return (
@@ -131,4 +127,7 @@ export function DataTable(props: DataTableProps): JSX.Element {
   );
 }
 
-export const datatableComponents = { DataTable };
+const datatableComponents = { DataTable };
+
+export type { DataTableProps };
+export { resolveColumns, DataTable, datatableComponents };
