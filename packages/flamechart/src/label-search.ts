@@ -16,7 +16,10 @@ const regexMatches = (term: string, labels: readonly string[]): string[] => {
 };
 
 const fuzzyMatches = (term: string, labels: readonly string[]): string[] =>
-  fuzzysort.go(term, labels).map((result) => result.target);
+  fuzzysort
+    // Find every match; the defaults drop weak ones and stop at 10.
+    .go(term, labels, { limit: 0, threshold: 0 })
+    .map((result) => result.target);
 
 // A comma escaped with a backslash is part of its term
 const TERM_SEPARATOR = /(?<!\\),/u;

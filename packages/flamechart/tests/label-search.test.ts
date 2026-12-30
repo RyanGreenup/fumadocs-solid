@@ -32,6 +32,12 @@ describe("label search", () => {
     ]);
   });
 
+  it("returns every fuzzy match", () => {
+    const labels = Array.from({ length: 25 }, (_, i) => `handleRequest${i}`);
+
+    expect(labelSearch("hndlreq", labels).size).toBe(labels.length);
+  });
+
   it("falls back to a fuzzy match for an invalid expression", () => {
     expect([...labelSearch("(*conn", LABELS)]).toStrictEqual([
       "net/http.(*conn).serve",
