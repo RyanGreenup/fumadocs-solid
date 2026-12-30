@@ -1,14 +1,17 @@
+import type { JSX } from "@solidjs/web";
+
 import { omit, onSettled } from "solid-js";
 
-import { FrameworkContext, type Framework } from "@/framework";
+import type { Framework } from "@/framework";
 
-import {
-  RootProvider as BaseProvider,
-  type RootProviderProps as BaseProps,
-} from "./base";
+import { FrameworkContext } from "@/framework";
+
+import type { RootProviderProps as BaseProps } from "./base";
+
+import { RootProvider as BaseProvider } from "./base";
 import { colorScheme } from "./color-scheme";
 
-export interface RootProviderProps extends BaseProps {
+interface RootProviderProps extends BaseProps {
   pathname: string;
   params?: Record<string, string | undefined>;
   navigate?: (
@@ -18,37 +21,66 @@ export interface RootProviderProps extends BaseProps {
   components?: Pick<Framework, "Link" | "Image">;
 }
 
-export function RootProvider(props: RootProviderProps) {
+/** Copies the color scheme to the document that Astro is about to swap in. */
+function keepColorScheme(event: Event): void {
+  const value = document.documentElement.getAttribute(colorScheme.attribute);
+  if (
+    value !== null &&
+    "newDocument" in event &&
+    event.newDocument instanceof Document
+  ) {
+    event.newDocument.documentElement.setAttribute(
+      colorScheme.attribute,
+      value,
+    );
+  }
+}
+
+/** Provides navigation through Astro, and the UI settings. */
+function RootProvider(props: RootProviderProps): JSX.Element {
+  const beforeSwap = (event: Event): void => {
+    if (props.theme?.enabled !== false) {
+      keepColorScheme(event);
+    }
+  };
   onSettled(() => {
-    const beforeSwap = (event: Event) => {
-      if (props.theme?.enabled === false) return;
-      const next = (event as Event & { newDocument: Document }).newDocument;
-      const value = document.documentElement.getAttribute(
-        colorScheme.attribute,
-      );
-      if (value !== null)
-        next.documentElement.setAttribute(colorScheme.attribute, value);
-    };
     document.addEventListener("astro:before-swap", beforeSwap);
-    return () => document.removeEventListener("astro:before-swap", beforeSwap);
+    return () => {
+      document.removeEventListener("astro:before-swap", beforeSwap);
+    };
   });
   const framework: Framework = {
     pathname: () => props.pathname,
     router: {
-      push: (url) =>
-        props.navigate ? void props.navigate(url) : location.assign(url),
-      replace: (url) =>
-        props.navigate
-          ? void props.navigate(url, { history: "replace" })
-          : location.replace(url),
+      push: (url) => {
+        if (props.navigate) {
+          props.navigate(url).catch(reportError);
+        } else {
+          location.assign(url);
+        }
+      },
+      replace: (url) => {
+        if (props.navigate) {
+          props.navigate(url, { history: "replace" }).catch(reportError);
+        } else {
+          location.replace(url);
+        }
+      },
     },
-    ...props.components,
+    get Link() {
+      return props.components?.Link;
+    },
+    get Image() {
+      return props.components?.Image;
+    },
   };
+  const rest = omit(props, "components", "pathname", "navigate", "params");
   return (
     <FrameworkContext value={framework}>
-      <BaseProvider
-        {...omit(props, "components", "pathname", "navigate", "params")}
-      />
+      <BaseProvider {...rest} />
     </FrameworkContext>
   );
 }
+
+export type { RootProviderProps };
+export { RootProvider };

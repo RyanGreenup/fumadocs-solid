@@ -3,8 +3,11 @@ import type { JSX } from "@solidjs/web";
 import { Preferences } from "@ui-sdk/solid/preferences";
 import { Show } from "solid-js";
 
-import { I18nProvider, type I18nProviderProps } from "@/contexts/i18n";
-import { SearchProvider, type SearchProviderProps } from "@/contexts/search";
+import type { I18nProviderProps } from "@/contexts/i18n";
+import type { SearchProviderProps } from "@/contexts/search";
+
+import { I18nProvider } from "@/contexts/i18n";
+import { SearchProvider } from "@/contexts/search";
 import { colorScheme, setColorScheme, useTheme } from "@/provider/color-scheme";
 import { useHotKey } from "@/utils/hotkey";
 
@@ -12,7 +15,7 @@ interface SearchOptions extends Omit<SearchProviderProps, "children"> {
   /**
    * Enable search functionality
    *
-   * @defaultValue `true`
+   * @default `true`
    */
   enabled?: boolean;
 }
@@ -21,7 +24,7 @@ interface ThemeOptions {
   /**
    * Apply the saved color scheme to `<html>` as `data-color-scheme`
    *
-   * @defaultValue true
+   * @default true
    */
   enabled?: boolean;
 
@@ -30,19 +33,19 @@ interface ThemeOptions {
    *
    * It is ignored while typing in an editable element (e.g. `<input />`), or when a dialog is opened.
    *
-   * @defaultValue `d`
+   * @default `d`
    */
   hotKey?: string | ((e: KeyboardEvent) => boolean) | false;
 }
 
-export interface RootProviderProps {
+interface RootProviderProps {
   /**
    * @deprecated No effect, components read the direction from the page
    */
   dir?: "rtl" | "ltr";
 
   /**
-   * @remarks `SearchProviderProps`
+   * Options for the search dialog, or for replacing it
    */
   search?: Partial<SearchOptions>;
 
@@ -61,12 +64,12 @@ export interface RootProviderProps {
  */
 function ThemeHotKey(props: {
   hotKey: Exclude<ThemeOptions["hotKey"], false | undefined>;
-}) {
+}): undefined {
   const theme = useTheme();
 
   useHotKey(
     (e) => {
-      const hotKey = props.hotKey;
+      const { hotKey } = props;
       // a custom function is responsible for its own modifiers
       const matched =
         typeof hotKey === "string"
@@ -75,24 +78,25 @@ function ThemeHotKey(props: {
             !e.altKey &&
             e.key.toLowerCase() === hotKey.toLowerCase()
           : hotKey(e);
-      if (!matched) return;
+      if (!matched) {
+        return;
+      }
 
       e.preventDefault();
       setColorScheme(theme.resolvedTheme === "dark" ? "light" : "dark");
     },
     { ignoreTyping: true },
   );
-
-  return null;
 }
 
-export function RootProvider(props: RootProviderProps) {
-  const Content = () => (
+/** Provides search, the color scheme and the locale to the layouts. */
+function RootProvider(props: RootProviderProps): JSX.Element {
+  const Content = (): JSX.Element => (
     <Show when={props.search?.enabled !== false} fallback={props.children}>
       <SearchProvider {...props.search}>{props.children}</SearchProvider>
     </Show>
   );
-  const Themed = () => (
+  const Themed = (): JSX.Element => (
     <Show when={props.theme?.enabled !== false} fallback={<Content />}>
       <Preferences preferences={[colorScheme]}>
         <Show when={props.theme?.hotKey ?? "d"}>
@@ -113,6 +117,8 @@ export function RootProvider(props: RootProviderProps) {
   );
 }
 
+export type { RootProviderProps };
+export { RootProvider };
 export {
   colorScheme,
   setColorScheme,
