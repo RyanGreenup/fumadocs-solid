@@ -1,25 +1,27 @@
+import type { ComponentProps, JSX } from "@solidjs/web";
 import type { TOCItemType } from "fumadocs-core/toc";
+import type { Component } from "solid-js";
 
-import { dynamic, type ComponentProps, type JSX } from "@solidjs/web";
-import { type Component, createContext, omit, useContext } from "solid-js";
+import { dynamic } from "@solidjs/web";
+import { omit, createMemo } from "solid-js";
 
-import { Breadcrumb, type BreadcrumbProps } from "./slots/breadcrumb";
+import type { BreadcrumbProps } from "./slots/breadcrumb";
+import type { FooterProps } from "./slots/footer";
+import type { TOCProviderProps, TOCProps } from "./slots/toc";
+
+import { PageContext } from "./context";
+import { Breadcrumb } from "./slots/breadcrumb";
 import { Container } from "./slots/container";
-import { Footer, type FooterProps } from "./slots/footer";
-import {
-  TOC,
-  TOCProvider,
-  type TOCProviderProps,
-  type TOCProps,
-} from "./slots/toc";
+import { Footer } from "./slots/footer";
+import { TOC, TOCProvider } from "./slots/toc";
 
-export interface DocsPageProps extends ComponentProps<"article"> {
+interface DocsPageProps extends ComponentProps<"article"> {
   toc?: TOCItemType[];
 
   /**
    * Extend the page to fill all available space
    *
-   * @defaultValue false
+   * @default false
    */
   full?: boolean | undefined;
   slots?: Partial<DocsPageSlots>;
@@ -64,15 +66,6 @@ interface DocsPageSlots {
   breadcrumb: Component<BreadcrumbProps>;
 }
 
-const PageContext = createContext<{
-  full: NonNullable<DocsPageProps["full"]>;
-  slots: DocsPageSlots;
-}>();
-
-export function useDocsPage() {
-  return useContext(PageContext);
-}
-
 const empty: never[] = [];
 
 const defaultTOC = {
@@ -80,7 +73,8 @@ const defaultTOC = {
   main: TOC,
 };
 
-export function DocsPage(props: DocsPageProps) {
+/** A page of the layout, with its table of contents, breadcrumb and footer. */
+function DocsPage(props: DocsPageProps): JSX.Element {
   const slots: DocsPageSlots = {
     get breadcrumb() {
       return props.slots?.breadcrumb ?? Breadcrumb;
@@ -106,7 +100,7 @@ export function DocsPage(props: DocsPageProps) {
   const PageContainer = dynamic(() => slots.container);
   const PageBreadcrumb = dynamic(() => slots.breadcrumb);
   const PageFooter = dynamic(() => slots.footer);
-  const tocEnabled = () => props.tableOfContent?.enabled ?? !page.full;
+  const tocEnabled = (): boolean => props.tableOfContent?.enabled ?? !page.full;
   const container = omit(
     props,
     "toc",
@@ -118,6 +112,18 @@ export function DocsPage(props: DocsPageProps) {
     "children",
   );
 
+  const footerProps = createMemo(
+    () => omit(props.footer ?? {}, "enabled", "component"),
+    { lazy: true },
+  );
+  const breadcrumbProps = createMemo(
+    () => omit(props.breadcrumb ?? {}, "enabled", "component"),
+    { lazy: true },
+  );
+  const tableOfContentProps = createMemo(
+    () => omit(props.tableOfContent ?? {}, "enabled", "single", "component"),
+    { lazy: true },
+  );
   return (
     <PageContext value={page}>
       <Provider
@@ -126,35 +132,24 @@ export function DocsPage(props: DocsPageProps) {
       >
         {tocEnabled() &&
           (props.tableOfContent?.component ?? (
-            <MainTOC
-              {...omit(
-                props.tableOfContent ?? {},
-                "enabled",
-                "single",
-                "component",
-              )}
-            />
+            <MainTOC {...tableOfContentProps()} />
           ))}
         <PageContainer {...container}>
           {props.breadcrumb?.enabled !== false &&
             (props.breadcrumb?.component ?? (
-              <PageBreadcrumb
-                {...omit(props.breadcrumb ?? {}, "enabled", "component")}
-              />
+              <PageBreadcrumb {...breadcrumbProps()} />
             ))}
           {props.children}
           {props.footer?.enabled !== false &&
-            (props.footer?.component ?? (
-              <PageFooter
-                {...omit(props.footer ?? {}, "enabled", "component")}
-              />
-            ))}
+            (props.footer?.component ?? <PageFooter {...footerProps()} />)}
         </PageContainer>
       </Provider>
     </PageContext>
   );
 }
 
+export type { DocsPageProps, DocsPageSlots };
+export { DocsPage };
 export {
   DocsBody,
   DocsDescription,
@@ -171,3 +166,4 @@ export {
   MarkdownCopyButton,
   ViewOptionsPopover,
 } from "@/layouts/shared/page-actions";
+export { useDocsPage } from "./context";

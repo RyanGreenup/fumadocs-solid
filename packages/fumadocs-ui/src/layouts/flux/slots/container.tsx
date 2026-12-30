@@ -1,8 +1,9 @@
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 
 import { cn } from "@/utils/cn";
 
-export function Container(props: ComponentProps<"div">) {
+/** The element around the sidebar, header and page of the layout. */
+export function Container(props: ComponentProps<"div">): JSX.Element {
   return (
     <div
       id="nd-flux-layout"
