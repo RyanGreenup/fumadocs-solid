@@ -1,21 +1,23 @@
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 import type { TOCItemType } from "fumadocs-core/toc";
 
 import { createContext, omit, useContext } from "solid-js";
 
 import { cn } from "@/utils/cn";
 
+import type { TOCProps } from "./slots/toc";
+
 import { Breadcrumb } from "./slots/breadcrumb";
 import { Footer } from "./slots/footer";
-import { TOC, type TOCProps, TOCProvider } from "./slots/toc";
+import { TOC, TOCProvider } from "./slots/toc";
 
-export interface DocsPageProps extends ComponentProps<"article"> {
+interface DocsPageProps extends ComponentProps<"article"> {
   toc?: TOCItemType[];
 
   /**
    * Extend the page to fill all available space
    *
-   * @defaultValue false
+   * @default false
    */
   full?: boolean | undefined;
 
@@ -26,23 +28,26 @@ const PageContext = createContext<{
   full: boolean;
 }>();
 
-export function useDocsPage() {
+/** Reads the slots and width of the page around a component. */
+function useDocsPage(): { full: boolean } {
   return useContext(PageContext);
 }
 
 const empty: never[] = [];
 
-export function DocsPage(props: DocsPageProps) {
+/** A page of the layout, with its table of contents, breadcrumb and footer. */
+function DocsPage(props: DocsPageProps): JSX.Element {
   const page = {
     get full() {
       return props.full ?? false;
     },
   };
+  const rest = omit(props, "full", "toc", "tableOfContent");
   return (
     <PageContext value={page}>
       <TOCProvider toc={props.toc ?? empty}>
         <main
-          {...omit(props, "full", "toc", "tableOfContent")}
+          {...rest}
           id="nd-page"
           data-fd-full={page.full}
           class={cn(
@@ -61,6 +66,8 @@ export function DocsPage(props: DocsPageProps) {
   );
 }
 
+export type { DocsPageProps };
+export { useDocsPage, DocsPage };
 export {
   DocsBody,
   DocsDescription,

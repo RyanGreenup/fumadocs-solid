@@ -1,48 +1,83 @@
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 
 import { ChevronsUpDown } from "@lucide/solid";
-import { createMemo, createSignal, For, omit, Show } from "solid-js";
+import { createSignal, For, omit, Show } from "solid-js";
 
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useTabsGroups, useTreePath } from "@/contexts/tree";
-import { Link, usePathname } from "@/framework";
+import { Link } from "@/framework";
 import { cn } from "@/utils/cn";
 import { t } from "@/utils/t";
 
-import { type LayoutTab, isLayoutTabActive } from "../shared";
+import type { LayoutTab } from "../shared";
 
+import { useActiveTabs } from "../shared/use-active-tabs";
+
+/** The links to each tab. */
+function TabOptions(props: {
+  tabs: LayoutTab[] | undefined;
+  selected: number;
+  onSelect: () => void;
+}): JSX.Element {
+  return (
+    <For each={props.tabs}>
+      {(tab, i) => (
+        <Show when={tab.unlisted !== true || i() === props.selected}>
+          <Link
+            href={tab.url}
+            class={cn(
+              "text-sm px-2 py-1.5 rounded-lg",
+              i() === props.selected
+                ? "bg-fd-primary/10 text-fd-primary"
+                : "hover:bg-fd-accent hover:text-fd-accent-foreground",
+            )}
+            onClick={() => {
+              props.onSelect();
+            }}
+          >
+            <div class="font-medium inline-flex items-center gap-2 [&_svg]:size-4">
+              {tab.icon}
+              {tab.title}
+            </div>
+            <p
+              class={cn(
+                "mt-1 text-xs text-fd-muted-foreground empty:hidden",
+                i() === props.selected && "text-fd-primary",
+              )}
+            >
+              {tab.description}
+            </p>
+          </Link>
+        </Show>
+      )}
+    </For>
+  );
+}
+
+/** The button that lists the tabs of the layout. */
 export function LayoutTabsDropdown(
   props: {
     tabs: LayoutTab[];
     size?: "default" | "lg";
   } & ComponentProps<typeof PopoverTrigger>,
-) {
+): JSX.Element {
   const [open, setOpen] = createSignal(false);
-  const pathname = usePathname();
-  const tabs = createMemo(
-    () =>
-      useTabsGroups(props.tabs).findLast(
-        (group) => typeof group.active?.root !== "string",
-      )?.options,
-  );
-  const selected = createMemo(() => {
-    const path = useTreePath();
-    return (
-      tabs()?.findLastIndex((item) =>
-        isLayoutTabActive(item, path, pathname()),
-      ) ?? -1
-    );
-  });
-  const current = () => tabs()?.[selected()];
+  const { tabs, selected } = useActiveTabs(() => props.tabs);
+  const current = (): LayoutTab | undefined => tabs()?.[selected()];
+  const rest = omit(props, "tabs", "size", "class");
   return (
     <Show when={tabs()?.length}>
-      <Popover open={open()} onOpenChange={setOpen}>
+      <Popover
+        open={open()}
+        onOpenChange={(value) => {
+          setOpen(value);
+        }}
+      >
         <PopoverTrigger
-          {...omit(props, "tabs", "size", "class")}
+          {...rest}
           class={(state) =>
             cn(
               "inline-flex items-center gap-2 text-sm font-medium rounded-full transition-colors [&_svg]:size-4 hover:bg-fd-accent data-open:bg-fd-accent",
@@ -76,35 +111,13 @@ export function LayoutTabsDropdown(
           />
         </PopoverTrigger>
         <PopoverContent class="flex flex-col p-1 rounded-xl" align="start">
-          <For each={tabs()}>
-            {(tab, i) => (
-              <Show when={!tab.unlisted || i() === selected()}>
-                <Link
-                  href={tab.url}
-                  class={cn(
-                    "text-sm px-2 py-1.5 rounded-lg",
-                    i() === selected()
-                      ? "bg-fd-primary/10 text-fd-primary"
-                      : "hover:bg-fd-accent hover:text-fd-accent-foreground",
-                  )}
-                  onClick={() => setOpen(false)}
-                >
-                  <div class="font-medium inline-flex items-center gap-2 [&_svg]:size-4">
-                    {tab.icon}
-                    {tab.title}
-                  </div>
-                  <p
-                    class={cn(
-                      "mt-1 text-xs text-fd-muted-foreground empty:hidden",
-                      i() === selected() && "text-fd-primary",
-                    )}
-                  >
-                    {tab.description}
-                  </p>
-                </Link>
-              </Show>
-            )}
-          </For>
+          <TabOptions
+            tabs={tabs()}
+            selected={selected()}
+            onSelect={() => {
+              setOpen(false);
+            }}
+          />
         </PopoverContent>
       </Popover>
     </Show>
