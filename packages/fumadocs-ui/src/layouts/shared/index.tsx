@@ -1,9 +1,16 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
 import type { I18nConfig } from "fumadocs-core/i18n";
+import type {
+  Folder as PageTreeFolder,
+  Root as PageTreeRoot,
+  Node as PageTreeNode,
+} from "fumadocs-core/page-tree";
+import type { Component } from "solid-js";
 
-import * as PageTree from "fumadocs-core/page-tree";
-import { type Component, createMemo } from "solid-js";
+import { findPath } from "fumadocs-core/page-tree";
+import { createMemo } from "solid-js";
 
+import { solidNode } from "@/utils/solid-node";
 import { isActive, normalize } from "@/utils/urls";
 
 import type { BaseSlots } from "./client";
@@ -13,21 +20,21 @@ import type {
 } from "./slots/search-trigger";
 import type { ThemeSwitchProps } from "./slots/theme-switch";
 
-export interface NavOptions {
+interface NavOptions {
   enabled?: boolean;
   children?: JSX.Element;
   title?: JSX.Element | Component<ComponentProps<"a">>;
 
   /**
    * Redirect url of title
-   * @defaultValue '/'
+   * @default '/'
    */
   url?: string;
 
   /**
    * Use transparent background
    *
-   * @defaultValue none
+   * @default none
    */
   transparentMode?: "always" | "top" | "none";
 
@@ -37,7 +44,7 @@ export interface NavOptions {
   component?: JSX.Element;
 }
 
-export interface BaseLayoutProps {
+interface BaseLayoutProps {
   /**
    * GitHub url
    */
@@ -75,7 +82,7 @@ interface ThemeSwitchOptions extends ThemeSwitchProps {
   component?: JSX.Element;
 }
 
-export interface AIChatOptions {
+interface AIChatOptions {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /**
@@ -85,12 +92,12 @@ export interface AIChatOptions {
   /**
    * Render a floating Ask AI button, for layouts without one of their own (Docs and Notebook)
    *
-   * @defaultValue false
+   * @default false
    */
   trigger?: boolean;
 }
 
-export interface LayoutTab {
+interface LayoutTab {
   /**
    * Redirect URL of the folder, usually the index page
    */
@@ -104,7 +111,7 @@ export interface LayoutTab {
   /**
    * bind to a page tree node.
    */
-  $folder?: PageTree.Folder;
+  $folder?: PageTreeFolder;
 
   /**
    * Detect from a list of urls (when not bound to page tree).
@@ -112,73 +119,84 @@ export interface LayoutTab {
   urls?: Set<string>;
 }
 
-export interface GetLayoutTabsOptions {
-  transform?: (option: LayoutTab, node: PageTree.Folder) => LayoutTab | null;
+interface GetLayoutTabsOptions {
+  transform?: (option: LayoutTab, node: PageTreeFolder) => LayoutTab | null;
 }
 
 const defaultTransform: GetLayoutTabsOptions["transform"] = (option, node) => {
-  if (!node.icon) return option;
+  if (node.icon === undefined || node.icon === null) {
+    return option;
+  }
 
   return {
     ...option,
     get icon() {
       return (
         <div class="size-full [&_svg]:size-full max-md:p-1.5 max-md:rounded-md max-md:border max-md:bg-fd-secondary">
-          {node.icon as JSX.Element}
+          {solidNode(node.icon)}
         </div>
       );
     },
   };
 };
 
-export function getLayoutTabs(
-  tree: PageTree.Root,
-  { transform = defaultTransform }: GetLayoutTabsOptions = {},
-): LayoutTab[] {
-  const results: LayoutTab[] = [];
-
-  function next(node: PageTree.Root | PageTree.Folder, unlisted?: boolean) {
-    if ("root" in node && node.root) {
-      const page =
-        node.index ??
-        node.children.find((node) => node.type === "page") ??
-        // a folder of folders, like `(framework)/[framework]`
-        PageTree.findPath(node.children, (node) => node.type === "page")?.at(
-          -1,
-        );
-      const url = page?.type === "page" ? page.url : undefined;
-
-      if (url) {
-        const option: LayoutTab = {
-          title: node.name as JSX.Element,
-          icon: node.icon as JSX.Element,
-          description: node.description as JSX.Element,
-          url,
-          unlisted,
-          $folder: node,
-        };
-
-        const mapped = transform ? transform(option, node) : option;
-        if (mapped) results.push(mapped);
-      }
-    }
-
-    for (const child of node.children) {
-      if (child.type === "folder") next(child, unlisted);
-    }
-  }
-
-  next(tree);
-  if (tree.fallback) next(tree.fallback, true);
-
-  return results;
+function isPage(node: PageTreeNode): boolean {
+  return node.type === "page";
 }
 
-export function isLayoutTabActive(
+/** The url of a root folder's tab: its index, or else the first page inside it. */
+function tabUrl(folder: PageTreeRoot | PageTreeFolder): string | undefined {
+  const page =
+    ("index" in folder ? folder.index : undefined) ??
+    folder.children.find(isPage) ??
+    // a folder of folders, like `(framework)/[framework]`
+    findPath(folder.children, isPage)?.at(-1);
+  return page?.type === "page" && page.url !== "" ? page.url : undefined;
+}
+
+/** Lists a tab for each root folder with pages. Tabs of the fallback tree are unlisted. */
+function getLayoutTabs(
+  tree: PageTreeRoot,
+  { transform = defaultTransform }: GetLayoutTabsOptions = {},
+): LayoutTab[] {
+  function tabOf(node: PageTreeFolder, unlisted?: boolean): LayoutTab[] {
+    const url = tabUrl(node);
+    if (url === undefined) {
+      return [];
+    }
+    const option: LayoutTab = {
+      title: solidNode(node.name),
+      icon: solidNode(node.icon),
+      description: solidNode(node.description),
+      url,
+      unlisted,
+      $folder: node,
+    };
+    const mapped = transform ? transform(option, node) : option;
+    return mapped ? [mapped] : [];
+  }
+
+  function scan(
+    node: PageTreeRoot | PageTreeFolder,
+    unlisted?: boolean,
+  ): LayoutTab[] {
+    const own =
+      "root" in node && Boolean(node.root) ? tabOf(node, unlisted) : [];
+    const inside = node.children.flatMap((child) =>
+      child.type === "folder" ? scan(child, unlisted) : [],
+    );
+    return [...own, ...inside];
+  }
+
+  return [...scan(tree), ...(tree.fallback ? scan(tree.fallback, true) : [])];
+}
+
+/** Whether the current page belongs to a tab. */
+function isLayoutTabActive(
   tab: LayoutTab,
-  path: PageTree.Node[],
+  path: PageTreeNode[],
   pathname: string,
-) {
+): boolean {
   if (tab.$folder) {
     const folder = tab.$folder;
     return path.some(
@@ -198,7 +216,7 @@ interface Filterable {
   /**
    * Restrict where the item is displayed
    *
-   * @defaultValue 'all'
+   * @default 'all'
    */
   on?: "menu" | "nav" | "all";
 }
@@ -208,20 +226,20 @@ interface WithHref {
   /**
    * When the item is marked as active
    *
-   * @defaultValue 'url'
+   * @default 'url'
    */
   active?: "url" | "nested-url" | "none";
   external?: boolean;
 }
 
-export interface MainItemType extends WithHref, Filterable {
+interface MainItemType extends WithHref, Filterable {
   type?: "main";
   icon?: JSX.Element;
   text: JSX.Element;
   description?: JSX.Element;
 }
 
-export interface IconItemType extends WithHref, Filterable {
+interface IconItemType extends WithHref, Filterable {
   type: "icon";
   /**
    * `aria-label` of icon button
@@ -230,22 +248,22 @@ export interface IconItemType extends WithHref, Filterable {
   icon: JSX.Element;
   text: JSX.Element;
   /**
-   * @defaultValue true
+   * @default true
    */
   secondary?: boolean;
 }
 
-export interface ButtonItemType extends WithHref, Filterable {
+interface ButtonItemType extends WithHref, Filterable {
   type: "button";
   icon?: JSX.Element;
   text: JSX.Element;
   /**
-   * @defaultValue false
+   * @default false
    */
   secondary?: boolean;
 }
 
-export interface MenuItemType extends Partial<WithHref>, Filterable {
+interface MenuItemType extends Partial<WithHref>, Filterable {
   type: "menu";
   icon?: JSX.Element;
   text: JSX.Element;
@@ -263,21 +281,21 @@ export interface MenuItemType extends Partial<WithHref>, Filterable {
   )[];
 
   /**
-   * @defaultValue false
+   * @default false
    */
   secondary?: boolean;
 }
 
-export interface CustomItemType extends Filterable {
+interface CustomItemType extends Filterable {
   type: "custom";
   /**
-   * @defaultValue false
+   * @default false
    */
   secondary?: boolean;
   children: JSX.Element;
 }
 
-export type LinkItemType =
+type LinkItemType =
   | MainItemType
   | IconItemType
   | ButtonItemType
@@ -287,13 +305,13 @@ export type LinkItemType =
 /**
  * Get link items with shortcuts
  */
-export function resolveLinkItems({
+function resolveLinkItems({
   links = [],
   githubUrl,
 }: Pick<BaseLayoutProps, "links" | "githubUrl">): LinkItemType[] {
   const result = [...links];
 
-  if (githubUrl)
+  if (githubUrl !== undefined && githubUrl !== "") {
     result.push({
       type: "icon",
       url: githubUrl,
@@ -308,38 +326,28 @@ export function resolveLinkItems({
       },
       external: true,
     });
+  }
 
   return result;
 }
 
-export interface GroupedLinkItems {
+interface GroupedLinkItems {
   all: LinkItemType[];
   navItems: LinkItemType[];
   menuItems: LinkItemType[];
 }
 
-export function useLinkItems(
+/**
+ * Sorts the links of a layout into those for its navbar and those for its
+ * menu.
+ */
+function useLinkItems(
   props: Pick<BaseLayoutProps, "links" | "githubUrl">,
 ): GroupedLinkItems {
   const groups = createMemo(() => {
     const all = resolveLinkItems(props);
-    const navItems: LinkItemType[] = [];
-    const menuItems: LinkItemType[] = [];
-
-    for (const item of all) {
-      switch (item.on) {
-        case "menu":
-          menuItems.push(item);
-          break;
-        case "nav":
-          navItems.push(item);
-          break;
-        default:
-          navItems.push(item);
-          menuItems.push(item);
-      }
-    }
-
+    const navItems = all.filter((item) => item.on !== "menu");
+    const menuItems = all.filter((item) => item.on !== "nav");
     return { navItems, menuItems, all };
   });
 
@@ -356,16 +364,25 @@ export function useLinkItems(
   };
 }
 
-export function isLinkItemActive(link: LinkItemType, pathname: string) {
-  if (link.type === "custom" || !link.url) return false;
-  if (link.active === "none") return false;
-
-  return isActive(link.url, pathname, link.active === "nested-url");
-}
-
+export type {
+  NavOptions,
+  BaseLayoutProps,
+  AIChatOptions,
+  LayoutTab,
+  GetLayoutTabsOptions,
+  MainItemType,
+  IconItemType,
+  ButtonItemType,
+  MenuItemType,
+  CustomItemType,
+  LinkItemType,
+  GroupedLinkItems,
+};
+export { getLayoutTabs, isLayoutTabActive, resolveLinkItems, useLinkItems };
 export {
   type BaseSlots,
   type BaseSlotsProps,
   baseSlots,
+  isLinkItemActive,
   LinkItem,
 } from "./client";

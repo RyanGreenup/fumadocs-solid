@@ -1,4 +1,4 @@
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 
 import { Airplay, Moon, Sun } from "@lucide/solid";
 import { Button } from "@ui-sdk/solid/button";
@@ -28,18 +28,20 @@ export interface ThemeSwitchProps extends ComponentProps<"div"> {
   mode?: "light-dark" | "light-dark-system";
 }
 
-export function ThemeSwitch(props: ThemeSwitchProps) {
+/** Switches between light and dark mode, or also to the mode of the system. */
+export function ThemeSwitch(props: ThemeSwitchProps): JSX.Element {
   const theme = useTheme();
   const [mounted, setMounted] = createSignal(false);
   onSettled(() => {
     setMounted(true);
   });
-  const container = () =>
+  const container = (): string =>
     cn(
       "inline-flex items-center rounded-full border p-1 overflow-hidden *:rounded-full",
       props.class,
     );
 
+  const rest = omit(props, "mode", "children");
   return (
     <Show
       when={props.mode === "light-dark-system"}
@@ -47,9 +49,9 @@ export function ThemeSwitch(props: ThemeSwitchProps) {
         <Button
           class={container()}
           aria-label={t("Toggle Theme", { note: "aria-label" })}
-          onClick={() =>
-            setColorScheme(theme.resolvedTheme === "light" ? "dark" : "light")
-          }
+          onClick={() => {
+            setColorScheme(theme.resolvedTheme === "light" ? "dark" : "light");
+          }}
           data-theme-toggle=""
         >
           <Sun
@@ -67,18 +69,16 @@ export function ThemeSwitch(props: ThemeSwitchProps) {
         </Button>
       }
     >
-      <div
-        {...omit(props, "mode", "children")}
-        class={container()}
-        data-theme-toggle=""
-      >
+      <div {...rest} class={container()} data-theme-toggle="">
         <For each={themes}>
           {([key, Icon, label]) => (
             <Button
               aria-label={label}
               aria-pressed={mounted() && theme.theme === key ? "true" : "false"}
               class={itemVariants({ active: mounted() && theme.theme === key })}
-              onClick={() => setColorScheme(key)}
+              onClick={() => {
+                setColorScheme(key);
+              }}
             >
               <Icon class="size-full" fill="currentColor" />
             </Button>

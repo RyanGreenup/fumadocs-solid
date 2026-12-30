@@ -1,12 +1,15 @@
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 
 import { Search } from "@lucide/solid";
 import { DialogTrigger } from "@ui-sdk/solid/dialog";
 import { For, omit, Show } from "solid-js";
 
-import { type ButtonProps, buttonVariants } from "@/components/ui/button";
+import type { ButtonProps } from "@/components/ui/button";
+
+import { buttonVariants } from "@/components/ui/button";
 import { useSearchContext } from "@/contexts/search";
 import { cn } from "@/utils/cn";
+import { definedStyle } from "@/utils/defined-style";
 import { t } from "@/utils/t";
 
 export interface SearchTriggerProps
@@ -14,25 +17,27 @@ export interface SearchTriggerProps
   hideIfDisabled?: boolean;
 }
 
-export function SearchTrigger(props: SearchTriggerProps) {
+/** The icon button that opens the search dialog. */
+export function SearchTrigger(props: SearchTriggerProps): JSX.Element {
   const search = useSearchContext();
+  const rest = omit(
+    props,
+    "hideIfDisabled",
+    "size",
+    "color",
+    "variant",
+    "class",
+    "children",
+  );
   return (
-    <Show when={!props.hideIfDisabled || search.enabled}>
+    <Show when={props.hideIfDisabled !== true || search.enabled}>
       <DialogTrigger
         controller={search.dialogController}
         type="button"
         data-search=""
         aria-label={t("Open Search", { note: "aria-label" })}
-        {...omit(
-          props,
-          "hideIfDisabled",
-          "size",
-          "color",
-          "variant",
-          "class",
-          "children",
-        )}
-        style={props.style || undefined}
+        {...rest}
+        style={definedStyle(props.style)}
         disabled={props.disabled === "" || props.disabled}
         class={cn(
           buttonVariants({
@@ -52,16 +57,21 @@ export interface FullSearchTriggerProps extends ComponentProps<"button"> {
   hideIfDisabled?: boolean;
 }
 
-export function FullSearchTrigger(props: FullSearchTriggerProps) {
+/**
+ * The button that opens the search dialog, shaped like an input with its
+ * hotkey.
+ */
+export function FullSearchTrigger(props: FullSearchTriggerProps): JSX.Element {
   const search = useSearchContext();
+  const rest = omit(props, "hideIfDisabled", "class", "children");
   return (
-    <Show when={!props.hideIfDisabled || search.enabled}>
+    <Show when={props.hideIfDisabled !== true || search.enabled}>
       <DialogTrigger
         controller={search.dialogController}
         type="button"
         data-search-full=""
-        {...omit(props, "hideIfDisabled", "class", "children")}
-        style={props.style || undefined}
+        {...rest}
+        style={definedStyle(props.style)}
         disabled={props.disabled === "" || props.disabled}
         class={cn(
           "inline-flex items-center gap-2 rounded-lg border bg-fd-secondary/50 p-1.5 ps-2 text-sm text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground",

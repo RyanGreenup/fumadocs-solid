@@ -1,7 +1,9 @@
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 import type { VariantProps } from "class-variance-authority";
 
 import { For, omit } from "solid-js";
+
+import type { LocaleItem } from "@/contexts/i18n";
 
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -12,25 +14,30 @@ import {
 } from "@/components/ui/popover";
 import { useI18n } from "@/contexts/i18n";
 import { cn } from "@/utils/cn";
+import { definedStyle } from "@/utils/defined-style";
 import { t } from "@/utils/t";
 
 export interface LanguageSelectProps extends ComponentProps<"button"> {
   variant?: VariantProps<typeof buttonVariants>["variant"];
 }
 
-export function LanguageSelect(props: LanguageSelectProps) {
+/** The button that lists the languages of the site. */
+export function LanguageSelect(props: LanguageSelectProps): JSX.Element {
   const context = useI18n();
   const chooseLanguage = t("Choose a language");
-  const locales = () => {
-    if (!context.locales) throw new Error("Missing `<I18nProvider />`");
+  const locales = (): LocaleItem[] => {
+    if (!context.locales) {
+      throw new Error("Missing `<I18nProvider />`");
+    }
     return context.locales;
   };
 
+  const rest = omit(props, "variant", "class", "children");
   return (
     <Popover>
       <PopoverTrigger
-        {...omit(props, "variant", "class", "children")}
-        style={props.style || undefined}
+        {...rest}
+        style={definedStyle(props.style)}
         disabled={props.disabled === "" || props.disabled}
         class={cn(
           buttonVariants({ variant: props.variant ?? "ghost" }),
@@ -71,7 +78,10 @@ export function LanguageSelect(props: LanguageSelectProps) {
 
 export type LanguageSelectTextProps = ComponentProps<"span">;
 
-export function LanguageSelectText(props: LanguageSelectTextProps) {
+/** The name of the current language. */
+export function LanguageSelectText(
+  props: LanguageSelectTextProps,
+): JSX.Element {
   const context = useI18n();
   return (
     <span lang={context.locale} {...props}>
