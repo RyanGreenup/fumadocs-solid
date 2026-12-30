@@ -1,22 +1,24 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
-import type * as PageTree from "fumadocs-core/page-tree";
+import type { Root as PageTreeRoot } from "fumadocs-core/page-tree";
 
 import { createMemo, omit } from "solid-js";
 
-import {
-  getLayoutTabs,
-  type AIChatOptions,
-  type BaseLayoutProps,
-  type GetLayoutTabsOptions,
-  type LayoutTab,
+import type {
+  AIChatOptions,
+  BaseLayoutProps,
+  GetLayoutTabsOptions,
+  LayoutTab,
 } from "@/layouts/shared";
 
+import { getLayoutTabs } from "@/layouts/shared";
+
+import type { DocsSlots } from "./client";
 import type { SidebarProps, SidebarProviderProps } from "./slots/sidebar";
 
-import { type DocsSlots, LayoutBody } from "./client";
+import { LayoutBody } from "./client";
 
-export interface DocsLayoutProps extends BaseLayoutProps {
-  tree: PageTree.Root;
+interface DocsLayoutProps extends BaseLayoutProps {
+  tree: PageTreeRoot;
   sidebar?: SidebarOptions;
   tabMode?: "top" | "auto";
   tabs?: LayoutTab[] | GetLayoutTabsOptions | false;
@@ -43,21 +45,32 @@ interface SidebarOptions extends SidebarProps, SidebarProviderProps {
   tabs?: LayoutTab[] | GetLayoutTabsOptions | false;
 }
 
-export function DocsLayout(props: DocsLayoutProps) {
+/**
+ * A layout with a sidebar, a navbar and a table of contents around docs pages.
+ */
+function DocsLayout(props: DocsLayoutProps): JSX.Element {
   const tabs = createMemo(() => {
     const options = props.tabs ?? props.sidebar?.tabs;
-    if (Array.isArray(options)) return options;
+    if (Array.isArray(options)) {
+      return options;
+    }
     return options === false ? [] : getLayoutTabs(props.tree, options);
   });
 
+  const sidebarProps = createMemo(
+    () => omit(props.sidebar ?? {}, "tabs", "tabMode"),
+    { lazy: true },
+  );
   return (
     <LayoutBody
       {...props}
       tabs={tabs()}
       tabMode={props.tabMode ?? props.sidebar?.tabMode}
-      sidebar={props.sidebar && omit(props.sidebar, "tabs", "tabMode")}
+      sidebar={props.sidebar && sidebarProps()}
     />
   );
 }
 
+export type { DocsLayoutProps };
+export { DocsLayout };
 export { type DocsSlots, useDocsLayout } from "./client";

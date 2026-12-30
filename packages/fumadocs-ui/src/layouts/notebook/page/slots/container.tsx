@@ -1,10 +1,11 @@
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 
 import { cn } from "@/utils/cn";
 
-import { useDocsPage } from "..";
+import { useDocsPage } from "../context";
 
-export function Container(props: ComponentProps<"article">) {
+/** The article element of the page. */
+export function Container(props: ComponentProps<"article">): JSX.Element {
   const page = useDocsPage();
 
   return (

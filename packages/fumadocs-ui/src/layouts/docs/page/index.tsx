@@ -1,42 +1,26 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
 import type { TOCItemType } from "fumadocs-core/toc";
+import type { Accessor, Component } from "solid-js";
 
-import { SquarePen } from "@lucide/solid";
-import {
-  type Component,
-  createContext,
-  createEffect,
-  createMemo,
-  createSignal,
-  dynamicComponent,
-  omit,
-  Show,
-  useContext,
-} from "solid-js";
+import { createMemo, dynamicComponent, omit, Show } from "solid-js";
 
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/utils/cn";
-import { t } from "@/utils/t";
+import type { BreadcrumbProps } from "./slots/breadcrumb";
+import type { FooterProps } from "./slots/footer";
+import type { TOCProviderProps, TOCPopoverProps, TOCProps } from "./slots/toc";
 
-import { Breadcrumb, type BreadcrumbProps } from "./slots/breadcrumb";
+import { PageContext } from "./context";
+import { Breadcrumb } from "./slots/breadcrumb";
 import { Container } from "./slots/container";
-import { Footer, type FooterProps } from "./slots/footer";
-import {
-  TOC,
-  TOCPopover,
-  TOCProvider,
-  type TOCProviderProps,
-  type TOCPopoverProps,
-  type TOCProps,
-} from "./slots/toc";
+import { Footer } from "./slots/footer";
+import { TOC, TOCPopover, TOCProvider } from "./slots/toc";
 
-export interface DocsPageProps extends ComponentProps<"article"> {
+interface DocsPageProps extends ComponentProps<"article"> {
   toc?: TOCItemType[];
 
   /**
    * Extend the page to fill all available space
    *
-   * @defaultValue false
+   * @default false
    */
   full?: boolean | undefined;
   slots?: Partial<DocsPageSlots>;
@@ -91,35 +75,11 @@ interface DocsPageSlots {
   breadcrumb: Component<BreadcrumbProps>;
 }
 
-const PageContext = createContext<{
-  full: NonNullable<DocsPageProps["full"]>;
-  slots: DocsPageSlots;
-} | null>(null);
-
-export function useDocsPage() {
-  const context = useContext(PageContext);
-  if (!context)
-    throw new Error(
-      "Please use page components under <DocsPage /> (`fumadocs-ui/layouts/docs/page`).",
-    );
-  return context;
-}
-
 const defaultTOC = { provider: TOCProvider, main: TOC, popover: TOCPopover };
 
-export function DocsPage(props: DocsPageProps) {
-  const containerProps = omit(
-    props,
-    "full",
-    "toc",
-    "tableOfContent",
-    "tableOfContentPopover",
-    "breadcrumb",
-    "footer",
-    "slots",
-    "children",
-  );
-  const slots: DocsPageSlots = {
+/** The slots of a page, or their defaults. */
+function usePageSlots(props: DocsPageProps): DocsPageSlots {
+  return {
     get breadcrumb() {
       return props.slots?.breadcrumb ?? Breadcrumb;
     },
@@ -133,6 +93,55 @@ export function DocsPage(props: DocsPageProps) {
       return props.slots?.container ?? Container;
     },
   };
+}
+
+interface PartProps {
+  tableOfContentProps: Accessor<TOCProps>;
+  footerProps: Accessor<FooterProps>;
+  breadcrumbProps: Accessor<BreadcrumbProps>;
+  tableOfContentPopoverProps: Accessor<TOCPopoverProps>;
+}
+
+/** The options of each part, without those that the page reads itself. */
+function usePartProps(props: DocsPageProps): PartProps {
+  const tableOfContentProps = createMemo(
+    () => omit(props.tableOfContent ?? {}, "enabled", "component", "single"),
+    { lazy: true },
+  );
+  const footerProps = createMemo(
+    () => omit(props.footer ?? {}, "enabled", "component"),
+    { lazy: true },
+  );
+  const breadcrumbProps = createMemo(
+    () => omit(props.breadcrumb ?? {}, "enabled", "component"),
+    { lazy: true },
+  );
+  const tableOfContentPopoverProps = createMemo(
+    () => omit(props.tableOfContentPopover ?? {}, "enabled", "component"),
+    { lazy: true },
+  );
+  return {
+    tableOfContentProps,
+    footerProps,
+    breadcrumbProps,
+    tableOfContentPopoverProps,
+  };
+}
+
+/** A page of the layout, with its table of contents, breadcrumb and footer. */
+function DocsPage(props: DocsPageProps): JSX.Element {
+  const containerProps = omit(
+    props,
+    "full",
+    "toc",
+    "tableOfContent",
+    "tableOfContentPopover",
+    "breadcrumb",
+    "footer",
+    "slots",
+    "children",
+  );
+  const slots = usePageSlots(props);
   const context = {
     slots,
     get full() {
@@ -146,7 +155,9 @@ export function DocsPage(props: DocsPageProps) {
     const options = props.tableOfContentPopover;
     return (
       options?.enabled ??
-      Boolean(props.toc?.length || options?.header || options?.footer)
+      ((props.toc?.length ?? 0) !== 0 ||
+        Boolean(options?.header) ||
+        Boolean(options?.footer))
     );
   });
   const Provider = dynamicComponent(() => slots.toc.provider);
@@ -157,6 +168,7 @@ export function DocsPage(props: DocsPageProps) {
   const MainTOC = dynamicComponent(() => slots.toc.main);
   const empty: TOCItemType[] = [];
 
+  const parts = usePartProps(props);
   return (
     <PageContext value={context}>
       <Provider
@@ -165,42 +177,23 @@ export function DocsPage(props: DocsPageProps) {
       >
         <Show when={popoverEnabled()}>
           {props.tableOfContentPopover?.component ?? (
-            <TocPopover
-              {...omit(
-                props.tableOfContentPopover ?? {},
-                "enabled",
-                "component",
-              )}
-            />
+            <TocPopover {...parts.tableOfContentPopoverProps()} />
           )}
         </Show>
         <PageContainer {...containerProps}>
           <Show when={props.breadcrumb?.enabled !== false}>
             {props.breadcrumb?.component ?? (
-              <PageBreadcrumb
-                {...omit(props.breadcrumb ?? {}, "enabled", "component")}
-              />
+              <PageBreadcrumb {...parts.breadcrumbProps()} />
             )}
           </Show>
           {props.children}
           <Show when={props.footer?.enabled !== false}>
-            {props.footer?.component ?? (
-              <PageFooter
-                {...omit(props.footer ?? {}, "enabled", "component")}
-              />
-            )}
+            {props.footer?.component ?? <PageFooter {...parts.footerProps()} />}
           </Show>
         </PageContainer>
         <Show when={tocEnabled()}>
           {props.tableOfContent?.component ?? (
-            <MainTOC
-              {...omit(
-                props.tableOfContent ?? {},
-                "enabled",
-                "component",
-                "single",
-              )}
-            />
+            <MainTOC {...parts.tableOfContentProps()} />
           )}
         </Show>
       </Provider>
@@ -208,79 +201,15 @@ export function DocsPage(props: DocsPageProps) {
   );
 }
 
-export function EditOnGitHub(props: ComponentProps<"a">) {
-  return (
-    <a
-      target="_blank"
-      rel="noreferrer noopener"
-      {...props}
-      class={cn(
-        buttonVariants({
-          variant: "secondary",
-          size: "sm",
-        }),
-        "gap-1.5 not-prose",
-        props.class,
-      )}
-    >
-      {props.children ?? (
-        <>
-          <SquarePen class="size-3.5" />
-          {t("Edit on GitHub")}
-        </>
-      )}
-    </a>
-  );
-}
-
-/**
- * Add typography styles
- */
-export function DocsBody(props: ComponentProps<"div">) {
-  return <div {...props} class={cn("prose flex-1", props.class)} />;
-}
-
-export function DocsDescription(props: ComponentProps<"p">) {
-  const description = createMemo(() => props.children);
-  return (
-    <Show when={description() !== undefined}>
-      <p
-        {...omit(props, "children")}
-        class={cn("mb-8 text-lg text-fd-muted-foreground", props.class)}
-      >
-        {description()}
-      </p>
-    </Show>
-  );
-}
-
-export function DocsTitle(props: ComponentProps<"h1">) {
-  return (
-    <h1 {...props} class={cn("text-[1.75em] font-semibold", props.class)} />
-  );
-}
-
-export function PageLastUpdate(
-  props: Omit<ComponentProps<"p">, "children"> & { date: Date },
-) {
-  const [date, setDate] = createSignal("");
-  createEffect(
-    () => props.date,
-    (value) => {
-      setDate(value.toLocaleDateString());
-    },
-  );
-
-  return (
-    <p
-      {...omit(props, "date")}
-      class={cn("text-sm text-fd-muted-foreground", props.class)}
-    >
-      {t("Last updated on")} {date()}
-    </p>
-  );
-}
-
+export type { DocsPageProps, DocsPageSlots };
+export { DocsPage };
+export {
+  DocsBody,
+  DocsDescription,
+  DocsTitle,
+  EditOnGitHub,
+  PageLastUpdate,
+} from "@/layouts/notebook/page/parts";
 export {
   type BreadcrumbProps,
   Breadcrumb as PageBreadcrumb,
@@ -290,3 +219,4 @@ export {
   MarkdownCopyButton,
   ViewOptionsPopover,
 } from "@/layouts/shared/page-actions";
+export { useDocsPage } from "./context";

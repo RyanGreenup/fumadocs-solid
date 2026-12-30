@@ -1,21 +1,22 @@
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 
 import { omit, Show } from "solid-js";
 
 import { cn } from "@/utils/cn";
 
-import { useIsDocsLayout } from "./layouts/docs/client";
-import * as Docs from "./layouts/docs/page";
-import * as Notebook from "./layouts/notebook/page";
+import type { DocsPageProps as DocsLayoutPageProps } from "./layouts/docs/page";
 
-export {
-  DocsDescription,
-  DocsTitle,
-  EditOnGitHub,
-  DocsBody,
-  PageBreadcrumb,
-  PageLastUpdate,
+import { useIsDocsLayout } from "./layouts/docs/client";
+import {
+  DocsPage as DocsLayoutPage,
+  EditOnGitHub as DocsEditOnGitHub,
+  PageLastUpdate as DocsLastUpdate,
 } from "./layouts/docs/page";
+import {
+  DocsPage as NotebookLayoutPage,
+  EditOnGitHub as NotebookEditOnGitHub,
+  PageLastUpdate as NotebookLastUpdate,
+} from "./layouts/notebook/page";
 
 interface EditOnGitHubOptions extends Omit<
   ComponentProps<"a">,
@@ -27,7 +28,7 @@ interface EditOnGitHubOptions extends Omit<
   /**
    * SHA or ref (branch or tag) name.
    *
-   * @defaultValue main
+   * @default main
    */
   sha?: string;
 
@@ -37,18 +38,30 @@ interface EditOnGitHubOptions extends Omit<
   path: string;
 }
 
-export interface DocsPageProps extends Docs.DocsPageProps {
+interface DocsPageProps extends DocsLayoutPageProps {
   editOnGithub?: EditOnGitHubOptions;
   lastUpdate?: Date | string | number;
 }
 
+const docsParts = {
+  Page: DocsLayoutPage,
+  EditOnGitHub: DocsEditOnGitHub,
+  PageLastUpdate: DocsLastUpdate,
+};
+const notebookParts = {
+  Page: NotebookLayoutPage,
+  EditOnGitHub: NotebookEditOnGitHub,
+  PageLastUpdate: NotebookLastUpdate,
+};
+
 /**
  * For separate MDX page
  */
-export function withArticle(props: ComponentProps<"main">) {
+function withArticle(props: ComponentProps<"main">): JSX.Element {
+  const rest = omit(props, "children");
   return (
     <main
-      {...omit(props, "children")}
+      {...rest}
       class={cn("w-full max-w-[1400px] mx-auto px-4 py-12", props.class)}
     >
       <article class="prose">{props.children}</article>
@@ -56,26 +69,43 @@ export function withArticle(props: ComponentProps<"main">) {
   );
 }
 
-export function DocsPage(props: DocsPageProps) {
-  const { DocsPage, EditOnGitHub, PageLastUpdate } = useIsDocsLayout()
-    ? Docs
-    : Notebook;
+/**
+ * A page of the docs or notebook layout, with its edit link and last update.
+ */
+function DocsPage(props: DocsPageProps): JSX.Element {
+  const parts = useIsDocsLayout() ? docsParts : notebookParts;
+  const lastUpdate = (): Date | undefined => {
+    const value = props.lastUpdate ?? undefined;
+    return value === undefined ? undefined : new Date(value);
+  };
 
+  const rest = omit(props, "lastUpdate", "editOnGithub", "children");
   return (
-    <DocsPage {...omit(props, "lastUpdate", "editOnGithub", "children")}>
+    <parts.Page {...rest}>
       {props.children}
       <div class="flex flex-row flex-wrap items-center justify-between gap-4 empty:hidden">
         <Show when={props.editOnGithub}>
           {(edit) => (
-            <EditOnGitHub
-              href={`https://github.com/${edit().owner}/${edit().repo}/blob/${edit().sha ?? "main"}/${encodeURI(edit().path.replace(/^\//, ""))}`}
+            <parts.EditOnGitHub
+              href={`https://github.com/${edit().owner}/${edit().repo}/blob/${edit().sha ?? "main"}/${encodeURI(edit().path.replace(/^\//u, ""))}`}
             />
           )}
         </Show>
-        {props.lastUpdate != null && (
-          <PageLastUpdate date={new Date(props.lastUpdate)} />
-        )}
+        <Show when={lastUpdate()}>
+          {(date) => <parts.PageLastUpdate date={date()} />}
+        </Show>
       </div>
-    </DocsPage>
+    </parts.Page>
   );
 }
+
+export type { DocsPageProps };
+export { withArticle, DocsPage };
+export {
+  DocsDescription,
+  DocsTitle,
+  EditOnGitHub,
+  DocsBody,
+  PageBreadcrumb,
+  PageLastUpdate,
+} from "./layouts/docs/page";

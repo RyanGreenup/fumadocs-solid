@@ -1,16 +1,17 @@
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 
 import { createMemo } from "solid-js";
 
 import { cn } from "@/utils/cn";
 
-import { useDocsLayout } from "..";
+import { gridStyle } from "../../shared/grid-style";
+import { useDocsLayout } from "../context";
 
-export function Container(props: ComponentProps<"div">) {
+/** The element around the sidebar, header and page of the layout. */
+export function Container(props: ComponentProps<"div">): JSX.Element {
   const { slots } = useDocsLayout();
   const sidebar = createMemo(() => slots.sidebar.useSidebar());
-  const style = () => {
-    const custom = props.style;
+  const style = (): string | JSX.CSSProperties => {
     const grid = {
       "grid-template": `"sidebar sidebar header toc toc"
 "sidebar sidebar toc-popover toc toc"
@@ -24,14 +25,7 @@ export function Container(props: ComponentProps<"div">) {
         ? "0px"
         : "var(--fd-sidebar-width)",
     };
-    if (typeof custom === "string") {
-      return (
-        Object.entries(grid)
-          .map(([key, value]) => `${key}:${value};`)
-          .join("") + custom
-      );
-    }
-    return custom ? Object.assign(grid, custom) : grid;
+    return gridStyle(grid, props.style);
   };
 
   return (

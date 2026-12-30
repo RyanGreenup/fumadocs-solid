@@ -1,19 +1,21 @@
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 
 import { createMemo } from "solid-js";
 
 import { cn } from "@/utils/cn";
 
-import { useNotebookLayout } from "../client";
+import { gridStyle } from "../../shared/grid-style";
+import { useNotebookLayout } from "../context";
 
-export function Container(props: ComponentProps<"div">) {
+/** The element around the sidebar, header and page of the layout. */
+export function Container(props: ComponentProps<"div">): JSX.Element {
   const layout = useNotebookLayout();
   const sidebar = createMemo(() => layout.slots.sidebar.useSidebar());
   const pageCol =
     "calc(var(--fd-layout-width,97rem) - var(--fd-sidebar-col) - var(--fd-toc-col))";
-  const aiChatOpen = () =>
-    layout.props.aiChat?.open && "panel" in layout.props.aiChat;
-  const style = () => {
+  const aiChatOpen = (): boolean | undefined =>
+    layout.props.aiChat?.open === true && "panel" in layout.props.aiChat;
+  const style = (): string | JSX.CSSProperties => {
     const firstRow =
       layout.props.nav?.mode === "top"
         ? '". header header header ."'
@@ -30,14 +32,7 @@ export function Container(props: ComponentProps<"div">) {
         ? "0px"
         : "var(--fd-sidebar-width)",
     };
-    const custom = props.style;
-    if (!custom) return grid;
-    if (typeof custom !== "string") return { ...grid, ...custom };
-    return (
-      Object.entries(grid)
-        .map(([key, value]) => `${key}:${value};`)
-        .join("") + custom
-    );
+    return gridStyle(grid, props.style);
   };
 
   return (
@@ -48,7 +43,8 @@ export function Container(props: ComponentProps<"div">) {
       style={style()}
       class={cn(
         "grid overflow-x-clip min-h-(--fd-docs-height) auto-cols-auto auto-rows-auto [--fd-docs-height:100dvh] [--fd-header-height:0px] [--fd-toc-popover-height:0px] [--fd-sidebar-width:0px] [--fd-toc-width:0px] [--fd-toc-col:max(var(--fd-toc-width),var(--fd-ai-chat-col))] [transition:--fd-sidebar-col_150ms,--fd-ai-chat-col_300ms_ease-in-out]",
-        aiChatOpen() && "xl:[--fd-ai-chat-col:var(--fd-ai-chat-width)]",
+        aiChatOpen() === true &&
+          "xl:[--fd-ai-chat-col:var(--fd-ai-chat-width)]",
         props.class,
       )}
     >

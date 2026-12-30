@@ -1,8 +1,18 @@
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 
-import * as Base from "@/components/sidebar/base";
+import {
+  useFolderDepth,
+  SidebarSeparator as BaseSidebarSeparator,
+  SidebarItem as BaseSidebarItem,
+  SidebarFolderTrigger as BaseSidebarFolderTrigger,
+  useFolder,
+  SidebarFolderLink as BaseSidebarFolderLink,
+  SidebarFolderContent,
+  SidebarFolder as BaseSidebarFolder,
+} from "@/components/sidebar/base";
 import { cn } from "@/utils/cn";
 import { cva } from "@/utils/cva";
+import { present } from "@/utils/present";
 
 const itemVariants = cva(
   "relative flex flex-row items-center gap-2 rounded-lg p-2 text-start text-fd-muted-foreground wrap-anywhere [&_svg]:size-4 [&_svg]:shrink-0",
@@ -20,17 +30,21 @@ const itemVariants = cva(
   },
 );
 
-function itemStyle(depth: number, style: ComponentProps<"p">["style"]) {
+function itemStyle(
+  depth: number,
+  style: ComponentProps<"p">["style"],
+): string | JSX.CSSProperties {
   const offset = `calc(${2 + 3 * depth} * var(--spacing))`;
   return typeof style === "string"
     ? `padding-inline-start:${offset};${style}`
     : { "padding-inline-start": offset, ...style };
 }
 
-function SidebarSeparator(props: ComponentProps<"p">) {
-  const depth = Base.useFolderDepth();
+/** A heading between groups of the page tree. */
+function SidebarSeparator(props: ComponentProps<"p">): JSX.Element {
+  const depth = useFolderDepth();
   return (
-    <Base.SidebarSeparator
+    <BaseSidebarSeparator
       {...props}
       class={cn(
         "inline-flex items-center gap-2 mb-1.5 px-2 mt-6 empty:mb-0 [&_svg]:size-4 [&_svg]:shrink-0",
@@ -42,10 +56,13 @@ function SidebarSeparator(props: ComponentProps<"p">) {
   );
 }
 
-function SidebarItem(props: ComponentProps<typeof Base.SidebarItem>) {
-  const depth = Base.useFolderDepth();
+/** A link to a page, indented by its depth. */
+function SidebarItem(
+  props: ComponentProps<typeof BaseSidebarItem>,
+): JSX.Element {
+  const depth = useFolderDepth();
   return (
-    <Base.SidebarItem
+    <BaseSidebarItem
       {...props}
       class={cn(
         itemVariants({ variant: "link", highlight: depth >= 1 }),
@@ -56,16 +73,17 @@ function SidebarItem(props: ComponentProps<typeof Base.SidebarItem>) {
   );
 }
 
+/** The button that opens a folder. */
 function SidebarFolderTrigger(
-  props: ComponentProps<typeof Base.SidebarFolderTrigger>,
-) {
-  const folder = Base.useFolder()!;
+  props: ComponentProps<typeof BaseSidebarFolderTrigger>,
+): JSX.Element {
+  const folder = present(useFolder(), "<SidebarFolder /> around its trigger");
   return (
-    <Base.SidebarFolderTrigger
+    <BaseSidebarFolderTrigger
       {...props}
       class={(state) =>
         cn(
-          itemVariants({ variant: folder.collapsible ? "button" : null }),
+          itemVariants({ variant: folder.collapsible ? "button" : undefined }),
           "w-full",
           typeof props.class === "function" ? props.class(state) : props.class,
         )
@@ -80,12 +98,13 @@ function SidebarFolderTrigger(
   );
 }
 
+/** The link of a folder with an index page. */
 function SidebarFolderLink(
-  props: ComponentProps<typeof Base.SidebarFolderLink>,
-) {
-  const depth = Base.useFolderDepth();
+  props: ComponentProps<typeof BaseSidebarFolderLink>,
+): JSX.Element {
+  const depth = useFolderDepth();
   return (
-    <Base.SidebarFolderLink
+    <BaseSidebarFolderLink
       {...props}
       class={cn(
         itemVariants({ variant: "link", highlight: depth > 1 }),
@@ -97,12 +116,13 @@ function SidebarFolderLink(
   );
 }
 
+/** The pages inside a folder, beside a line at the first level. */
 export function FolderContent(
-  props: ComponentProps<typeof Base.SidebarFolderContent>,
-) {
-  const depth = Base.useFolderDepth();
+  props: ComponentProps<typeof SidebarFolderContent>,
+): JSX.Element {
+  const depth = useFolderDepth();
   return (
-    <Base.SidebarFolderContent
+    <SidebarFolderContent
       {...props}
       class={(state) =>
         cn(
@@ -116,8 +136,9 @@ export function FolderContent(
   );
 }
 
+/** The styled parts of the page tree, shared by the layouts. */
 export const sidebarItems = {
-  SidebarFolder: Base.SidebarFolder,
+  SidebarFolder: BaseSidebarFolder,
   SidebarFolderLink,
   SidebarFolderTrigger,
   SidebarItem,

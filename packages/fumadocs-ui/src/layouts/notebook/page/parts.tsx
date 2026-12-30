@@ -1,4 +1,4 @@
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 
 import { Edit } from "@lucide/solid";
 import { createEffect, createMemo, createSignal, omit, Show } from "solid-js";
@@ -7,7 +7,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/utils/cn";
 import { t } from "@/utils/t";
 
-export function EditOnGitHub(props: ComponentProps<"a">) {
+/** A link to the source of the page on GitHub. */
+export function EditOnGitHub(props: ComponentProps<"a">): JSX.Element {
   return (
     <a
       target="_blank"
@@ -32,16 +33,19 @@ export function EditOnGitHub(props: ComponentProps<"a">) {
   );
 }
 
-export function DocsBody(props: ComponentProps<"div">) {
+/** The body of a page, with typography styles. */
+export function DocsBody(props: ComponentProps<"div">): JSX.Element {
   return <div {...props} class={cn("prose flex-1", props.class)} />;
 }
 
-export function DocsDescription(props: ComponentProps<"p">) {
+/** The description below the title of a page. */
+export function DocsDescription(props: ComponentProps<"p">): JSX.Element {
   const content = createMemo(() => props.children);
+  const rest = omit(props, "children");
   return (
     <Show when={content() !== undefined}>
       <p
-        {...omit(props, "children")}
+        {...rest}
         class={cn("mb-8 text-lg text-fd-muted-foreground", props.class)}
       >
         {content()}
@@ -50,15 +54,19 @@ export function DocsDescription(props: ComponentProps<"p">) {
   );
 }
 
-export function DocsTitle(props: ComponentProps<"h1">) {
+/** The title of a page. */
+export function DocsTitle(props: ComponentProps<"h1">): JSX.Element {
   return (
-    <h1 {...props} class={cn("text-[1.75em] font-semibold", props.class)} />
+    <h1 {...props} class={cn("text-[1.75em] font-semibold", props.class)}>
+      {props.children}
+    </h1>
   );
 }
 
+/** The date of the last change to a page, in the reader's own format. */
 export function PageLastUpdate(
   props: Omit<ComponentProps<"p">, "children"> & { date: Date },
-) {
+): JSX.Element {
   const [date, setDate] = createSignal("");
   // Use the reader's time zone only after hydration.
   createEffect(
@@ -68,11 +76,9 @@ export function PageLastUpdate(
     },
   );
 
+  const rest = omit(props, "date");
   return (
-    <p
-      {...omit(props, "date")}
-      class={cn("text-sm text-fd-muted-foreground", props.class)}
-    >
+    <p {...rest} class={cn("text-sm text-fd-muted-foreground", props.class)}>
       {t("Last updated on")} {date()}
     </p>
   );

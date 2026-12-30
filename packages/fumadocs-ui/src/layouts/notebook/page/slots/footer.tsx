@@ -1,18 +1,19 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
-import type * as PageTree from "fumadocs-core/page-tree";
+import type { Item as PageTreeItem } from "fumadocs-core/page-tree";
 
 import { ChevronLeft, ChevronRight } from "@lucide/solid";
 import { createMemo, omit, Show } from "solid-js";
 
 import { Link, usePathname } from "@/framework";
 import { cn } from "@/utils/cn";
+import { solidNode } from "@/utils/solid-node";
 import { t } from "@/utils/t";
 import { isActive } from "@/utils/urls";
 import { useFooterItems } from "@/utils/use-footer-items";
 
-type Item = Pick<PageTree.Item, "name" | "description" | "url">;
+type Item = Pick<PageTreeItem, "name" | "description" | "url">;
 
-export interface FooterProps extends ComponentProps<"div"> {
+interface FooterProps extends ComponentProps<"div"> {
   /**
    * Items including information for the next and previous page
    */
@@ -22,20 +23,26 @@ export interface FooterProps extends ComponentProps<"div"> {
   };
 }
 
-export function Footer(props: FooterProps) {
+/** Links to the previous and next page. */
+function Footer(props: FooterProps): JSX.Element {
   const pathname = usePathname();
   const links = createMemo(() => {
-    if (props.items) return props.items;
+    if (props.items) {
+      return props.items;
+    }
     const items = useFooterItems();
     const idx = items.findIndex((item) => isActive(item.url, pathname()));
-    if (idx === -1) return {};
+    if (idx === -1) {
+      return {};
+    }
     return { previous: items[idx - 1], next: items[idx + 1] };
   });
 
+  const rest = omit(props, "items", "children");
   return (
     <>
       <div
-        {...omit(props, "items", "children")}
+        {...rest}
         class={cn(
           "@container grid gap-4",
           links().previous && links().next ? "grid-cols-2" : "grid-cols-1",
@@ -54,7 +61,7 @@ export function Footer(props: FooterProps) {
   );
 }
 
-function FooterItem(props: { item: Item; index: 0 | 1 }) {
+function FooterItem(props: { item: Item; index: 0 | 1 }): JSX.Element {
   return (
     <Link
       href={props.item.url}
@@ -69,17 +76,23 @@ function FooterItem(props: { item: Item; index: 0 | 1 }) {
           props.index === 1 && "flex-row-reverse",
         )}
       >
-        {props.index === 0 ? (
+        <Show
+          when={props.index === 0}
+          fallback={
+            <ChevronRight class="-mx-1 size-4 shrink-0 rtl:rotate-180" />
+          }
+        >
           <ChevronLeft class="-mx-1 size-4 shrink-0 rtl:rotate-180" />
-        ) : (
-          <ChevronRight class="-mx-1 size-4 shrink-0 rtl:rotate-180" />
-        )}
-        <p>{props.item.name as JSX.Element}</p>
+        </Show>
+        <p>{solidNode(props.item.name)}</p>
       </div>
       <p class="text-fd-muted-foreground truncate">
-        {(props.item.description as JSX.Element) ??
+        {solidNode(props.item.description) ??
           (props.index === 0 ? t("Previous Page") : t("Next Page"))}
       </p>
     </Link>
   );
 }
+
+export type { FooterProps };
+export { Footer };

@@ -1,23 +1,25 @@
-import type { ComponentProps } from "@solidjs/web";
-import type * as PageTree from "fumadocs-core/page-tree";
+import type { ComponentProps, JSX } from "@solidjs/web";
+import type { Root as PageTreeRoot } from "fumadocs-core/page-tree";
 
 import { createMemo, omit } from "solid-js";
 
-import {
-  type AIChatOptions,
-  type GetLayoutTabsOptions,
-  type LayoutTab,
-  type NavOptions,
-  type BaseLayoutProps,
-  getLayoutTabs,
+import type {
+  AIChatOptions,
+  GetLayoutTabsOptions,
+  LayoutTab,
+  NavOptions,
+  BaseLayoutProps,
 } from "@/layouts/shared";
 
+import { getLayoutTabs } from "@/layouts/shared";
+
+import type { DocsSlots } from "./client";
 import type { SidebarProps, SidebarProviderProps } from "./slots/sidebar";
 
-import { type DocsSlots, LayoutBody } from "./client";
+import { LayoutBody } from "./client";
 
-export interface DocsLayoutProps extends Omit<BaseLayoutProps, "nav"> {
-  tree: PageTree.Root;
+interface DocsLayoutProps extends Omit<BaseLayoutProps, "nav"> {
+  tree: PageTreeRoot;
   tabs?: LayoutTab[] | GetLayoutTabsOptions | false;
   tabMode?: "sidebar" | "navbar";
   sidebar?: SidebarOptions;
@@ -34,19 +36,24 @@ interface SidebarOptions extends SidebarProps, SidebarProviderProps {
   tabs?: LayoutTab[] | GetLayoutTabsOptions | false;
 }
 
-export function DocsLayout(props: DocsLayoutProps) {
+/**
+ * A layout with a full-width navbar above the sidebar, docs pages and table of
+ * contents.
+ */
+function DocsLayout(props: DocsLayoutProps): JSX.Element {
   const tabs = createMemo(() => {
     const options = props.tabs ?? props.sidebar?.tabs;
-    if (Array.isArray(options)) return options;
+    if (Array.isArray(options)) {
+      return options;
+    }
     return options === false ? [] : getLayoutTabs(props.tree, options);
   });
-  return (
-    <LayoutBody
-      {...props}
-      tabs={tabs()}
-      sidebar={omit(props.sidebar ?? {}, "tabs")}
-    />
-  );
+  const sidebarProps = createMemo(() => omit(props.sidebar ?? {}, "tabs"), {
+    lazy: true,
+  });
+  return <LayoutBody {...props} tabs={tabs()} sidebar={sidebarProps()} />;
 }
 
+export type { DocsLayoutProps };
+export { DocsLayout };
 export { useNotebookLayout, type DocsSlots } from "./client";
