@@ -31,22 +31,25 @@ async function renderFile(
   return { page, html };
 }
 
-it("requires a title when Vite builds a published document", async ({
-  onTestFinished,
-}) => {
-  const root = await mkdtemp(join(tmpdir(), "solid-mdx-published-"));
-  onTestFinished(() => rm(root, { recursive: true, force: true }));
-  const input = join(root, "untitled.mdx");
-  await writeFile(input, "## Draft");
-  await expect(
-    build({
-      root,
-      configFile: false,
-      logLevel: "silent",
-      plugins: [solidMdx()],
-      build: { write: false, rolldownOptions: { input } },
-    }),
-  ).rejects.toThrow("Published pages require a string title");
+describe("solidMdx", () => {
+  it("requires a title when Vite builds a published document", async ({
+    onTestFinished,
+  }) => {
+    const root = await mkdtemp(join(tmpdir(), "solid-mdx-published-"));
+    onTestFinished(() => rm(root, { recursive: true, force: true }));
+    const input = join(root, "untitled.mdx");
+    await writeFile(input, "## Draft");
+
+    await expect(
+      build({
+        root,
+        configFile: false,
+        logLevel: "silent",
+        plugins: [solidMdx()],
+        build: { write: false, rolldownOptions: { input } },
+      }),
+    ).rejects.toThrow("Published pages require a string title");
+  });
 });
 
 describe("createSolidMdxProcessor", () => {
@@ -57,7 +60,9 @@ describe("createSolidMdxProcessor", () => {
     const file = await process("![Remote](//example.org/a.png)", {
       path: "preview.mdx",
     });
+
     const { html } = await renderFile(file);
+
     expect(html).toContain('src="//example.org/a.png"');
     expect(html).toContain('alt="Remote"');
   });
