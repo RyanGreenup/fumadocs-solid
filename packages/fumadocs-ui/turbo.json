@@ -1,0 +1,10 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // tsdown also compiles the gitignored stylesheets in css/generated.
+    "build": {
+      "outputs": ["$TURBO_EXTENDS$", "css/generated/**"]
+    }
+  }
+}
