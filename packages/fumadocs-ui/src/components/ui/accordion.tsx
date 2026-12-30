@@ -12,7 +12,8 @@ import { cn } from "@/utils/cn";
 
 export { AccordionItem } from "@ui-sdk/solid/accordion";
 
-export function Accordion(props: ComponentProps<typeof Root>) {
+/** The styled root of an accordion. Its items can all be closed. */
+export function Accordion(props: ComponentProps<typeof Root>): JSX.Element {
   return (
     <Root
       collapsible
@@ -27,7 +28,10 @@ export function Accordion(props: ComponentProps<typeof Root>) {
   );
 }
 
-export function AccordionHeader(props: ComponentProps<typeof Header>) {
+/** The styled header of an item. */
+export function AccordionHeader(
+  props: ComponentProps<typeof Header>,
+): JSX.Element {
   return (
     <Header
       {...props}
@@ -41,11 +45,12 @@ export function AccordionHeader(props: ComponentProps<typeof Header>) {
   );
 }
 
+/** The styled button that opens an item. */
 export function AccordionTrigger(
   props: Omit<ComponentProps<typeof Trigger>, "children"> & {
     children?: JSX.Element;
   },
-) {
+): JSX.Element {
   return (
     <Trigger
       {...props}
@@ -62,7 +67,10 @@ export function AccordionTrigger(
   );
 }
 
-export function AccordionContent(props: ComponentProps<typeof AccordionPanel>) {
+/** The styled, animated panel of an item. */
+export function AccordionContent(
+  props: ComponentProps<typeof AccordionPanel>,
+): JSX.Element {
   return (
     <AccordionPanel
       {...props}

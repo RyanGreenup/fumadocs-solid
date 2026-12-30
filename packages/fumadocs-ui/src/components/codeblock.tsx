@@ -1,9 +1,7 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
+import type { Component } from "solid-js";
 
-import { Check, Clipboard } from "@lucide/solid";
-import { Button } from "@ui-sdk/solid/button";
 import {
-  type Component,
   createContext,
   createMemo,
   dynamicComponent,
@@ -12,18 +10,17 @@ import {
   useContext,
 } from "solid-js";
 
-import { buttonVariants } from "@/components/ui/button";
+import { CopyTextButton } from "@/components/ui/copy-text-button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/utils/cn";
-import { t } from "@/utils/t";
 import { useCopyButton } from "@/utils/use-copy-button";
 
-type ActionProps = { class?: string; children?: JSX.Element };
+interface ActionProps {
+  class?: string;
+  children?: JSX.Element;
+}
 
-export interface CodeBlockProps extends Omit<
-  ComponentProps<"figure">,
-  "title"
-> {
+interface CodeBlockProps extends Omit<ComponentProps<"figure">, "title"> {
   title?: JSX.Element;
   /** Strings are trusted icon markup. */
   icon?: JSX.Element;
@@ -38,7 +35,8 @@ export interface CodeBlockProps extends Omit<
 
 const InTabs = createContext(false);
 
-export function Pre(props: ComponentProps<"pre">) {
+/** The `pre` element of a code block. */
+function Pre(props: ComponentProps<"pre">): JSX.Element {
   return (
     <pre
       {...props}
@@ -47,67 +45,147 @@ export function Pre(props: ComponentProps<"pre">) {
   );
 }
 
-function DefaultActions(props: ActionProps) {
+function DefaultActions(props: ActionProps): JSX.Element {
   return <div {...props} class={cn("empty:hidden", props.class)} />;
 }
 
-export function CodeBlock(props: CodeBlockProps) {
+function viewportStyle(
+  props: CodeBlockProps,
+  hasTitle: boolean,
+): string | JSX.CSSProperties {
+  const style = props.viewportProps?.style;
+  const padding = hasTitle ? undefined : "calc(var(--spacing) * 8)";
+  const numbers = props["data-line-numbers"];
+  const counter =
+    numbers === true || numbers === ""
+      ? `line ${Number(props["data-line-numbers-start"] ?? 1) - 1}`
+      : undefined;
+  if (typeof style !== "string") {
+    return { "--padding-right": padding, "counter-set": counter, ...style };
+  }
+  const paddingRule =
+    padding === undefined ? "" : `--padding-right:${padding};`;
+  const counterRule = counter === undefined ? "" : `counter-set:${counter};`;
+  return `${paddingRule}${counterRule}${style}`;
+}
+
+/** `y`, or the copy shortcut while nothing is selected, copies the whole block. */
+function isCopyShortcut(e: KeyboardEvent): boolean {
+  const hasModifier = e.ctrlKey || e.metaKey;
+  if (e.key === "y") {
+    return !e.altKey && !hasModifier;
+  }
+  return (
+    e.key === "c" &&
+    hasModifier &&
+    (globalThis.getSelection()?.toString() ?? "") === ""
+  );
+}
+
+function Icon(props: { icon: JSX.Element }): JSX.Element {
+  const icon = createMemo(() => props.icon);
+  const markup = (): string | undefined => {
+    const value = icon();
+    return typeof value === "string" ? value : undefined;
+  };
+  return (
+    <Show when={markup() !== undefined} fallback={icon()}>
+      {/* oxlint-disable-next-line solid/no-innerhtml -- string icons are trusted markup, see CodeBlockProps.icon */}
+      <div class="[&_svg]:size-3.5" innerHTML={markup()} />
+    </Show>
+  );
+}
+
+interface ViewportProps {
+  block: CodeBlockProps;
+  hasTitle: boolean;
+  canCopy: boolean;
+  onCopy: () => void;
+  ref: (element: HTMLDivElement) => void;
+}
+
+/** The scrolling area of a code block, which takes the copy shortcuts. */
+function Viewport(props: ViewportProps): JSX.Element {
+  return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the handlers are shortcuts for the copy button
+    <div
+      {...props.block.viewportProps}
+      ref={[props.ref, props.block.viewportProps?.ref]}
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users must focus the area to scroll it
+      tabindex={0}
+      aria-keyshortcuts={props.canCopy ? "Y" : undefined}
+      // Middle-click copies the whole block. Stopping mousedown also stops
+      // autoscroll and the X11 primary-selection paste.
+      onMouseDown={(e) => {
+        if (e.button === 1 && props.canCopy) {
+          e.preventDefault();
+        }
+      }}
+      onAuxClick={(e) => {
+        if (e.button === 1 && props.canCopy) {
+          e.preventDefault();
+          props.onCopy();
+        }
+      }}
+      onKeyDown={(e) => {
+        if (props.canCopy && !e.defaultPrevented && isCopyShortcut(e)) {
+          e.preventDefault();
+          props.onCopy();
+        }
+      }}
+      class={cn(
+        "text-[0.8125rem] py-3.5 overflow-auto max-h-[600px] fd-scroll-container focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fd-ring",
+        props.block.viewportProps?.class,
+      )}
+      style={viewportStyle(props.block, props.hasTitle)}
+    >
+      {props.block.children}
+    </div>
+  );
+}
+
+/** A frame around highlighted code, with a title and a copy button. */
+function CodeBlock(props: CodeBlockProps): JSX.Element {
   const inTab = useContext(InTabs);
   let area!: HTMLDivElement;
-  const canCopy = () =>
+  const canCopy = (): boolean =>
     props.allowCopy !== false && props.allowCopy !== "false";
   const [checked, copy] = useCopyButton(() => copyCode(area));
   const Actions = dynamicComponent(() => props.Actions ?? DefaultActions);
-  const actions = (classes: string) => (
+  const actions = (classes: string): JSX.Element => (
     <Actions class={classes}>
       <Show when={canCopy()}>
-        <CopyButton checked={checked()} onClick={copy} />
+        <CopyTextButton
+          checked={checked()}
+          onClick={() => {
+            copy().catch(reportError);
+          }}
+        />
       </Show>
     </Actions>
   );
-  const icon = () => {
-    const value = props.icon;
-    return typeof value === "string" ? (
-      <div class="[&_svg]:size-3.5" innerHTML={value} />
-    ) : (
-      value
-    );
-  };
   const title = createMemo(() => props.title);
-  const viewportStyle = () => {
-    const style = props.viewportProps?.style;
-    const padding = title() ? undefined : "calc(var(--spacing) * 8)";
-    const numbers = props["data-line-numbers"];
-    const counter =
-      numbers || numbers === ""
-        ? `line ${Number(props["data-line-numbers-start"] ?? 1) - 1}`
-        : undefined;
-    if (typeof style === "string") {
-      return `${padding ? `--padding-right:${padding};` : ""}${counter ? `counter-set:${counter};` : ""}${style}`;
-    }
-    return { "--padding-right": padding, "counter-set": counter, ...style };
-  };
-
+  const rest = omit(
+    props,
+    "title",
+    "allowCopy",
+    "keepBackground",
+    "icon",
+    "viewportProps",
+    "children",
+    "Actions",
+    "class",
+  );
   return (
     <figure
       dir="ltr"
-      {...omit(
-        props,
-        "title",
-        "allowCopy",
-        "keepBackground",
-        "icon",
-        "viewportProps",
-        "children",
-        "Actions",
-        "class",
-      )}
+      {...rest}
       tabindex={-1}
       class={cn(
         inTab
           ? "bg-fd-secondary -mx-px -mb-px last:rounded-b-xl"
           : "my-4 bg-fd-card rounded-xl",
-        props.keepBackground &&
+        props.keepBackground === true &&
           "bg-(--shiki-light-bg) dark:bg-(--shiki-dark-bg)",
         "shiki relative border not-prose overflow-hidden text-sm",
         props.class,
@@ -119,95 +197,43 @@ export function CodeBlock(props: CodeBlockProps) {
           "absolute top-3 right-2 z-2 backdrop-blur-lg rounded-lg text-fd-muted-foreground",
         )}
       >
-        {(title) => (
+        {(content) => (
           <div class="flex text-fd-muted-foreground items-center gap-2 h-9.5 border-b px-4">
-            {icon()}
-            <figcaption class="flex-1 truncate">{title()}</figcaption>
+            <Icon icon={props.icon} />
+            <figcaption class="flex-1 truncate">{content()}</figcaption>
             {actions("-me-2")}
           </div>
         )}
       </Show>
-      <div
-        {...props.viewportProps}
-        ref={[
-          (el) => {
-            area = el;
-          },
-          props.viewportProps?.ref,
-        ]}
-        tabindex={0}
-        aria-keyshortcuts={canCopy() ? "Y" : undefined}
-        // Middle-click copies the whole block. Stopping mousedown also stops
-        // autoscroll and the X11 primary-selection paste.
-        onMouseDown={(e) => {
-          if (e.button === 1 && canCopy()) e.preventDefault();
+      <Viewport
+        block={props}
+        hasTitle={Boolean(title())}
+        canCopy={canCopy()}
+        onCopy={() => {
+          copy().catch(reportError);
         }}
-        onAuxClick={(e) => {
-          if (e.button !== 1 || !canCopy()) return;
-          e.preventDefault();
-          void copy();
+        ref={(el) => {
+          area = el;
         }}
-        onKeyDown={(e) => {
-          if (!canCopy() || e.defaultPrevented) return;
-          const yank = e.key === "y" && !e.altKey && !e.ctrlKey && !e.metaKey;
-          // Copy shortcut with nothing selected copies the whole block.
-          const copyAll =
-            e.key === "c" &&
-            (e.ctrlKey || e.metaKey) &&
-            !window.getSelection()?.toString();
-          if (!yank && !copyAll) return;
-          e.preventDefault();
-          void copy();
-        }}
-        class={cn(
-          "text-[0.8125rem] py-3.5 overflow-auto max-h-[600px] fd-scroll-container focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fd-ring",
-          props.viewportProps?.class,
-        )}
-        style={viewportStyle()}
-      >
-        {props.children}
-      </div>
+      />
     </figure>
   );
 }
 
-function copyCode(container: HTMLElement) {
-  const pre = container.querySelector("pre");
-  if (!pre) return;
-  if (!pre.querySelector(".nd-copy-ignore"))
-    return navigator.clipboard.writeText(pre.textContent ?? "");
-
-  const clone = pre.cloneNode(true) as HTMLElement;
-  for (const node of clone.querySelectorAll(".nd-copy-ignore"))
+async function copyCode(container: HTMLElement): Promise<void> {
+  const source = container.querySelector("pre");
+  if (!source) {
+    return;
+  }
+  const pre = document.importNode(source, true);
+  for (const node of pre.querySelectorAll(".nd-copy-ignore")) {
     node.replaceWith("\n");
-  return navigator.clipboard.writeText(clone.textContent ?? "");
+  }
+  await navigator.clipboard.writeText(pre.textContent ?? "");
 }
 
-function CopyButton(props: { checked: boolean; onClick: () => void }) {
-  const checked = () => props.checked;
-  const onClick = () => props.onClick();
-  return (
-    <Button
-      data-checked={checked() || undefined}
-      class={buttonVariants({
-        class:
-          "hover:text-fd-accent-foreground data-checked:text-fd-accent-foreground",
-        size: "icon-xs",
-      })}
-      aria-live="polite"
-      onClick={onClick}
-    >
-      {checked() ? <Check /> : <Clipboard />}
-      <span class="sr-only">
-        {checked()
-          ? t("Copied Text", { note: "aria-label" })
-          : t("Copy Text", { note: "aria-label" })}
-      </span>
-    </Button>
-  );
-}
-
-export function CodeBlockTabs(props: ComponentProps<typeof Tabs>) {
+/** Code blocks that share one frame, one tab each. */
+function CodeBlockTabs(props: ComponentProps<typeof Tabs>): JSX.Element {
   const nested = useContext(InTabs);
 
   return (
@@ -226,7 +252,10 @@ export function CodeBlockTabs(props: ComponentProps<typeof Tabs>) {
   );
 }
 
-export function CodeBlockTabsList(props: ComponentProps<typeof TabsList>) {
+/** The row of tabs above a group of code blocks. */
+function CodeBlockTabsList(
+  props: ComponentProps<typeof TabsList>,
+): JSX.Element {
   return (
     <TabsList
       aria-label="Code examples"
@@ -241,9 +270,10 @@ export function CodeBlockTabsList(props: ComponentProps<typeof TabsList>) {
   );
 }
 
-export function CodeBlockTabsTrigger(
+/** The tab that shows one code block of a group. */
+function CodeBlockTabsTrigger(
   props: ComponentProps<typeof TabsTrigger>,
-) {
+): JSX.Element {
   return (
     <TabsTrigger
       {...props}
@@ -261,6 +291,17 @@ export function CodeBlockTabsTrigger(
   );
 }
 
-export function CodeBlockTab(props: ComponentProps<typeof TabsContent>) {
+/** The panel that holds one code block of a group. */
+function CodeBlockTab(props: ComponentProps<typeof TabsContent>): JSX.Element {
   return <TabsContent {...props} />;
 }
+
+export type { CodeBlockProps };
+export {
+  Pre,
+  CodeBlock,
+  CodeBlockTabs,
+  CodeBlockTabsList,
+  CodeBlockTabsTrigger,
+  CodeBlockTab,
+};

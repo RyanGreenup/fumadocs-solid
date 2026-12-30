@@ -1,7 +1,7 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
 
 import { FileIcon, FolderIcon, FolderOpen } from "@lucide/solid";
-import { omit } from "solid-js";
+import { omit, Show } from "solid-js";
 
 import { cn } from "@/utils/cn";
 
@@ -14,7 +14,8 @@ import {
 const itemClass =
   "flex flex-row items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-fd-accent hover:text-fd-accent-foreground [&_svg]:size-4";
 
-export function Files(props: ComponentProps<"div">) {
+/** A box that lists files and folders. */
+export function Files(props: ComponentProps<"div">): JSX.Element {
   return (
     <div
       {...props}
@@ -34,28 +35,33 @@ export interface FolderProps extends ComponentProps<"div"> {
   defaultOpen?: boolean;
 }
 
-export function File(props: FileProps) {
+/** One file of a list, with an optional icon. */
+export function File(props: FileProps): JSX.Element {
+  const rest = omit(props, "name", "icon", "children");
   return (
-    <div
-      {...omit(props, "name", "icon", "children")}
-      class={cn(itemClass, props.class)}
-    >
-      {props.icon === undefined ? <FileIcon /> : props.icon}
+    <div {...rest} class={cn(itemClass, props.class)}>
+      <Show when={props.icon === undefined} fallback={props.icon}>
+        <FileIcon />
+      </Show>
       {props.name}
     </div>
   );
 }
 
-export function Folder(props: FolderProps) {
+/** A folder of a list, which opens to show its files. */
+export function Folder(props: FolderProps): JSX.Element {
+  const rest = omit(props, "name", "children");
   return (
     <Collapsible
-      {...omit(props, "name", "children")}
+      {...rest}
       style={props.style === false ? undefined : props.style}
     >
       <CollapsibleTrigger class={cn(itemClass, "w-full")}>
         {(state) => (
           <>
-            {state.open ? <FolderOpen /> : <FolderIcon />}
+            <Show when={state.open} fallback={<FolderIcon />}>
+              <FolderOpen />
+            </Show>
             {props.name}
           </>
         )}

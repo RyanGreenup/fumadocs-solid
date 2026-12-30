@@ -1,4 +1,4 @@
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 
 import { X } from "@lucide/solid";
 import { Button } from "@ui-sdk/solid/button";
@@ -7,6 +7,7 @@ import { createEffect, createMemo, createSignal, omit, Show } from "solid-js";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/utils/cn";
 import { t } from "@/utils/t";
+import { nonEmpty } from "@/utils/text";
 
 type BannerVariant = "rainbow" | "normal";
 
@@ -17,15 +18,93 @@ const defaultColors = [
   "rgba(131,255,166,0.66)",
 ];
 
-export function Banner(
+function bannerKey(id: string | undefined): string | undefined {
+  return id === undefined ? undefined : `nd-banner-${encodeBase32(id)}`;
+}
+
+function isClosed(id: string | undefined): boolean {
+  try {
+    return id !== undefined && localStorage.getItem(id) === "true";
+  } catch {
+    // Blocked storage leaves the banner visible.
+    return false;
+  }
+}
+
+function rememberClosed(id: string | undefined): void {
+  try {
+    if (id !== undefined) {
+      localStorage.setItem(id, "true");
+    }
+  } catch {
+    // Blocked storage lets the banner return on reload.
+  }
+}
+
+/** Reserves space for the banner, and hides a closed one before the page paints. */
+function BannerStyles(props: {
+  id: string | undefined;
+  height: string;
+  nonce: ComponentProps<"div">["nonce"];
+  changeLayout: boolean;
+}): JSX.Element {
+  const root = (): string =>
+    props.id === undefined ? ":root" : `:root:not(.${props.id})`;
+  return (
+    <>
+      <Show when={props.changeLayout}>
+        <style nonce={props.nonce}>
+          {`${root()} { --fd-banner-height: ${props.height}; }`}
+        </style>
+      </Show>
+      <Show when={props.id}>
+        {(id) => (
+          <>
+            <style
+              nonce={props.nonce}
+            >{`.${id()} [data-banner=${id()}] { display: none; }`}</style>
+            <script nonce={props.nonce}>
+              {`try { if (localStorage.getItem('${id()}') === 'true') document.documentElement.classList.add('${id()}'); } catch {}`}
+            </script>
+          </>
+        )}
+      </Show>
+    </>
+  );
+}
+
+function CloseButton(props: { onClick: () => void }): JSX.Element {
+  return (
+    <Button
+      aria-label={t("Close Banner", { note: "aria-label" })}
+      onClick={() => {
+        props.onClick();
+      }}
+      class={buttonVariants({
+        variant: "ghost",
+        class:
+          "absolute inset-e-2 top-1/2 -translate-y-1/2 text-fd-muted-foreground/50",
+        size: "icon-sm",
+      })}
+    >
+      <X />
+    </Button>
+  );
+}
+
+/**
+ * A banner at the top of the page. With an `id`, readers can close it for
+ * good.
+ */
+function Banner(
   props: ComponentProps<"div"> & {
     /**
-     * @defaultValue 3rem
+     * @default 3rem
      */
     height?: string;
 
     /**
-     * @defaultValue 'normal'
+     * @default 'normal'
      */
     variant?: BannerVariant;
 
@@ -37,49 +116,34 @@ export function Banner(
     /**
      * Change Fumadocs layout styles
      *
-     * @defaultValue true
+     * @default true
      */
     changeLayout?: boolean;
   },
-) {
+): JSX.Element {
   const [open, setOpen] = createSignal(true);
-  const key = createMemo(() =>
-    props.id ? `nd-banner-${encodeBase32(props.id)}` : undefined,
-  );
+  const key = createMemo(() => bannerKey(nonEmpty(props.id)));
   const height = createMemo(() => props.height ?? "3rem");
 
   createEffect(key, (id) => {
-    let closed = false;
-    try {
-      closed = !!id && localStorage.getItem(id) === "true";
-    } catch {
-      // Blocked storage leaves the banner visible.
+    setOpen(!isClosed(id));
+    if (id !== undefined) {
+      document.documentElement.classList.remove(id);
     }
-    setOpen(!closed);
-    if (id) document.documentElement.classList.remove(id);
   });
 
-  function onClose() {
-    setOpen(false);
-    const id = key();
-    try {
-      if (id) localStorage.setItem(id, "true");
-    } catch {
-      // Blocked storage lets the banner return on reload.
-    }
-  }
-
+  const rest = omit(
+    props,
+    "height",
+    "variant",
+    "rainbowColors",
+    "changeLayout",
+    "children",
+  );
   return (
     <Show when={open()}>
       <div
-        {...omit(
-          props,
-          "height",
-          "variant",
-          "rainbowColors",
-          "changeLayout",
-          "children",
-        )}
+        {...rest}
         data-banner={key()}
         class={cn(
           "sticky top-0 z-40 flex flex-row items-center justify-center px-4 text-center text-sm font-medium",
@@ -88,41 +152,23 @@ export function Banner(
         )}
         style={{ height: height() }}
       >
-        <Show when={props.changeLayout !== false}>
-          <style nonce={props.nonce}>
-            {`:root${key() ? `:not(.${key()})` : ""} { --fd-banner-height: ${height()}; }`}
-          </style>
-        </Show>
-        <Show when={key()}>
-          {(id) => (
-            <>
-              <style
-                nonce={props.nonce}
-              >{`.${id()} [data-banner=${id()}] { display: none; }`}</style>
-              <script
-                nonce={props.nonce}
-                innerHTML={`try { if (localStorage.getItem('${id()}') === 'true') document.documentElement.classList.add('${id()}'); } catch {}`}
-              />
-            </>
-          )}
-        </Show>
+        <BannerStyles
+          id={key()}
+          height={height()}
+          nonce={props.nonce}
+          changeLayout={props.changeLayout !== false}
+        />
         <Show when={props.variant === "rainbow"}>
           <Flow colors={props.rainbowColors ?? defaultColors} />
         </Show>
         {props.children}
         <Show when={props.id}>
-          <Button
-            aria-label={t("Close Banner", { note: "aria-label" })}
-            onClick={onClose}
-            class={buttonVariants({
-              variant: "ghost",
-              class:
-                "absolute inset-e-2 top-1/2 -translate-y-1/2 text-fd-muted-foreground/50",
-              size: "icon-sm",
-            })}
-          >
-            <X />
-          </Button>
+          <CloseButton
+            onClick={() => {
+              setOpen(false);
+              rememberClosed(key());
+            }}
+          />
         </Show>
       </div>
     </Show>
@@ -132,9 +178,9 @@ export function Banner(
 const maskImage =
   "linear-gradient(to bottom,white,transparent), radial-gradient(circle at top center, white, transparent)";
 
-function Flow(props: { colors: string[] }) {
+function Flow(props: { colors: string[] }): JSX.Element {
   const gradient = createMemo(() => {
-    const colors = props.colors;
+    const { colors } = props;
     const stops = colors.map(
       (color, index) => `${color} ${(index * 50) / colors.length}%`,
     );
@@ -163,26 +209,16 @@ function Flow(props: { colors: string[] }) {
   );
 }
 
-function encodeBase32(str: string) {
+/** Encodes text with characters that are safe in a class name and a storage key. */
+function encodeBase32(text: string): string {
   const alphabet = "abcdefghijklmnopqrstuvwxyz234567";
-  let encoded = "";
-
-  let buffer = 0;
-  let bitsLeft = 0;
-
-  for (let i = 0; i < str.length; i++) {
-    buffer = (buffer << 8) | str.charCodeAt(i);
-    bitsLeft += 8;
-
-    while (bitsLeft >= 5) {
-      bitsLeft -= 5;
-      encoded += alphabet[(buffer >> bitsLeft) & 31];
-    }
-  }
-
-  if (bitsLeft > 0) {
-    encoded += alphabet[(buffer << (5 - bitsLeft)) & 31];
-  }
-
-  return encoded;
+  const bits = Array.from(new TextEncoder().encode(text), (byte) =>
+    byte.toString(2).padStart(8, "0"),
+  ).join("");
+  const groups = bits.match(/.{1,5}/gu) ?? [];
+  return groups
+    .map((group) => alphabet[Number.parseInt(group.padEnd(5, "0"), 2)])
+    .join("");
 }
+
+export { Banner };

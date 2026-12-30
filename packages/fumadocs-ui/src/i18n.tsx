@@ -6,19 +6,24 @@ import type {
 
 import type { I18nProviderProps } from "@/contexts/i18n";
 
+type AnyLocale = string & Record<never, never>;
+
+/** Builds the `<I18nProvider />` props from a translations object. */
 export function i18nProvider(
   translations: SingularTranslationsAPI,
 ): I18nProviderProps;
 export function i18nProvider<Languages extends string>(
   translations: TranslationsAPI<Languages>,
-  lang?: NoInfer<Languages> | (string & {}),
+  lang?: NoInfer<Languages> | AnyLocale,
 ): I18nProviderProps;
 
 export function i18nProvider(
   translations: SingularTranslationsAPI | TranslationsAPI,
   lang?: string,
 ): I18nProviderProps {
-  if (!("config" in translations)) return {};
+  if (!("config" in translations)) {
+    return {};
+  }
 
   const { defaultLanguage, languages, hideLocale } = translations.config;
   return {
@@ -35,9 +40,13 @@ export function i18nProvider(
 export interface I18nUIConfig<
   Languages extends string,
 > extends I18nConfig<Languages> {
-  provider: (locale?: Languages | (string & {})) => I18nProviderProps;
+  provider: (locale?: Languages | AnyLocale) => I18nProviderProps;
 }
 
+/**
+ * Adds a `provider` to an i18n config that builds the `<I18nProvider />`
+ * props.
+ */
 export function defineI18nUI<Languages extends string>(
   config: I18nConfig<Languages>,
   localeTranslations: Partial<Record<Languages, { displayName?: string }>> = {},
@@ -51,7 +60,7 @@ export function defineI18nUI<Languages extends string>(
         hideLocale: config.hideLocale,
         locales: config.languages.map((code) => ({
           locale: code,
-          name: localeTranslations[code as Languages]?.displayName ?? code,
+          name: localeTranslations[code]?.displayName ?? code,
         })),
       };
     },

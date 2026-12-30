@@ -1,11 +1,11 @@
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 
 import { GitFork, Star } from "@lucide/solid";
 import { createMemo, Loading, omit } from "solid-js";
 
 import { cn } from "@/utils/cn";
 
-export interface FetchRepositoryInfoOptions {
+interface FetchRepositoryInfoOptions {
   owner: string;
   repo: string;
 
@@ -14,38 +14,57 @@ export interface FetchRepositoryInfoOptions {
   fetchOptions?: RequestInit;
 }
 
-export interface RepositoryInfo {
+interface RepositoryInfo {
   stars: number;
   forks: number;
 }
 
-export interface GithubInfoProps
+interface GithubInfoProps
   extends ComponentProps<"a">, FetchRepositoryInfoOptions {
   locale?: Intl.LocalesArgument;
 }
 
-export async function fetchRepositoryInfo({
+// default revalidate options for Next.js (optional)
+const defaultFetchOptions: RequestInit & { next: { revalidate: number } } = {
+  next: { revalidate: 60 },
+};
+
+interface RepositoryResponse {
+  stargazers_count: number;
+  forks_count: number;
+}
+
+function isRepository(data: unknown): data is RepositoryResponse {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    "stargazers_count" in data &&
+    typeof data.stargazers_count === "number" &&
+    "forks_count" in data &&
+    typeof data.forks_count === "number"
+  );
+}
+
+/** Reads the star and fork counts of a repository from the GitHub API. */
+async function fetchRepositoryInfo({
   owner,
   repo,
   token,
   baseUrl = "https://api.github.com",
-  fetchOptions = {
-    // default revalidate options for Next.js (optional)
-    next: {
-      revalidate: 60,
-    },
-  } as RequestInit,
+  fetchOptions = defaultFetchOptions,
 }: FetchRepositoryInfoOptions): Promise<RepositoryInfo> {
   const endpoint = `${baseUrl}/repos/${owner}/${repo}`;
   const headers = new Headers(fetchOptions.headers);
 
   headers.set("Content-Type", "application/json");
-  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (token !== undefined && token !== "") {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
 
   const response = await fetch(endpoint, {
     ...fetchOptions,
     headers,
-  } as RequestInit);
+  });
 
   if (!response.ok) {
     const message = await response.text();
@@ -53,7 +72,10 @@ export async function fetchRepositoryInfo({
     throw new Error(`Failed to fetch repository data: ${message}`);
   }
 
-  const data = await response.json();
+  const data: unknown = await response.json();
+  if (!isRepository(data)) {
+    throw new Error("Failed to read repository data: unexpected response");
+  }
   return {
     stars: data.stargazers_count,
     forks: data.forks_count,
@@ -70,32 +92,34 @@ const formatterOptions: Intl.NumberFormatOptions = {
 
 const defaultFormatter = new Intl.NumberFormat(undefined, formatterOptions);
 
-export function GithubInfo(props: GithubInfoProps) {
+/** A link to a GitHub repository with its star and fork counts. */
+function GithubInfo(props: GithubInfoProps): JSX.Element {
   const info = createMemo(() => {
     const { repo, owner, token, baseUrl, fetchOptions } = props;
     return fetchRepositoryInfo({ repo, owner, token, baseUrl, fetchOptions });
   });
   const formatter = createMemo(() =>
-    props.locale
-      ? new Intl.NumberFormat(props.locale, formatterOptions)
-      : defaultFormatter,
+    props.locale === undefined || props.locale === ""
+      ? defaultFormatter
+      : new Intl.NumberFormat(props.locale, formatterOptions),
   );
 
+  const rest = omit(
+    props,
+    "repo",
+    "owner",
+    "token",
+    "baseUrl",
+    "fetchOptions",
+    "locale",
+    "children",
+  );
   return (
     <a
       href={`https://github.com/${props.owner}/${props.repo}`}
       rel="noreferrer noopener"
       target="_blank"
-      {...omit(
-        props,
-        "repo",
-        "owner",
-        "token",
-        "baseUrl",
-        "fetchOptions",
-        "locale",
-        "children",
-      )}
+      {...rest}
       class={cn(
         "flex flex-col gap-1.5 p-2 rounded-lg text-sm text-fd-muted-foreground transition-colors hover:text-fd-accent-foreground hover:bg-fd-accent",
         props.class,
@@ -125,3 +149,6 @@ export function GithubInfo(props: GithubInfoProps) {
     </a>
   );
 }
+
+export type { FetchRepositoryInfoOptions, RepositoryInfo, GithubInfoProps };
+export { fetchRepositoryInfo, GithubInfo };

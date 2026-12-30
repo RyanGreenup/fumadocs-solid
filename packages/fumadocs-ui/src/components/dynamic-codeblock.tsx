@@ -1,34 +1,47 @@
-import {
-  createHighlights,
-  type HighlightsHighlighter,
-  type HighlightsOptions,
+import type { JSX } from "@solidjs/web";
+import type {
+  HighlightsHighlighter,
+  HighlightsOptions,
 } from "fumadocs-core/highlight/highlights";
+
+import { createHighlights } from "fumadocs-core/highlight/highlights";
 import { createMemo, omit } from "solid-js";
 
 import type { Components } from "@/hast";
 
-import * as Base from "./dynamic-codeblock.core";
+import type { DynamicCodeblockProps as BaseDynamicCodeblockProps } from "./dynamic-codeblock.core";
 
-export type DynamicCodeblockProps = Omit<
-  Base.DynamicCodeblockProps,
+import { DynamicCodeBlock as BaseDynamicCodeBlock } from "./dynamic-codeblock.core";
+
+type DynamicCodeblockProps = Omit<
+  BaseDynamicCodeblockProps,
   "highlighter" | "components"
 > & {
   options?: HighlightsOptions & { components?: Partial<Components> };
 };
 
-let defaultHighlighter: HighlightsHighlighter | undefined;
+/** Created on first use, then shared by every block without options. */
+const shared: { highlighter?: HighlightsHighlighter } = {};
 
-export function DynamicCodeBlock(props: DynamicCodeblockProps) {
+/** Highlights code in the browser with the bundled languages. */
+function DynamicCodeBlock(props: DynamicCodeblockProps): JSX.Element {
   const highlighter = createMemo(() => {
-    if (!props.options) return (defaultHighlighter ??= createHighlights());
-    const { components, ...options } = props.options;
-    return createHighlights(options);
+    if (props.options) {
+      const options = omit(props.options, "components");
+      return createHighlights({ ...options });
+    }
+    shared.highlighter ??= createHighlights();
+    return shared.highlighter;
   });
+  const rest = omit(props, "options");
   return (
-    <Base.DynamicCodeBlock
-      {...omit(props, "options")}
+    <BaseDynamicCodeBlock
+      {...rest}
       highlighter={highlighter()}
       components={props.options?.components}
     />
   );
 }
+
+export type { DynamicCodeblockProps };
+export { DynamicCodeBlock };

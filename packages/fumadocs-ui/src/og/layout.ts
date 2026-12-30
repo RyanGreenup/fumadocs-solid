@@ -1,4 +1,6 @@
-import { container, text, type Node } from "takumi-js/helpers";
+import type { ContainerNode, Node } from "takumi-js/helpers";
+
+import { container, text } from "takumi-js/helpers";
 
 export interface GenerateProps {
   title: string;
@@ -9,6 +11,7 @@ export interface GenerateProps {
   site?: string;
 }
 
+/** Lays out the default Open Graph image. */
 export function generate({
   title,
   description,
@@ -23,7 +26,7 @@ export function generate({
       borderRadius: "50%",
     },
   }),
-}: GenerateProps) {
+}: GenerateProps): ContainerNode {
   return container({
     style: {
       display: "flex",
@@ -53,9 +56,10 @@ export function generate({
           marginTop: "auto",
           color: primaryTextColor,
         },
-        children: site
-          ? [icon, text(site, { fontSize: 56, fontWeight: 600 })]
-          : [icon],
+        children:
+          site !== undefined && site !== ""
+            ? [icon, text(site, { fontSize: 56, fontWeight: 600 })]
+            : [icon],
       }),
     ],
   });

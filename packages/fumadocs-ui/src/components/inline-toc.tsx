@@ -5,6 +5,7 @@ import { ChevronDown } from "@lucide/solid";
 import { For, omit } from "solid-js";
 
 import { cn } from "@/utils/cn";
+import { solidNode } from "@/utils/solid-node";
 import { t } from "@/utils/t";
 
 import {
@@ -21,10 +22,12 @@ export interface InlineTocProps extends Omit<
   items: TOCItemType[];
 }
 
-export function InlineTOC(props: InlineTocProps) {
+/** A collapsible table of contents to place inside the page. */
+export function InlineTOC(props: InlineTocProps): JSX.Element {
+  const rest = omit(props, "items", "children");
   return (
     <Collapsible
-      {...omit(props, "items", "children")}
+      {...rest}
       class={(state) =>
         cn(
           "not-prose rounded-lg border bg-fd-card text-fd-card-foreground",
@@ -47,7 +50,7 @@ export function InlineTOC(props: InlineTocProps) {
                   "padding-inline-start": `${12 * Math.max(item.depth - 1, 0)}px`,
                 }}
               >
-                {item.title as JSX.Element}
+                {solidNode(item.title)}
               </a>
             )}
           </For>

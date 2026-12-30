@@ -1,13 +1,19 @@
+import type { ComponentProps, JSX } from "@solidjs/web";
 import type { Highlighter } from "fumadocs-core/highlight";
+import type { Root } from "hast";
+import type { Component } from "solid-js";
 
-import { type ComponentProps, dynamic } from "@solidjs/web";
-import { createMemo, Loading, omit } from "solid-js";
+import { dynamic } from "@solidjs/web";
+import { createMemo, For, Loading, omit, Show } from "solid-js";
 
-import { CodeBlock, type CodeBlockProps, Pre } from "@/components/codeblock";
-import { type Components, toJsx } from "@/hast";
+import type { CodeBlockProps } from "@/components/codeblock";
+import type { Components } from "@/hast";
+
+import { CodeBlock, Pre } from "@/components/codeblock";
+import { toJsx } from "@/hast";
 import { cn } from "@/utils/cn";
 
-export interface DynamicCodeblockProps {
+interface DynamicCodeblockProps {
   highlighter: Highlighter;
   lang: string;
   code: string;
@@ -19,21 +25,30 @@ export interface DynamicCodeblockProps {
   components?: Partial<Components>;
 }
 
-export function createDynamicCodeBlock({
+/** What a highlighted `pre` needs here. Its other attributes pass through the spread. */
+type PreProps = Pick<
+  ComponentProps<"pre">,
+  "ref" | "children" | "class" | "style"
+>;
+
+/** Creates a code block component bound to one highlighter. */
+function createDynamicCodeBlock({
   highlighter,
 }: {
   highlighter: Highlighter;
-}) {
-  return (props: Omit<DynamicCodeblockProps, "highlighter">) => (
-    <DynamicCodeBlock {...props} highlighter={highlighter} />
-  );
+}): Component<Omit<DynamicCodeblockProps, "highlighter">> {
+  return (props) => <DynamicCodeBlock {...props} highlighter={highlighter} />;
 }
 
-export function DynamicCodeBlock(props: DynamicCodeblockProps) {
-  function DefaultPre(pre: ComponentProps<"pre">) {
+/**
+ * Highlights code in the browser, showing it plain while the language loads.
+ */
+function DynamicCodeBlock(props: DynamicCodeblockProps): JSX.Element {
+  function DefaultPre(pre: PreProps): JSX.Element {
+    const rest = omit(pre, "children", "ref");
     return (
       <CodeBlock
-        {...(omit(pre, "children", "ref") as CodeBlockProps)}
+        {...rest}
         {...props.codeblock}
         class={cn("my-0", pre.class, props.codeblock?.class)}
       >
@@ -42,12 +57,12 @@ export function DynamicCodeBlock(props: DynamicCodeblockProps) {
     );
   }
 
-  function Highlighted() {
+  function Highlighted(): JSX.Element {
     // Serialize the tree, not the language loader: hydration can render it
     // without loading a second copy of the grammar in the browser.
     const tree = createMemo(() => {
       const { highlighter, code, lang } = props;
-      const highlight = () => highlighter.codeToHast(code, { lang });
+      const highlight = (): Root => highlighter.codeToHast(code, { lang });
       return highlighter.loadLanguage
         ? highlighter.loadLanguage(lang).then(highlight)
         : highlight();
@@ -61,18 +76,20 @@ export function DynamicCodeBlock(props: DynamicCodeblockProps) {
     );
   }
 
-  function Placeholder() {
+  function Placeholder(): JSX.Element {
     const Container = dynamic(() => props.components?.pre ?? DefaultPre);
     const Code = dynamic(() => props.components?.code ?? "code");
     return (
       <Container>
         <Code>
-          {props.code.split("\n").map((line, index) => (
-            <>
-              {index > 0 && "\n"}
-              <span class="line">{line}</span>
-            </>
-          ))}
+          <For each={props.code.split("\n")}>
+            {(line, index) => (
+              <>
+                {index() > 0 && "\n"}
+                <span class="line">{line}</span>
+              </>
+            )}
+          </For>
         </Code>
       </Container>
     );
@@ -80,13 +97,17 @@ export function DynamicCodeBlock(props: DynamicCodeblockProps) {
 
   return (
     <>
-      {props.wrapInSuspense !== false && props.highlighter.loadLanguage ? (
+      <Show
+        when={props.wrapInSuspense !== false && props.highlighter.loadLanguage}
+        fallback={<Highlighted />}
+      >
         <Loading fallback={<Placeholder />}>
           <Highlighted />
         </Loading>
-      ) : (
-        <Highlighted />
-      )}
+      </Show>
     </>
   );
 }
+
+export type { DynamicCodeblockProps };
+export { createDynamicCodeBlock, DynamicCodeBlock };

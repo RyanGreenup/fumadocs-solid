@@ -1,10 +1,13 @@
-import { type ComponentProps, dynamic, type JSX } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
+
+import { dynamic } from "@solidjs/web";
 import { omit, Show } from "solid-js";
 
 import { Link } from "@/framework";
 import { cn } from "@/utils/cn";
 
-export function Cards(props: ComponentProps<"div">) {
+/** A two-column grid of cards. */
+export function Cards(props: ComponentProps<"div">): JSX.Element {
   return (
     <div
       {...props}
@@ -25,25 +28,35 @@ export type CardProps = Omit<
   external?: boolean;
 };
 
-export function Card(props: CardProps) {
-  const Container = dynamic(() => (props.href ? Link : "div"));
+/** A titled box, which links to `href` when it is given. */
+export function Card(props: CardProps): JSX.Element {
+  const Container = dynamic(() =>
+    props.href !== undefined && props.href !== "" ? Link : "div",
+  );
 
+  const rest = omit(
+    props,
+    "icon",
+    "title",
+    "description",
+    "class",
+    "children",
+    "external",
+  );
   return (
     <Container
-      {...omit(
-        props,
-        "icon",
-        "title",
-        "description",
-        "class",
-        "children",
-        "external",
-      )}
-      external={props.href ? props.external : undefined}
+      {...rest}
+      external={
+        props.href !== undefined && props.href !== ""
+          ? props.external
+          : undefined
+      }
       data-card=""
       class={cn(
         "block rounded-xl border bg-fd-card p-4 text-fd-card-foreground transition-colors @max-lg:col-span-full",
-        props.href && "hover:bg-fd-accent/80",
+        props.href !== undefined &&
+          props.href !== "" &&
+          "hover:bg-fd-accent/80",
         props.class,
       )}
     >

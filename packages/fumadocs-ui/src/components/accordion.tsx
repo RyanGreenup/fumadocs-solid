@@ -1,8 +1,6 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
 
-import { Check, LinkIcon } from "@lucide/solid";
 import { createAccordionController } from "@ui-sdk/solid/accordion";
-import { Button } from "@ui-sdk/solid/button";
 import { createMemo, createUniqueId, omit, onSettled, Show } from "solid-js";
 
 import {
@@ -12,31 +10,39 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { buttonVariants } from "@/components/ui/button";
+import { CopyLinkButton } from "@/components/ui/copy-link-button";
 import { mergeRefs } from "@/utils/merge-refs";
 import { t } from "@/utils/t";
 import { getHash } from "@/utils/urls";
-import { useCopyButton } from "@/utils/use-copy-button";
 
-export function Accordions(props: ComponentProps<typeof Root>) {
-  let root: HTMLDivElement;
+/** A list of accordions that opens the one named by the URL hash. */
+function Accordions(props: ComponentProps<typeof Root>): JSX.Element {
+  let root!: HTMLDivElement;
   const controller = createMemo(
     () => props.controller ?? createAccordionController(),
   );
 
-  onSettled(() => {
-    function openFromHash() {
-      const hash = getHash();
-      if (!hash) return;
-      const header = document.getElementById(hash);
-      if (header?.closest('[data-slot="accordion"]') !== root) return;
-      const value = header.dataset.accordionValue;
-      if (value) controller().open(value);
+  function openFromHash(): void {
+    const hash = getHash();
+    if (!hash) {
+      return;
     }
+    const header = document.querySelector<HTMLElement>(`#${CSS.escape(hash)}`);
+    if (header?.closest('[data-slot="accordion"]') !== root) {
+      return;
+    }
+    const value = header.dataset.accordionValue;
+    if (value !== undefined && value !== "") {
+      controller().open(value);
+    }
+  }
 
+  onSettled(() => {
     openFromHash();
-    window.addEventListener("hashchange", openFromHash);
-    return () => window.removeEventListener("hashchange", openFromHash);
+    globalThis.addEventListener("hashchange", openFromHash);
+    return () => {
+      globalThis.removeEventListener("hashchange", openFromHash);
+    };
   });
 
   return (
@@ -52,7 +58,8 @@ export function Accordions(props: ComponentProps<typeof Root>) {
   );
 }
 
-export function Accordion(
+/** One item of `<Accordions />`. An `id` adds a button to copy its link. */
+function Accordion(
   props: Omit<
     ComponentProps<typeof AccordionItem>,
     "value" | "title" | "children"
@@ -61,22 +68,25 @@ export function Accordion(
     title: JSX.Element;
     value?: string;
   },
-) {
+): JSX.Element {
   const fallback = createUniqueId();
   const title = createMemo(() => props.title);
   const value = createMemo(() => {
-    if (props.value !== undefined) return props.value;
+    if (props.value !== undefined) {
+      return props.value;
+    }
     const label = title();
     return typeof label === "string" || typeof label === "number"
       ? String(label)
       : fallback;
   });
 
+  const rest = omit(props, "title", "id", "children");
   return (
-    <AccordionItem {...omit(props, "title", "id", "children")} value={value()}>
+    <AccordionItem {...rest} value={value()}>
       <AccordionHeader id={props.id} data-accordion-value={value()}>
         <AccordionTrigger>{title()}</AccordionTrigger>
-        <Show when={props.id}>{(id) => <CopyButton id={id()} />}</Show>
+        <Show when={props.id}>{(id) => <CopyLinkButton id={id()} />}</Show>
       </AccordionHeader>
       <AccordionContent hiddenUntilFound>
         <div class="px-4 pb-2 text-[0.9375rem] prose-no-margin [&[hidden]:not([hidden='until-found'])]:hidden">
@@ -87,28 +97,4 @@ export function Accordion(
   );
 }
 
-function CopyButton(props: { id: string }) {
-  const [checked, onClick] = useCopyButton(() => {
-    const url = new URL(window.location.href);
-    url.hash = props.id;
-    return navigator.clipboard.writeText(url.toString());
-  });
-
-  return (
-    <Button
-      aria-live="polite"
-      class={buttonVariants({
-        variant: "ghost",
-        class: "text-fd-muted-foreground me-2",
-      })}
-      onClick={onClick}
-    >
-      {checked() ? <Check class="size-3.5" /> : <LinkIcon class="size-3.5" />}
-      <span class="sr-only">
-        {checked()
-          ? t("Copied Link", { note: "aria-label" })
-          : t("Copy Link", { note: "aria-label" })}
-      </span>
-    </Button>
-  );
-}
+export { Accordions, Accordion };

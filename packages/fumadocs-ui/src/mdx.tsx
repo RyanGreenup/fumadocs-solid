@@ -1,7 +1,10 @@
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 import type { LoaderConfig, LoaderOutput, Page } from "fumadocs-core/source";
+import type { Component } from "solid-js";
 
-import { type Component, omit } from "solid-js";
+import { omit } from "solid-js";
+
+import type { CodeBlockProps } from "@/components/codeblock";
 
 import {
   Callout,
@@ -12,7 +15,6 @@ import {
 import { Card, Cards } from "@/components/card";
 import {
   CodeBlock,
-  type CodeBlockProps,
   CodeBlockTab,
   CodeBlockTabs,
   CodeBlockTabsList,
@@ -24,13 +26,20 @@ import { Image as FrameworkImage, Link } from "@/framework";
 import { cn } from "@/utils/cn";
 
 // MDX can emit either HTML attributes or camel-cased JSX properties.
-type MdxAttributes = { className?: string; tabIndex?: number };
+interface MdxAttributes {
+  className?: string;
+  tabIndex?: number;
+}
 
-function mdx<P extends object>(Tag: Component<P>) {
-  return function MdxComponent(props: P & MdxAttributes) {
-    if (!("className" in props || "tabIndex" in props))
-      return <Tag {...props} />;
-    const attrs = omit(props, "className", "tabIndex") as P;
+interface HtmlAttributes {
+  class?: string;
+  tabindex?: number;
+}
+
+function mdx<P extends object>(Tag: Component<P>): Component<P & MdxAttributes>;
+function mdx(Tag: Component<HtmlAttributes>): Component<MdxAttributes> {
+  return function MdxComponent(props): JSX.Element {
+    const attrs = omit(props, "className", "tabIndex");
     return <Tag class={props.className} tabindex={props.tabIndex} {...attrs} />;
   };
 }
@@ -42,51 +51,50 @@ type MdxImageProps = Omit<ComponentProps<typeof FrameworkImage>, "src"> & {
   srcSet?: string;
 };
 
-function Image(props: MdxImageProps) {
+function Image(props: MdxImageProps): JSX.Element {
+  const rest = omit(props, "srcSet");
   return (
     <FrameworkImage
       sizes="(max-width: 768px) 100vw, (max-width: 1200px) 70vw, 900px"
       srcset={props.srcSet}
-      {...omit(props, "srcSet")}
+      {...rest}
       src={props.src === false ? undefined : (props.src ?? undefined)}
       class={cn("rounded-lg", props.class)}
     />
   );
 }
 
-function Table(props: ComponentProps<"table">) {
+function Table(props: ComponentProps<"table">): JSX.Element {
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users must focus the area to scroll it
     <div class="relative overflow-auto prose-no-margin my-6" tabindex={0}>
       <table {...props} />
     </div>
   );
 }
 
-function heading(as: "h1" | "h2" | "h3" | "h4" | "h5" | "h6") {
+function heading(
+  as: "h1" | "h2" | "h3" | "h4" | "h5" | "h6",
+): Component<ComponentProps<"h1"> & MdxAttributes> {
   return mdx((props: ComponentProps<"h1">) => <Heading as={as} {...props} />);
 }
 
-type MdxPreProps = Omit<ComponentProps<"pre">, "title"> &
-  Pick<
-    CodeBlockProps,
-    | "title"
-    | "icon"
-    | "allowCopy"
-    | "keepBackground"
-    | "Actions"
-    | "viewportProps"
-  >;
+type MdxPreProps = Omit<CodeBlockProps, "ref"> &
+  Pick<ComponentProps<"pre">, "ref">;
 
 const defaultMdxComponents = {
   CodeBlockTab: mdx(CodeBlockTab),
   CodeBlockTabs: mdx(CodeBlockTabs),
   CodeBlockTabsList: mdx(CodeBlockTabsList),
   CodeBlockTabsTrigger: mdx(CodeBlockTabsTrigger),
-  pre: mdx((props: MdxPreProps) => (
-    <CodeBlock {...(omit(props, "children", "ref") as CodeBlockProps)}>
-      <Pre ref={props.ref}>{props.children}</Pre>
-    </CodeBlock>
-  )),
+  pre: mdx((props: MdxPreProps) => {
+    const block = omit(props, "children", "ref");
+    return (
+      <CodeBlock {...block}>
+        <Pre ref={props.ref}>{props.children}</Pre>
+      </CodeBlock>
+    );
+  }),
   Card: mdx(Card),
   Cards: mdx(Cards),
   a: mdx(
@@ -96,7 +104,9 @@ const defaultMdxComponents = {
       <Link
         {...props}
         href={
-          props.href === false || props.href == null
+          props.href === false ||
+          props.href === undefined ||
+          props.href === null
             ? undefined
             : String(props.href)
         }
@@ -117,6 +127,7 @@ const defaultMdxComponents = {
   CalloutDescription: mdx(CalloutDescription),
 };
 
+/** Creates a link that resolves relative file paths against a page's source. */
 export function createRelativeLink<C extends LoaderConfig>(
   source: LoaderOutput<C>,
   page: Page | C["page"],
@@ -127,7 +138,9 @@ export function createRelativeLink<C extends LoaderConfig>(
       <OverrideLink
         {...props}
         href={
-          props.href ? source.resolveHref(String(props.href), page) : props.href
+          typeof props.href === "string" && props.href !== ""
+            ? source.resolveHref(props.href, page)
+            : props.href
         }
       />
     );

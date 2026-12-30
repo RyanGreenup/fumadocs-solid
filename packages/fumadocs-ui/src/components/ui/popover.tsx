@@ -1,4 +1,4 @@
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 
 import { PopoverContent as Content } from "@ui-sdk/solid/popover";
 
@@ -6,7 +6,10 @@ import { cn } from "@/utils/cn";
 
 export { Popover, PopoverClose, PopoverTrigger } from "@ui-sdk/solid/popover";
 
-export function PopoverContent(props: ComponentProps<typeof Content>) {
+/** The styled content of a popover, centered below its trigger by default. */
+export function PopoverContent(
+  props: ComponentProps<typeof Content>,
+): JSX.Element {
   return (
     <Content
       {...props}

@@ -11,7 +11,7 @@ import { createMemo, dynamicComponent, omit, Show } from "solid-js";
 
 import { cn } from "@/utils/cn";
 
-export type CalloutType =
+type CalloutType =
   | "info"
   | "warn"
   | "error"
@@ -28,11 +28,13 @@ const icons = {
   idea: Lightbulb,
 };
 
-export function Callout(
+/** A highlighted note with an icon and an optional title. */
+function Callout(
   props: { title?: JSX.Element } & Omit<CalloutContainerProps, "title">,
-) {
+): JSX.Element {
+  const rest = omit(props, "title", "children");
   return (
-    <CalloutContainer {...omit(props, "title", "children")}>
+    <CalloutContainer {...rest}>
       <Show when={props.title}>
         {(title) => <CalloutTitle>{title()}</CalloutTitle>}
       </Show>
@@ -41,28 +43,34 @@ export function Callout(
   );
 }
 
-export interface CalloutContainerProps extends ComponentProps<"div"> {
+interface CalloutContainerProps extends ComponentProps<"div"> {
   type?: CalloutType;
   icon?: JSX.Element;
 }
 
-export function CalloutContainer(props: CalloutContainerProps) {
+/** The colored box and icon of a callout. */
+function CalloutContainer(props: CalloutContainerProps): JSX.Element {
   const type = createMemo(() => {
-    if (props.type === "warn") return "warning";
-    if (props.type === "tip") return "info";
+    if (props.type === "warn") {
+      return "warning";
+    }
+    if (props.type === "tip") {
+      return "info";
+    }
     return props.type ?? "info";
   });
   const Icon = dynamicComponent(() => icons[type()]);
-  const style = () => {
+  const style = (): string | JSX.CSSProperties => {
     const color = `var(--color-fd-${type()}, var(--color-fd-muted))`;
     return typeof props.style === "string"
       ? `--callout-color:${color};${props.style}`
       : { "--callout-color": color, ...props.style };
   };
 
+  const rest = omit(props, "type", "icon", "class", "style", "children");
   return (
     <div
-      {...omit(props, "type", "icon", "class", "style", "children")}
+      {...rest}
       class={cn(
         "flex gap-2 my-4 rounded-xl border bg-fd-card p-3 ps-1 text-sm text-fd-card-foreground",
         props.class,
@@ -83,11 +91,13 @@ export function CalloutContainer(props: CalloutContainerProps) {
   );
 }
 
-export function CalloutTitle(props: ComponentProps<"p">) {
+/** The title of a callout. */
+function CalloutTitle(props: ComponentProps<"p">): JSX.Element {
   return <p {...props} class={cn("font-medium my-0!", props.class)} />;
 }
 
-export function CalloutDescription(props: ComponentProps<"div">) {
+/** The body of a callout. */
+function CalloutDescription(props: ComponentProps<"div">): JSX.Element {
   return (
     <div
       {...props}
@@ -98,3 +108,6 @@ export function CalloutDescription(props: ComponentProps<"div">) {
     />
   );
 }
+
+export type { CalloutType, CalloutContainerProps };
+export { Callout, CalloutContainer, CalloutTitle, CalloutDescription };

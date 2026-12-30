@@ -1,9 +1,11 @@
 import type { JSX } from "@solidjs/web";
 
-export function Steps(props: { children: JSX.Element }) {
+/** A numbered list of steps. */
+export function Steps(props: { children: JSX.Element }): JSX.Element {
   return <div class="fd-steps">{props.children}</div>;
 }
 
-export function Step(props: { children: JSX.Element }) {
+/** One step of `<Steps />`. */
+export function Step(props: { children: JSX.Element }): JSX.Element {
   return <div class="fd-step">{props.children}</div>;
 }

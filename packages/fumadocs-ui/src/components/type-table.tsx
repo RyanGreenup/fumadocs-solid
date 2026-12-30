@@ -18,14 +18,15 @@ import {
 import { Link } from "@/framework";
 import { cn } from "@/utils/cn";
 import { t } from "@/utils/t";
+import { nonEmpty } from "@/utils/text";
 import { getHash } from "@/utils/urls";
 
-export interface ParameterNode {
+interface ParameterNode {
   name: string;
   description: JSX.Element;
 }
 
-export interface TypeNode {
+interface TypeNode {
   description?: JSX.Element;
   /** Short type signature shown in the trigger. */
   type: JSX.Element;
@@ -41,12 +42,14 @@ export interface TypeNode {
 
 const fieldClass = "text-fd-muted-foreground not-prose pe-2";
 
-export function TypeTable(
+/** A table of properties. Each row opens to show its full description. */
+function TypeTable(
   props: { type: Record<string, TypeNode> } & ComponentProps<"div">,
-) {
+): JSX.Element {
+  const rest = omit(props, "type", "children");
   return (
     <div
-      {...omit(props, "type", "children")}
+      {...rest}
       class={cn(
         "@container flex flex-col p-1 bg-fd-card text-fd-card-foreground rounded-2xl border my-6 text-sm overflow-hidden",
         props.class,
@@ -65,18 +68,71 @@ export function TypeTable(
   );
 }
 
+function ItemDetails(props: { item: TypeNode }): JSX.Element {
+  return (
+    <div class="grid grid-cols-[1fr_3fr] gap-y-4 text-sm p-3 overflow-auto fd-scroll-container border-t">
+      <div class="prose prose-sm col-span-full prose-no-margin empty:hidden">
+        {props.item.description}
+      </div>
+      <Show when={props.item.typeDescription}>
+        {(type) => (
+          <>
+            <p class={fieldClass}>{t("Type")}</p>
+            <p class="my-auto not-prose">{type()}</p>
+          </>
+        )}
+      </Show>
+      <Show
+        when={props.item.default !== undefined && props.item.default !== null}
+      >
+        <p class={fieldClass}>{t("Default")}</p>
+        <p class="my-auto not-prose">{props.item.default}</p>
+      </Show>
+      <Show when={props.item.parameters?.length}>
+        <p class={fieldClass}>{t("Parameters")}</p>
+        <div class="flex flex-col gap-2">
+          <For each={props.item.parameters}>
+            {(param) => (
+              <div class="inline-flex items-center flex-wrap gap-1">
+                <p class="font-medium not-prose text-nowrap">{param.name} -</p>
+                <div class="prose prose-sm prose-no-margin">
+                  {param.description}
+                </div>
+              </div>
+            )}
+          </For>
+        </div>
+      </Show>
+      <Show when={props.item.returns}>
+        {(returns) => (
+          <>
+            <p class={fieldClass}>{t("Returns")}</p>
+            <div class="my-auto prose prose-sm prose-no-margin">
+              {returns()}
+            </div>
+          </>
+        )}
+      </Show>
+    </div>
+  );
+}
+
 function Item(props: {
   parentId?: string | false;
   name: string;
   item: TypeNode;
-}) {
+}): JSX.Element {
   const [open, setOpen] = createSignal(false);
   const id = createMemo(() =>
-    props.parentId ? `${props.parentId}-${props.name}` : undefined,
+    nonEmpty(props.parentId) === undefined
+      ? undefined
+      : `${props.parentId}-${props.name}`,
   );
 
   createEffect(id, (value) => {
-    if (value && getHash() === value) setOpen(true);
+    if (value !== undefined && value !== "" && getHash() === value) {
+      setOpen(true);
+    }
   });
 
   return (
@@ -84,8 +140,13 @@ function Item(props: {
       id={id()}
       open={open()}
       onOpenChange={(next) => {
-        if (next && id())
-          window.history.replaceState(window.history.state, "", `#${id()}`);
+        if (next && (id() ?? "") !== "") {
+          globalThis.history.replaceState(
+            globalThis.history.state,
+            "",
+            `#${id()}`,
+          );
+        }
         setOpen(next);
       }}
       class={cn(
@@ -100,13 +161,19 @@ function Item(props: {
           <code
             class={cn(
               "text-fd-primary min-w-fit w-1/4 font-mono font-medium pe-2",
-              props.item.deprecated && "line-through text-fd-muted-foreground",
+              props.item.deprecated === true &&
+                "line-through text-fd-muted-foreground",
             )}
           >
             {props.name}
-            {!props.item.required && "?"}
+            {props.item.required !== true && "?"}
           </code>
-          <Show when={!props.item.typeDescriptionLink}>
+          <Show
+            when={
+              props.item.typeDescriptionLink === undefined ||
+              props.item.typeDescriptionLink === ""
+            }
+          >
             <span class="@max-xl:hidden">{props.item.type}</span>
           </Show>
           <ChevronDown class="absolute inset-e-2 size-4 text-fd-muted-foreground transition-transform group-data-[open]:rotate-180" />
@@ -123,51 +190,11 @@ function Item(props: {
         </Show>
       </div>
       <CollapsibleContent>
-        <div class="grid grid-cols-[1fr_3fr] gap-y-4 text-sm p-3 overflow-auto fd-scroll-container border-t">
-          <div class="prose prose-sm col-span-full prose-no-margin empty:hidden">
-            {props.item.description}
-          </div>
-          <Show when={props.item.typeDescription}>
-            {(type) => (
-              <>
-                <p class={fieldClass}>{t("Type")}</p>
-                <p class="my-auto not-prose">{type()}</p>
-              </>
-            )}
-          </Show>
-          <Show when={props.item.default != null}>
-            <p class={fieldClass}>{t("Default")}</p>
-            <p class="my-auto not-prose">{props.item.default}</p>
-          </Show>
-          <Show when={props.item.parameters?.length}>
-            <p class={fieldClass}>{t("Parameters")}</p>
-            <div class="flex flex-col gap-2">
-              <For each={props.item.parameters}>
-                {(param) => (
-                  <div class="inline-flex items-center flex-wrap gap-1">
-                    <p class="font-medium not-prose text-nowrap">
-                      {param.name} -
-                    </p>
-                    <div class="prose prose-sm prose-no-margin">
-                      {param.description}
-                    </div>
-                  </div>
-                )}
-              </For>
-            </div>
-          </Show>
-          <Show when={props.item.returns}>
-            {(returns) => (
-              <>
-                <p class={fieldClass}>{t("Returns")}</p>
-                <div class="my-auto prose prose-sm prose-no-margin">
-                  {returns()}
-                </div>
-              </>
-            )}
-          </Show>
-        </div>
+        <ItemDetails item={props.item} />
       </CollapsibleContent>
     </Collapsible>
   );
 }
+
+export type { ParameterNode, TypeNode };
+export { TypeTable };

@@ -12,12 +12,16 @@ import {
 
 import { cn } from "@/utils/cn";
 
-import * as Unstyled from "./ui/tabs";
+import type { TabsProps as UnstyledTabsProps } from "./ui/tabs";
 
-export interface TabsProps extends Omit<
-  Unstyled.TabsProps,
-  "value" | "onValueChange"
-> {
+import {
+  TabsList as UnstyledTabsList,
+  TabsTrigger as UnstyledTabsTrigger,
+  Tabs as UnstyledTabs,
+  TabsContent as UnstyledTabsContent,
+} from "./ui/tabs";
+
+interface TabsProps extends Omit<UnstyledTabsProps, "value" | "onValueChange"> {
   /** Generate tab triggers and infer panel values from these labels. */
   items?: string[];
   /** Initial item index, unless defaultValue is given. */
@@ -30,9 +34,10 @@ const TabsContext = createContext<{
   collection: TabProps[];
 }>();
 
-export function TabsList(props: ComponentProps<typeof Unstyled.TabsList>) {
+/** The styled row of tabs. */
+function TabsList(props: ComponentProps<typeof UnstyledTabsList>): JSX.Element {
   return (
-    <Unstyled.TabsList
+    <UnstyledTabsList
       {...props}
       class={(state) =>
         cn(
@@ -44,11 +49,12 @@ export function TabsList(props: ComponentProps<typeof Unstyled.TabsList>) {
   );
 }
 
-export function TabsTrigger(
-  props: ComponentProps<typeof Unstyled.TabsTrigger>,
-) {
+/** A styled tab. */
+function TabsTrigger(
+  props: ComponentProps<typeof UnstyledTabsTrigger>,
+): JSX.Element {
   return (
-    <Unstyled.TabsTrigger
+    <UnstyledTabsTrigger
       {...props}
       class={(state) =>
         cn(
@@ -60,7 +66,8 @@ export function TabsTrigger(
   );
 }
 
-export function Tabs(props: TabsProps) {
+/** Tabs in a frame. Pass `items` to generate the tabs from labels. */
+function Tabs(props: TabsProps): JSX.Element {
   const context = {
     get items() {
       return props.items;
@@ -68,19 +75,22 @@ export function Tabs(props: TabsProps) {
     collection: [] as TabProps[],
   };
   const label = createMemo(() => props.label, { lazy: true });
-  const name = () => {
+  const name = (): string => {
     const value = label();
     return typeof value === "string" ? value : "Tabs";
   };
-  const defaultValue = () => {
-    if (props.defaultValue !== undefined) return props.defaultValue;
+  const defaultValue = (): string | null | undefined => {
+    if (props.defaultValue !== undefined) {
+      return props.defaultValue;
+    }
     const item = props.items?.[props.defaultIndex ?? 0];
     return item === undefined ? undefined : escapeValue(item);
   };
 
+  const rest = omit(props, "items", "label", "defaultIndex", "children");
   return (
-    <Unstyled.Tabs
-      {...omit(props, "items", "label", "defaultIndex", "children")}
+    <UnstyledTabs
+      {...rest}
       class={(state) =>
         cn(
           "flex flex-col overflow-hidden rounded-xl border bg-fd-secondary my-4",
@@ -106,42 +116,45 @@ export function Tabs(props: TabsProps) {
         </TabsList>
       </Show>
       <TabsContext value={context}>{props.children}</TabsContext>
-    </Unstyled.Tabs>
+    </UnstyledTabs>
   );
 }
 
-export interface TabProps extends Omit<
-  ComponentProps<typeof Unstyled.TabsContent>,
+interface TabProps extends Omit<
+  ComponentProps<typeof UnstyledTabsContent>,
   "value"
 > {
   /** Defaults to the corresponding label in items. */
   value?: string;
 }
 
-export function Tab(props: TabProps) {
+/** The panel of one item of `<Tabs items />`. */
+function Tab(props: TabProps): JSX.Element {
   const context = useContext(TabsContext);
   // Register in render order so the same panel is selected during SSR and hydration.
   context.collection.push(props);
-  onCleanup(() =>
-    context.collection.splice(context.collection.indexOf(props), 1),
-  );
+  onCleanup(() => {
+    context.collection.splice(context.collection.indexOf(props), 1);
+  });
   const value = createMemo(() => {
     const resolved =
       props.value ?? context.items?.[context.collection.indexOf(props)];
-    if (!resolved)
+    if (resolved === undefined || resolved === "") {
       throw new Error(
         "Pass a value to Tab or supply a matching label in Tabs items.",
       );
+    }
     return escapeValue(resolved);
   });
   return <TabsContent {...props} value={value()} />;
 }
 
-export function TabsContent(
-  props: ComponentProps<typeof Unstyled.TabsContent>,
-) {
+/** A styled panel, shown while its tab is selected. */
+function TabsContent(
+  props: ComponentProps<typeof UnstyledTabsContent>,
+): JSX.Element {
   return (
-    <Unstyled.TabsContent
+    <UnstyledTabsContent
       {...props}
       class={(state) =>
         cn(
@@ -153,6 +166,9 @@ export function TabsContent(
   );
 }
 
-function escapeValue(value: string) {
-  return value.toLowerCase().replace(/\s+/g, "-");
+function escapeValue(value: string): string {
+  return value.toLowerCase().replaceAll(/\s+/gu, "-");
 }
+
+export type { TabsProps, TabProps };
+export { TabsList, TabsTrigger, Tabs, Tab, TabsContent };

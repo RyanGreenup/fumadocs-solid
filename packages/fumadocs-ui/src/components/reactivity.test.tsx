@@ -1,12 +1,11 @@
-import {
-  captureArtifact,
-  expectNoDiagnostics,
-  type DiagnosticsArtifact,
-} from "@solidjs/diagnostics";
-import { type JSX, render } from "@solidjs/web";
+import type { DiagnosticsArtifact } from "@solidjs/diagnostics";
+import type { JSX } from "@solidjs/web";
+
+import { captureArtifact, expectNoDiagnostics } from "@solidjs/diagnostics";
+import { render } from "@solidjs/web";
 import { createDialogController } from "@ui-sdk/solid/dialog";
-import { createSignal, flush, omit } from "solid-js";
-import { beforeAll, expect, onTestFinished, test, vi } from "vitest";
+import { flush, omit } from "solid-js";
+import { beforeAll, describe, expect, onTestFinished, it, vi } from "vitest";
 
 import { TreeContextProvider } from "@/contexts/tree";
 import { FrameworkContext } from "@/framework";
@@ -18,27 +17,21 @@ import { CodeBlock, Pre } from "./codeblock";
 import { SearchDialog, SearchDialogContent } from "./dialog/search";
 import { GithubInfo } from "./github-info";
 import { Tab, Tabs } from "./tabs";
-import * as Unstyled from "./ui/tabs";
-
-beforeAll(() => {
-  window.matchMedia ??= ((query: string) => ({
-    matches: false,
-    media: query,
-    addEventListener() {},
-    removeEventListener() {},
-  })) as unknown as typeof window.matchMedia;
-});
+import { Tabs as UnstyledTabs, TabsContent } from "./ui/tabs";
 
 /** HOT_SCOPE_TIME measures wall-clock time, so a busy machine alone can trip it. */
-function expectQuiet(artifact: DiagnosticsArtifact) {
+function expectQuiet(artifact: DiagnosticsArtifact): void {
   expectNoDiagnostics(artifact, { allow: ["HOT_SCOPE_TIME"] });
 }
 
-function mount(body: () => JSX.Element) {
+function mount(body: () => JSX.Element): {
+  host: HTMLDivElement;
+  dispose: () => void;
+} {
   const host = document.createElement("div");
   document.body.append(host);
   const remove = render(body, host);
-  const dispose = () => {
+  const dispose = (): void => {
     remove();
     host.remove();
   };
@@ -68,7 +61,6 @@ const slots: [name: string, body: (Probe: () => JSX.Element) => JSX.Element][] =
     [
       "table of contents header",
       (Probe) => {
-        const [pathname] = createSignal("/docs");
         const tree = { name: "Docs", children: [] };
         // A stable object: an inline one would be rebuilt by every read of the prop.
         const options = {
@@ -78,7 +70,13 @@ const slots: [name: string, body: (Probe: () => JSX.Element) => JSX.Element][] =
         };
         return (
           <FrameworkContext
-            value={{ pathname, router: { push() {}, replace() {} } }}
+            value={{
+              pathname: () => "/docs",
+              router: {
+                push: vi.fn<(url: string) => void>(),
+                replace: vi.fn<(url: string) => void>(),
+              },
+            }}
           >
             <TreeContextProvider tree={tree}>
               <DocsLayout tree={tree}>
@@ -94,76 +92,124 @@ const slots: [name: string, body: (Probe: () => JSX.Element) => JSX.Element][] =
     ],
   ];
 
-test.each(slots)("%s is built once and quietly", async (name, body) => {
-  const built = vi.fn();
-  function Probe(): JSX.Element {
-    built();
-    return <b>probe</b>;
-  }
-  const { artifact } = await captureArtifact(() => mount(() => body(Probe)), {
-    scenario: `mount ${name}`,
+describe("component reactivity", () => {
+  beforeAll(() => {
+    vi.stubGlobal("matchMedia", (query: string): Partial<MediaQueryList> => ({
+      matches: false,
+      media: query,
+      addEventListener: vi.fn<() => void>(),
+      removeEventListener: vi.fn<() => void>(),
+    }));
   });
-  expect(built).toHaveBeenCalledTimes(1);
-  expectQuiet(artifact);
-});
 
-test("repository info loads after an earlier request that never settled", async () => {
-  // Hydration runs an adopted memo with a fetch that never settles.
-  const fetch = vi.spyOn(globalThis, "fetch");
-  onTestFinished(() => fetch.mockRestore());
-  fetch.mockReturnValueOnce(new Promise<Response>(() => {}));
-  mount(() => <GithubInfo owner="example" repo="demo" />).dispose();
+  it.each(slots)(
+    "%s is built once and quietly",
+    { timeout: 5000 },
+    async (name, body) => {
+      const built = vi.fn<() => void>();
+      function Probe(): JSX.Element {
+        built();
+        return <b>probe</b>;
+      }
+      const { artifact } = await captureArtifact(
+        () => mount(() => body(Probe)),
+        {
+          scenario: `mount ${name}`,
+        },
+      );
 
-  fetch.mockResolvedValue(
-    Response.json({ stargazers_count: 7, forks_count: 3 }),
+      expect(built).toHaveBeenCalledOnce();
+
+      expectQuiet(artifact);
+    },
   );
-  const { host } = mount(() => <GithubInfo owner="example" repo="demo" />);
-  await vi.waitFor(() => {
-    flush();
-    expect(host.textContent).toContain("Stars: 7");
-  });
+
+  it(
+    "repository info loads after an earlier request that never settled",
+    { timeout: 5000 },
+    async () => {
+      // Hydration runs an adopted memo with a fetch that never settles.
+      const fetch = vi.spyOn(globalThis, "fetch");
+      onTestFinished(() => {
+        fetch.mockRestore();
+      });
+      fetch.mockReturnValueOnce(Promise.withResolvers<Response>().promise);
+      mount(() => <GithubInfo owner="example" repo="demo" />).dispose();
+
+      fetch.mockResolvedValue(
+        Response.json({ stargazers_count: 7, forks_count: 3 }),
+      );
+      const { host } = mount(() => <GithubInfo owner="example" repo="demo" />);
+      await vi.waitFor(() => {
+        flush();
+
+        expect(host.textContent).toContain("Stars: 7");
+      });
+    },
+  );
+
+  // Wrappers forward props with a spread, which makes reading them reactive.
+  const forwarded: [name: string, body: (props: object) => JSX.Element][] = [
+    [
+      "accordions",
+      (props) => {
+        const rest = omit(props);
+        return <Accordions {...rest} />;
+      },
+    ],
+    [
+      "tab panel",
+      (props) => {
+        const rest = omit(props);
+        return (
+          <UnstyledTabs defaultValue="a">
+            <TabsContent value="a" {...rest} />
+          </UnstyledTabs>
+        );
+      },
+    ],
+    [
+      "search dialog content",
+      (props) => {
+        const rest = omit(props);
+        return (
+          <SearchDialog
+            open
+            search=""
+            onSearchChange={vi.fn<(value: string) => void>()}
+            onOpenChange={vi.fn<(open: boolean) => void>()}
+            dialogController={createDialogController()}
+            data={undefined}
+          >
+            <SearchDialogContent {...rest} />
+          </SearchDialog>
+        );
+      },
+    ],
+  ];
+
+  it.each(forwarded)(
+    "%s accepts forwarded props quietly",
+    { timeout: 5000 },
+    async (name, body) => {
+      const ref = vi.fn<() => void>();
+      function Wrapper(props: { ref: () => void }): JSX.Element {
+        return body(props);
+      }
+      const { artifact } = await captureArtifact(
+        () =>
+          mount(() => (
+            <Wrapper
+              ref={() => {
+                ref();
+              }}
+            />
+          )),
+        { scenario: `forward props to ${name}` },
+      );
+      expectQuiet(artifact);
+
+      expect(ref).toHaveBeenCalledOnce();
+    },
+  );
 });
-
-// Wrappers forward props with a spread, which makes reading them reactive.
-const forwarded: [name: string, body: (props: object) => JSX.Element][] = [
-  ["accordions", (props) => <Accordions {...omit(props)} />],
-  [
-    "tab panel",
-    (props) => (
-      <Unstyled.Tabs defaultValue="a">
-        <Unstyled.TabsContent value="a" {...omit(props)} />
-      </Unstyled.Tabs>
-    ),
-  ],
-  [
-    "search dialog content",
-    (props) => (
-      <SearchDialog
-        open
-        search=""
-        onSearchChange={() => {}}
-        onOpenChange={() => {}}
-        dialogController={createDialogController()}
-        data={undefined}
-      >
-        <SearchDialogContent {...omit(props)} />
-      </SearchDialog>
-    ),
-  ],
-];
-
-test.each(forwarded)(
-  "%s accepts forwarded props quietly",
-  async (name, body) => {
-    const ref = vi.fn();
-    function Wrapper(props: { ref: () => void }) {
-      return body(props);
-    }
-    const { artifact } = await captureArtifact(
-      () => mount(() => <Wrapper ref={ref} />),
-      { scenario: `forward props to ${name}` },
-    );
-    expectQuiet(artifact);
-    expect(ref).toHaveBeenCalledTimes(1);
-  },
-);
