@@ -1,8 +1,9 @@
+import type { VFile } from "vfile";
 import type { EnvironmentModuleNode, Plugin } from "vite";
 
 import { resolve } from "node:path";
 
-import { createSolidMdxProcessor, type ProcessDocument } from "./core";
+import { createSolidMdxProcessor } from "./core";
 
 function documentPath(id: string): string | false {
   if (id.startsWith("\0")) {
@@ -18,6 +19,15 @@ function documentPath(id: string): string | false {
 
 function signatureOf(mod: EnvironmentModuleNode): unknown {
   return mod.info?.meta["solidMdx"];
+}
+
+/** Changes when loader data or the TOC does, not when only the body does. */
+function loaderSignature({ data }: VFile): string {
+  return JSON.stringify([
+    data.frontmatter,
+    data.structuredData?.headings,
+    data["headingDepths"],
+  ]);
 }
 
 function affectedDocuments(
@@ -42,14 +52,18 @@ function affectedDocuments(
 export function solidMdx({
   preview = false,
 }: { preview?: boolean } = {}): Plugin {
-  let dev: ProcessDocument;
-  let build: ProcessDocument;
+  let dev = createSolidMdxProcessor({ development: true });
+  let build = createSolidMdxProcessor();
   return {
     name: "solid-mdx",
     configResolved({ root }) {
-      const options = preview
-        ? { sourceLines: true, previewPublicDir: resolve(root, "public") }
-        : {};
+      if (!preview) {
+        return;
+      }
+      const options = {
+        sourceLines: true,
+        previewPublicDir: resolve(root, "public"),
+      };
       dev = createSolidMdxProcessor({ ...options, development: true });
       build = createSolidMdxProcessor(options);
     },
@@ -77,10 +91,7 @@ export function solidMdx({
           return [];
         }
       }
-      for (const mod of modules) {
-        documents.add(mod);
-      }
-      return [...documents];
+      return [...new Set([...documents, ...modules])];
     },
     transform: {
       order: "pre",
@@ -111,12 +122,7 @@ export function solidMdx({
         if (this.environment.mode !== "dev") {
           return result;
         }
-        const signature = JSON.stringify([
-          file.data.frontmatter,
-          file.data.structuredData?.headings,
-          file.data["headingDepths"],
-        ]);
-        return { ...result, meta: { solidMdx: signature } };
+        return { ...result, meta: { solidMdx: loaderSignature(file) } };
       },
     },
   };

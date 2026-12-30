@@ -1,6 +1,7 @@
 import type { Component } from "solid-js";
 
 import { render } from "@solidjs/web";
+import { Show } from "solid-js";
 
 import type { Frontmatter } from "../core";
 
@@ -36,8 +37,12 @@ export function mountPreview<Components>(
   return render(
     () => (
       <article class={classes?.article}>
-        {title && <h1 class={classes?.title}>{title}</h1>}
-        {description && <p class={classes?.description}>{description}</p>}
+        <Show when={title}>
+          <h1 class={classes?.title}>{title}</h1>
+        </Show>
+        <Show when={description}>
+          <p class={classes?.description}>{description}</p>
+        </Show>
         <div class={classes?.body}>
           <Body components={components} />
         </div>

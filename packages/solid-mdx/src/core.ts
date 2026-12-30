@@ -59,7 +59,9 @@ export function createSolidMdxOptions({
       remarkShow,
       remarkGfm,
       [remarkHeading, { generateToc: false }],
-      previewPublicDir ? [previewImages, previewPublicDir] : remarkImage,
+      previewPublicDir === undefined
+        ? remarkImage
+        : [previewImages, previewPublicDir],
       remarkCodeTab,
       remarkNpm,
       remarkLLMs,
@@ -82,9 +84,10 @@ export function createSolidMdxOptions({
       rehypeToc,
       rehypeHeading,
     ],
-    recmaPlugins: previewPublicDir
-      ? [solidMdxTags, [previewMedia, previewPublicDir]]
-      : [solidMdxTags],
+    recmaPlugins:
+      previewPublicDir === undefined
+        ? [solidMdxTags]
+        : [solidMdxTags, [previewMedia, previewPublicDir]],
   };
 }
 
