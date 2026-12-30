@@ -17,7 +17,7 @@ import { Repeat, Show } from "solid-js";
 
 import { cn } from "../lib/cn";
 
-export interface CarouselProps {
+interface CarouselProps {
   /** What the slides are, read out by screen readers, like "Setup screenshots". */
   label?: string;
   /** How many slides show at once on wide screens. Narrow screens show one. */
@@ -30,7 +30,7 @@ export interface CarouselProps {
   children?: JSX.Element;
 }
 
-export interface SlideProps {
+interface SlideProps {
   /** Text under the slide. */
   caption?: JSX.Element;
   /** Names the slide for screen readers instead of its position, like "2 of 5". */
@@ -54,9 +54,9 @@ const control = cn(
  * </Carousel>
  * ```
  */
-export function Carousel(props: CarouselProps): JSX.Element {
-  const perView = () => Math.max(1, Math.floor(props.perView ?? 1));
-  const interval = () =>
+function Carousel(props: CarouselProps): JSX.Element {
+  const perView = (): number => Math.max(1, Math.floor(props.perView ?? 1));
+  const interval = (): number | undefined =>
     typeof props.autoplay === "number" ? props.autoplay : undefined;
 
   return (
@@ -93,19 +93,22 @@ export function Carousel(props: CarouselProps): JSX.Element {
         </CarouselIndicatorGroup>
         <Show when={props.autoplay}>
           <CarouselPlayToggle class={control}>
-            {(state) =>
-              state.playing ? (
+            {(state) => (
+              <Show
+                when={state.playing}
+                fallback={
+                  <>
+                    <Play aria-hidden="true" />
+                    <span class="sr-only">Play</span>
+                  </>
+                }
+              >
                 <>
                   <Pause aria-hidden="true" />
                   <span class="sr-only">Pause</span>
                 </>
-              ) : (
-                <>
-                  <Play aria-hidden="true" />
-                  <span class="sr-only">Play</span>
-                </>
-              )
-            }
+              </Show>
+            )}
           </CarouselPlayToggle>
         </Show>
         <CarouselPrevious aria-label="Previous slide" class={control}>
@@ -119,7 +122,8 @@ export function Carousel(props: CarouselProps): JSX.Element {
   );
 }
 
-export function Slide(props: SlideProps): JSX.Element {
+/** One slide of a `Carousel`. */
+function Slide(props: SlideProps): JSX.Element {
   return (
     <CarouselItem
       aria-label={props.label}
@@ -142,4 +146,7 @@ export function Slide(props: SlideProps): JSX.Element {
   );
 }
 
-export const carouselComponents = { Carousel, Slide };
+const carouselComponents = { Carousel, Slide };
+
+export type { CarouselProps, SlideProps };
+export { Carousel, Slide, carouselComponents };

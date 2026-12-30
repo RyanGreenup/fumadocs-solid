@@ -1,10 +1,13 @@
+import type { JSX } from "@solidjs/web";
+
 import { ArrowRight, House } from "@lucide/solid";
 import { Link } from "@tanstack/solid-router";
 import { HomeLayout } from "fumadocs-ui/layouts/home";
 
 import { baseOptions, homeLinks } from "@/lib/layout.shared";
 
-export function NotFound() {
+/** The page shown for an address that does not exist. */
+export function NotFound(): JSX.Element {
   return (
     <HomeLayout {...baseOptions()} class="home" links={homeLinks}>
       <section class="home-hero">

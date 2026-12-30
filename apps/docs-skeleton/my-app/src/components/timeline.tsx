@@ -1,4 +1,5 @@
 import type { JSX } from "@solidjs/web";
+import type { TimelineStatus } from "@ui-sdk/solid/timeline";
 
 import { ChevronDown } from "@lucide/solid";
 import {
@@ -9,25 +10,28 @@ import {
   TimelineMarker,
   TimelineTime,
   TimelineTitle,
-  type TimelineStatus,
 } from "@ui-sdk/solid/timeline";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "fumadocs-ui/components/ui/collapsible";
-import { createMemo, Show } from "solid-js";
+import { createMemo, For, Show } from "solid-js";
 
 import { cn } from "../lib/cn";
 
 /** Splits text on backticks so `foo` renders as inline code, the way it would in Markdown. */
 export function inlineCode(text: string): JSX.Element {
+  // Splitting on a group keeps what it matched, so every second part is code.
+  const parts = text.split(/`(?<code>[^`]+)`/u);
   return (
-    <>
-      {text
-        .split(/`([^`]+)`/)
-        .map((part, index) => (index % 2 === 1 ? <code>{part}</code> : part))}
-    </>
+    <For each={parts}>
+      {(part, index) => (
+        <Show when={index() % 2 === 1} fallback={part}>
+          <code>{part}</code>
+        </Show>
+      )}
+    </For>
   );
 }
 
@@ -43,7 +47,7 @@ export interface TimelineProps {
 }
 
 /** A numbered list of steps joined by a line, for procedures in the docs. */
-export function Timeline(props: TimelineProps) {
+export function Timeline(props: TimelineProps): JSX.Element {
   return (
     <TimelineRoot
       aria-label={props["aria-label"] ?? "Steps"}
@@ -69,7 +73,7 @@ export interface TimelineStepProps {
 }
 
 /** One step in a `Timeline`. The body is MDX, so Markdown, inline code and code blocks work. */
-export function TimelineStep(props: TimelineStepProps) {
+export function TimelineStep(props: TimelineStepProps): JSX.Element {
   const title = createMemo(() => {
     const value = props.title;
     return typeof value === "string" ? inlineCode(value) : value;
@@ -119,7 +123,7 @@ export interface TimelineDetailsProps {
 }
 
 /** Technical details inside a step, hidden until the reader opens them. */
-export function TimelineDetails(props: TimelineDetailsProps) {
+export function TimelineDetails(props: TimelineDetailsProps): JSX.Element {
   return (
     <Collapsible
       defaultOpen={props.defaultOpen}

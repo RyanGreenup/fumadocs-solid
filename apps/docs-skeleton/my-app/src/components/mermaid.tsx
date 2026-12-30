@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 
-import { createEffect } from "solid-js";
+import { createEffect, createUniqueId } from "solid-js";
 
 import { cn } from "../lib/cn";
 
@@ -10,11 +10,9 @@ interface MermaidProps {
   class?: string;
 }
 
-let nextId = 0;
-
 // Mermaid takes colours as values, not CSS variables, so the theme is read from the page's tokens.
 function themeVariables(style: CSSStyleDeclaration): Record<string, string> {
-  const token = (name: string) =>
+  const token = (name: string): string =>
     style.getPropertyValue(`--color-fd-${name}`).trim();
   return {
     background: token("card"),
@@ -42,7 +40,7 @@ function themeVariables(style: CSSStyleDeclaration): Record<string, string> {
  */
 function Mermaid(props: MermaidProps): JSX.Element {
   let host!: HTMLDivElement;
-  const id = `mermaid-${nextId++}`;
+  const id = `mermaid-${createUniqueId()}`;
 
   let draws = 0;
 
@@ -51,10 +49,13 @@ function Mermaid(props: MermaidProps): JSX.Element {
     (chart) => {
       let cancelled = false;
       const draw = async (): Promise<void> => {
-        const current = ++draws;
+        draws += 1;
+        const current = draws;
         // Mermaid is large, so pages without a chart never load it.
         const { default: mermaid } = await import("mermaid");
-        if (cancelled || current !== draws) return;
+        if (cancelled || current !== draws) {
+          return;
+        }
         mermaid.initialize({
           startOnLoad: false,
           look: "classic",
@@ -63,7 +64,9 @@ function Mermaid(props: MermaidProps): JSX.Element {
           themeVariables: themeVariables(getComputedStyle(host)),
         });
         const { svg } = await mermaid.render(`${id}-${current}`, chart);
-        if (cancelled || current !== draws) return;
+        if (cancelled || current !== draws) {
+          return;
+        }
         host.innerHTML = svg;
         // Mermaid centres a group's title where arrows enter the group, so move it to the corner.
         for (const cluster of host.querySelectorAll(".cluster")) {
@@ -76,7 +79,7 @@ function Mermaid(props: MermaidProps): JSX.Element {
         }
       };
       const redraw = (): void => {
-        void draw();
+        draw().catch(reportError);
       };
       redraw();
       // The colours are baked into the drawing, so follow the colour scheme.
