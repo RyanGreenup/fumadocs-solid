@@ -8,7 +8,7 @@ import { twMerge } from "tailwind-merge";
  * centralize that where lazy load is undesirable.
  *
  * `tailwind-merge` builds its config on the first call (about 8ms), that's paid
- * here, at module load, so it is not charged to whichever reactive scope  
+ * here, at module load, so it is not charged to whichever reactive scope
  * happens to call `cn` first (Solid reports that as HOT_SCOPE_TIME).
  */
 function onModuleLoad() {
