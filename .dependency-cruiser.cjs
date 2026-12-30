@@ -134,11 +134,13 @@ module.exports = {
         "fail at runtime or build time regardless. Exception: napi-rs " +
         "loaders probe every platform binary (`./name.<platform>.node`, " +
         "`./name.wasi.cjs`, `<pkg>-<platform>`) inside try/catch, so all " +
-        "but the host's are expected to be missing.",
+        "but the host's are expected to be missing. Vite plugins serve " +
+        "`virtual:` modules, so those are never on disk.",
       from: {},
       to: {
         couldNotResolve: true,
         pathNot: [
+          "^virtual:",
           "[.](?:node|wasi(?:-browser)?[.]c?js)$",
           "-(?:android|darwin|freebsd|linux|openharmony|win32|wasm32)-[a-z0-9-]+(?:/package[.]json)?$",
         ],
@@ -371,7 +373,7 @@ module.exports = {
     doNotFollow: {
       // Do not descend into these; still record the edge pointing at them.
       // `../` covers sibling workspace packages, which pnpm links by real
-      // path: each package is cruised on its own (scripts/depcruise.mjs).
+      // path: cargo xtask deps-cruise checks each package on its own.
       path: ["node_modules", "^[.][.]/"],
     },
     exclude: {
@@ -381,7 +383,7 @@ module.exports = {
         // match inside node_modules and silently drop every edge to a
         // package whose entry point lives in its own dist/.
         "^(?:dist|build|out|coverage)/",
-        "(^|/)[.](?:turbo|cache|next|nuxt|svelte-kit|output)/",
+        "(^|/)[.](?:turbo|cache|next|nuxt|svelte-kit|output|vercel)/",
         "[.]min[.](?:js|cjs|mjs)$",
       ],
       // Do not report (but still resolve) dynamic imports whose target
