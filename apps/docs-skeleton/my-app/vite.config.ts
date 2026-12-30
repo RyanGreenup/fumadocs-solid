@@ -1,12 +1,14 @@
+import type { Plugin } from "vite";
+
 import solid from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/solid-start/plugin/vite";
 import { nitro } from "nitro/vite";
-import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { solidMdx } from "solid-mdx/vite";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig } from "vite";
 
 /**
  * Remove Nitro's "wasm" and "unwasm" resolve conditions from service
@@ -26,15 +28,21 @@ function nitroServiceWasmConditions(): Plugin {
     name: "local:nitro-service-wasm-conditions",
     enforce: "post",
     configEnvironment(name, config) {
-      if (name === "nitro" || config.consumer !== "server") return;
-      const conditions = config.resolve?.conditions;
-      if (!conditions) return;
-      config.resolve!.conditions = conditions.filter((c) => !dropped.has(c));
+      if (name === "nitro" || config.consumer !== "server") {
+        return;
+      }
+      const { resolve: resolution } = config;
+      if (resolution?.conditions) {
+        resolution.conditions = resolution.conditions.filter(
+          (condition) => !dropped.has(condition),
+        );
+      }
     },
   };
 }
 
-const DATABASE_DIRECTIVE = /^\s*--\s*database:\s*(?<path>\S+)\s*$/mu;
+const DATABASE_DIRECTIVE =
+  /^[ \t]*--[ \t]*database:[ \t]*(?<path>\S+)[ \t]*$/mu;
 
 /**
  * Runs SQLite queries at build time.
@@ -54,38 +62,35 @@ const DATABASE_DIRECTIVE = /^\s*--\s*database:\s*(?<path>\S+)\s*$/mu;
 function sqlite(): Plugin {
   return {
     name: "local:sqlite",
-    load(id) {
-      const [path] = id.split("?", 1);
-      if (path === undefined || !path.endsWith(".sql")) return null;
+    load: {
+      filter: { id: /\.sql(?:\?|$)/u },
+      async handler(id) {
+        const [path] = id.split("?", 1);
+        const sql = await readFile(path, "utf8");
+        const database = DATABASE_DIRECTIVE.exec(sql)?.groups?.path;
+        if (database === undefined) {
+          this.error(
+            `${path}: name the database in a "-- database: ./file.sqlite" comment`,
+          );
+        }
+        const databasePath = resolve(dirname(path), database);
+        this.addWatchFile(databasePath);
 
-      const sql = readFileSync(path, "utf8");
-      const database = DATABASE_DIRECTIVE.exec(sql)?.groups?.path;
-      if (database === undefined) {
-        this.error(
-          `${path}: name the database in a "-- database: ./file.sqlite" comment`,
-        );
-      }
-      const databasePath = resolve(dirname(path), database);
-      this.addWatchFile(databasePath);
-
-      const db = new DatabaseSync(databasePath, { readOnly: true });
-      try {
-        // Rows come back with a null prototype; spread them into plain objects
-        const rows = db
-          .prepare(sql)
-          .all()
-          .map((row) => ({ ...row }));
-        return {
-          code: `export default ${JSON.stringify(rows)};`,
-          map: null,
-        };
-      } catch (error) {
-        this.error(
-          `${path}: ${error instanceof Error ? error.message : String(error)}`,
-        );
-      } finally {
-        db.close();
-      }
+        const db = new DatabaseSync(databasePath, { readOnly: true });
+        try {
+          const rows = db.prepare(sql).all();
+          return {
+            code: `export default ${JSON.stringify(rows)};`,
+            map: { mappings: "" },
+          };
+        } catch (error) {
+          return this.error(
+            `${path}: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        } finally {
+          db.close();
+        }
+      },
     },
   };
 }
@@ -129,11 +134,12 @@ function fumadocsCoreReactStub(): Plugin {
     name: "local:fumadocs-core-react-stub",
     enforce: "pre",
     resolveId(source, importer) {
-      if (!(source in stubs) || !importer?.includes("/fumadocs-core/")) return;
-      return prefix + source;
+      return source in stubs && importer?.includes("/fumadocs-core/") === true
+        ? prefix + source
+        : undefined;
     },
     load(id) {
-      if (id.startsWith(prefix)) return stubs[id.slice(prefix.length)];
+      return id.startsWith(prefix) ? stubs[id.slice(prefix.length)] : undefined;
     },
   };
 }
