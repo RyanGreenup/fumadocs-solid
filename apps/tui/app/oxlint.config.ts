@@ -1,8 +1,7 @@
+import { solidV1 } from "@ryangreenup/oxlint-config";
 import { defineConfig } from "oxlint";
 
 export default defineConfig({
-  categories: {
-    correctness: "deny",
-  },
+  extends: [solidV1],
   ignorePatterns: ["dist/**", "coverage/**"],
 });

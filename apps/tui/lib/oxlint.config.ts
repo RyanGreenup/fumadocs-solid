@@ -1,8 +1,7 @@
+import { base } from "@ryangreenup/oxlint-config";
 import { defineConfig } from "oxlint";
 
 export default defineConfig({
-  categories: {
-    correctness: "deny",
-  },
+  extends: [base],
   ignorePatterns: ["target/**", "coverage/**", "index.js", "index.d.ts"],
 });

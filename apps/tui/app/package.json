@@ -13,7 +13,7 @@
     "build": "bun run build.ts",
     "check-types": "tsc --noEmit",
     "test": "bun test",
-    "lint": "oxlint . && oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --check .",
+    "lint": "oxlint --type-aware --type-check . && oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --check .",
     "format": "oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --write .",
     "fix": "oxlint --fix --fix-suggestions ."
   },
