@@ -1,18 +1,19 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
-import type * as PageTree from "fumadocs-core/page-tree";
+import type { Item as PageTreeItem } from "fumadocs-core/page-tree";
 
 import { ArrowLeftIcon, ArrowRightIcon } from "@lucide/solid";
 import { createMemo, omit, Show } from "solid-js";
 
 import { Link, usePathname } from "@/framework";
 import { cn } from "@/utils/cn";
+import { solidNode } from "@/utils/solid-node";
 import { t } from "@/utils/t";
 import { isActive } from "@/utils/urls";
 import { useFooterItems } from "@/utils/use-footer-items";
 
-type Item = Pick<PageTree.Item, "name" | "description" | "url">;
+type Item = Pick<PageTreeItem, "name" | "description" | "url">;
 
-export interface FooterProps extends ComponentProps<"nav"> {
+interface FooterProps extends ComponentProps<"nav"> {
   /**
    * Items including information for the next and previous page
    */
@@ -22,20 +23,26 @@ export interface FooterProps extends ComponentProps<"nav"> {
   };
 }
 
-export function Footer(props: FooterProps) {
+/** Links to the previous and next page. */
+function Footer(props: FooterProps): JSX.Element {
   const pathname = usePathname();
   const links = createMemo(() => {
-    if (props.items) return props.items;
+    if (props.items) {
+      return props.items;
+    }
     const items = useFooterItems();
     const idx = items.findIndex((item) => isActive(item.url, pathname()));
-    if (idx === -1) return {};
+    if (idx === -1) {
+      return {};
+    }
     return { previous: items[idx - 1], next: items[idx + 1] };
   });
 
+  const rest = omit(props, "items");
   return (
-    <Show when={links().previous || links().next}>
+    <Show when={links().previous ?? links().next}>
       <nav
-        {...omit(props, "items")}
+        {...rest}
         class={cn("@container grid grid-cols-2 gap-3 mt-8", props.class)}
       >
         <Show when={links().previous}>
@@ -49,7 +56,7 @@ export function Footer(props: FooterProps) {
   );
 }
 
-function FooterItem(props: { item: Item; next: boolean }) {
+function FooterItem(props: { item: Item; next: boolean }): JSX.Element {
   return (
     <Link
       href={props.item.url}
@@ -59,15 +66,18 @@ function FooterItem(props: { item: Item; next: boolean }) {
       )}
     >
       <span class="inline-flex items-center gap-1.5 text-fd-muted-foreground">
-        {!props.next && (
+        <Show when={!props.next}>
           <ArrowLeftIcon class="size-3.5 transition-transform group-hover:-translate-x-0.5 rtl:rotate-180" />
-        )}
+        </Show>
         {props.next ? t("Next Page") : t("Previous Page")}
-        {props.next && (
+        <Show when={props.next}>
           <ArrowRightIcon class="size-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
-        )}
+        </Show>
       </span>
-      <span class="font-medium">{props.item.name as JSX.Element}</span>
+      <span class="font-medium">{solidNode(props.item.name)}</span>
     </Link>
   );
 }
+
+export type { FooterProps };
+export { Footer };

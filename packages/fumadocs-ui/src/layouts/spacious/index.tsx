@@ -1,41 +1,27 @@
-import type * as PageTree from "fumadocs-core/page-tree";
+import type { ComponentProps, JSX } from "@solidjs/web";
+import type { Root as PageTreeRoot } from "fumadocs-core/page-tree";
+import type { Component } from "solid-js";
 
-import { dynamic, type ComponentProps } from "@solidjs/web";
-import {
-  type Component,
-  createContext,
-  createMemo,
-  merge,
-  useContext,
-} from "solid-js";
+import { dynamic } from "@solidjs/web";
+
+import type {
+  BaseSlots,
+  BaseLayoutProps,
+  LayoutTab,
+  GetLayoutTabsOptions,
+  AIChatOptions,
+} from "@/layouts/shared";
 
 import { TreeContextProvider } from "@/contexts/tree";
-import {
-  type AIChatOptions,
-  type BaseLayoutProps,
-  type BaseSlots,
-  type BaseSlotsProps,
-  baseSlots,
-  getLayoutTabs,
-  type GetLayoutTabsOptions,
-  type LayoutTab,
-  type LinkItemType,
-  useLinkItems,
-} from "@/layouts/shared";
-import { AIChatPanel, SkipToContent } from "@/layouts/shared/client";
+import { SkipToContent, LayoutAIChat } from "@/layouts/shared/client";
 import { cn } from "@/utils/cn";
 
-import { HeaderActions } from "./slots/actions";
-import { Header } from "./slots/header";
-import {
-  Sidebar,
-  SidebarDrawer,
-  SidebarProvider,
-  type SidebarProps,
-  type SidebarProviderProps,
-} from "./slots/sidebar";
+import type { SidebarProviderProps, SidebarProps } from "./slots/sidebar";
 
-export interface DocsSlots extends BaseSlots {
+import { LayoutContext } from "./context";
+import { useLayoutState } from "./layout-state";
+
+interface DocsSlots extends BaseSlots {
   header: Component<ComponentProps<"header">>;
   /**
    * The actions at the top right of page panel
@@ -48,76 +34,18 @@ export interface DocsSlots extends BaseSlots {
   };
 }
 
-export interface DocsLayoutProps extends BaseLayoutProps {
-  tree: PageTree.Root;
+interface DocsLayoutProps extends BaseLayoutProps {
+  tree: PageTreeRoot;
   tabs?: LayoutTab[] | GetLayoutTabsOptions | false;
   aiChat?: AIChatOptions;
   sidebar?: Omit<SidebarProviderProps, "children">;
   slots?: Partial<DocsSlots>;
 }
 
-interface SlotsProps extends BaseSlotsProps<DocsLayoutProps> {
-  tabs: LayoutTab[];
-  aiChat?: DocsLayoutProps["aiChat"];
-}
-
-const LayoutContext = createContext<{
-  props: SlotsProps;
-  navItems: LinkItemType[];
-  menuItems: LinkItemType[];
-  slots: DocsSlots;
-}>();
-
-export function useSpaciousLayout() {
-  return useContext(LayoutContext);
-}
-
-const { useBaseSlots } = baseSlots({
-  useProps() {
-    return useSpaciousLayout().props;
-  },
-});
-
-const defaultSidebar = {
-  provider: SidebarProvider,
-  main: Sidebar,
-  drawer: SidebarDrawer,
-};
-
-export function DocsLayout(props: DocsLayoutProps) {
-  const linkItems = useLinkItems(props);
-  const { baseSlots, baseProps } = useBaseSlots(props);
-  const tabs = createMemo(() => {
-    const options = props.tabs;
-    if (Array.isArray(options)) return options;
-    if (options === false) return [];
-    return getLayoutTabs(props.tree, {
-      transform: (option) => option,
-      ...options,
-    });
-  });
-  const slots: DocsSlots = merge(baseSlots, {
-    get header() {
-      return props.slots?.header ?? Header;
-    },
-    get actions() {
-      return props.slots?.actions ?? HeaderActions;
-    },
-    get sidebar() {
-      return props.slots?.sidebar ?? defaultSidebar;
-    },
-  });
-  const layout = merge(linkItems, {
-    props: merge(baseProps, {
-      get tabs() {
-        return tabs();
-      },
-      get aiChat() {
-        return props.aiChat;
-      },
-    }),
-    slots,
-  });
+/** A layout that shows pages on a raised panel beside the sidebar. */
+function DocsLayout(props: DocsLayoutProps): JSX.Element {
+  const layout = useLayoutState(props);
+  const { slots } = layout;
   const Provider = dynamic(() => slots.sidebar.provider);
   const MainSidebar = dynamic(() => slots.sidebar.main);
   const Drawer = dynamic(() => slots.sidebar.drawer);
@@ -142,20 +70,20 @@ export function DocsLayout(props: DocsLayoutProps) {
             <LayoutHeader />
             <Drawer />
             {props.children}
-            {props.aiChat && "panel" in props.aiChat && (
-              <AIChatPanel
-                open={props.aiChat.open}
-                class={cn(
-                  "[grid-area:right] xl:sticky xl:top-[calc(var(--fd-banner-height,0px)+--spacing(2))] xl:h-[calc(var(--fd-layout-height)---spacing(4))] xl:rounded-2xl xl:border xl:bg-fd-background xl:shadow-sm",
-                  props.aiChat.open && "xl:me-2",
-                )}
-              >
-                {props.aiChat.panel}
-              </AIChatPanel>
-            )}
+            <LayoutAIChat
+              chat={props.aiChat}
+              class={cn(
+                "[grid-area:right] xl:sticky xl:top-[calc(var(--fd-banner-height,0px)+--spacing(2))] xl:h-[calc(var(--fd-layout-height)---spacing(4))] xl:rounded-2xl xl:border xl:bg-fd-background xl:shadow-sm",
+                props.aiChat?.open === true && "xl:me-2",
+              )}
+            />
           </div>
         </Provider>
       </TreeContextProvider>
     </LayoutContext>
   );
 }
+
+export type { DocsLayoutProps, DocsSlots };
+export { DocsLayout };
+export { useSpaciousLayout } from "./context";
