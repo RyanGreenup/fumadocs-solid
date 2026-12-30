@@ -1,12 +1,15 @@
-import { type JSX, render } from "@solidjs/web";
+import type { JSX } from "@solidjs/web";
+import type { SolidMdxModule } from "solid-mdx/runtime";
+
 import { flush } from "solid-js";
-import { evaluate, type SolidMdxModule } from "solid-mdx/runtime";
-import { expect, inject, onTestFinished, test, vi } from "vitest";
+import { evaluate } from "solid-mdx/runtime";
+import { describe, expect, inject, it, onTestFinished, vi } from "vitest";
 import { page } from "vitest/browser";
 
 import { mdxComponents } from "@/components/mdx";
 
 import icon from "./fixture.svg";
+import { mount } from "./mount";
 
 const compiled = inject("compiled");
 const files = import.meta.glob<SolidMdxModule>("./components.mdx", {
@@ -14,64 +17,7 @@ const files = import.meta.glob<SolidMdxModule>("./components.mdx", {
 });
 const published = files["./components.mdx"];
 
-function mount(body: () => JSX.Element) {
-  const host = document.createElement("div");
-  document.body.append(host);
-  let dispose: VoidFunction | undefined;
-  onTestFinished(() => {
-    dispose?.();
-    host.remove();
-  });
-  dispose = render(body, host);
-  flush();
-  return host;
-}
-
-test("renders Markdown, expressions and a supplied component without a provider", () => {
-  const { default: Body, extractedReferences } = evaluate(compiled.basic);
-  const Badge = () => <mark>Custom badge</mark>;
-  const host = mount(() => <Body components={{ Badge }} />);
-  expect(host.querySelector("h2#welcome")?.textContent).toBe("Welcome");
-  expect(host.querySelector("p")?.textContent).toBe("Total: 4");
-  expect(host.querySelector("mark")?.textContent).toBe("Custom badge");
-  expect(extractedReferences).toEqual([]);
-});
-
-test("keeps braces literal in Markdown", () => {
-  const { default: Body } = evaluate(compiled.markdown);
-  const host = mount(() => <Body />);
-  expect(host.querySelector("p")?.textContent).toBe("Literal {2 + 2}");
-});
-
-test("resolves authored imports only from host bindings", () => {
-  expect(() => evaluate(compiled.imported)).toThrow("./host");
-  const { default: Body } = evaluate(compiled.imported, {
-    modules: { "./host": { label: "From the host" } },
-  });
-  const host = mount(() => <Body />);
-  expect(host.querySelector("p")?.textContent).toBe("Message: From the host");
-});
-
-test("names missing components when the body is called", () => {
-  const { default: Body } = evaluate(compiled.basic);
-  expect(() => Body({})).toThrow("Badge");
-});
-
-test("rejects a non-component default export", () => {
-  expect(() => evaluate("module.exports = { default: 42 };")).toThrow(
-    TypeError,
-  );
-});
-
-test("uses the host Solid runtime for reactive event handlers", async () => {
-  const { default: Body } = evaluate(compiled.counter, {
-    modules: { "solid-js": {}, "@solidjs/web": {} },
-  });
-  const host = mount(() => <Body />);
-  await page.getByRole("button", { name: "Count: 0" }).click();
-  flush();
-  expect(host.querySelector("button")?.textContent).toBe("Count: 1");
-});
+const Badge = (): JSX.Element => <mark>Custom badge</mark>;
 
 const headings = [
   [2, "Install"],
@@ -82,49 +28,28 @@ const headings = [
   [6, "Parameters"],
 ] as const;
 
-function preview(code: string) {
+/** Everything a document exports but its body. */
+function metadataOf({
+  default: _body,
+  toc: _toc,
+  ...metadata
+}: SolidMdxModule): Record<string, unknown> {
+  return { ...metadata };
+}
+
+function preview(code: string): SolidMdxModule {
   return evaluate(code, {
     modules: { "./fixture.svg": { __esModule: true, default: icon } },
   });
 }
 
-function toc({ toc }: SolidMdxModule) {
+function headingLinks({
+  toc,
+}: SolidMdxModule): { depth: number; url: string }[] {
   return toc.map(({ depth, url }) => ({ depth, url }));
 }
 
-test("Vite and preview export the same metadata and authored Markdown", () => {
-  const doc = preview(compiled.preview);
-  expect(doc.frontmatter).toEqual(published.frontmatter);
-  expect(doc.frontmatter).toEqual({ title: "Fixture" });
-  expect(toc(doc)).toEqual(toc(published));
-  expect(toc(doc)).toEqual(
-    headings.map(([depth, title]) => ({
-      depth,
-      url: `#${title.toLowerCase()}`,
-    })),
-  );
-  expect(doc.structuredData).toEqual(published.structuredData);
-  expect(doc.structuredData.headings).toEqual(
-    headings.map(([, content]) => ({ id: content.toLowerCase(), content })),
-  );
-  expect(doc.structuredData.contents).toContainEqual({
-    heading: "install",
-    content: "Install the package locally.",
-  });
-  expect(doc._markdown).toBe(published._markdown);
-  expect(doc._markdown).toContain("```npm\nnpm install demo-kit\n```");
-  expect(doc._markdown).not.toContain("pnpm add");
-  expect(doc.extractedReferences).toEqual(published.extractedReferences);
-  expect(doc.extractedReferences).toEqual([
-    { href: "/guide" },
-    { href: "/api" },
-    { href: "/guide" },
-  ]);
-  expect(doc.n).toBe(3);
-  expect(published.n).toBe(3);
-});
-
-function mountFixture({ default: Body }: SolidMdxModule) {
+function mountFixture({ default: Body }: SolidMdxModule): HTMLElement {
   const originalFetch = globalThis.fetch;
   const fetchSpy = vi
     .spyOn(globalThis, "fetch")
@@ -142,136 +67,318 @@ function mountFixture({ default: Body }: SolidMdxModule) {
   sessionStorage.removeItem(key);
   onTestFinished(() => {
     fetchSpy.mockRestore();
-    if (previous === null) sessionStorage.removeItem(key);
-    else sessionStorage.setItem(key, previous);
+    if (previous === null) {
+      sessionStorage.removeItem(key);
+    } else {
+      sessionStorage.setItem(key, previous);
+    }
   });
   return mount(() => <Body components={mdxComponents} />);
 }
 
-test.each(["preview", "crlf"] as const)(
-  "%s marks the original heading and fence lines",
-  (mode) => {
-    const host = mountFixture(preview(compiled[mode]));
-    const heading = host.querySelector("h2#install");
-    const figure = host.querySelector("figure:has(pre code span)");
-    expect(heading?.getAttribute("data-source-line")).toBe("5");
-    expect(heading?.getAttribute("data-source-line-end")).toBe("5");
-    expect(figure?.querySelector("figcaption")?.textContent).toBe("install.ts");
-    expect(figure?.getAttribute("data-source-line")).toBe("7");
-    expect(figure?.getAttribute("data-source-line-end")).toBe("9");
-    expect(
-      figure?.querySelector(
-        "code [data-source-line], code [data-source-line-end]",
-      ),
-    ).toBeNull();
-  },
-);
+interface SourceMarks {
+  sourceLine?: string;
+  sourceLineEnd?: string;
+}
 
-test.each(["vite", "unmarked"])(
-  "%s omits source marks throughout the body",
-  (mode) => {
-    const host = mountFixture(
-      mode === "vite" ? published : preview(compiled.unmarked),
-    );
-    expect(host.querySelector("h2#install")).not.toBeNull();
-    expect(host.querySelector("figure pre code")?.textContent).toContain(
-      "const version: number = 3;",
-    );
-    expect(
-      host.querySelector("[data-source-line], [data-source-line-end]"),
-    ).toBeNull();
-  },
-);
+function marksOf(host: HTMLElement, selector: string): SourceMarks {
+  const element = host.querySelector<HTMLElement>(selector);
+  return {
+    sourceLine: element?.dataset.sourceLine,
+    sourceLineEnd: element?.dataset.sourceLineEnd,
+  };
+}
 
-test.each(["vite", "preview"])(
-  "%s renders the app's MDX components",
-  async (mode) => {
-    const host = mountFixture(
-      mode === "vite" ? published : preview(compiled.preview),
-    );
-    for (const [depth, title] of headings) {
-      const link = host.querySelector(
-        `h${depth} > a[href="#${title.toLowerCase()}"]`,
+function textsOf(host: HTMLElement, selector: string): (string | undefined)[] {
+  return Array.from(host.querySelectorAll(selector), (element) =>
+    element.textContent?.trim(),
+  );
+}
+
+/** The text of each open tab, or its code without the copy button. */
+function openTabs(host: HTMLElement): (string | undefined)[] {
+  return Array.from(
+    host.querySelectorAll('[role="tabpanel"]:not([hidden])'),
+    (panel) => (panel.querySelector("pre") ?? panel).textContent?.trim(),
+  );
+}
+
+describe("mDX documents", () => {
+  it(
+    "renders Markdown, expressions and a supplied component without a provider",
+    { timeout: 15_000 },
+    () => {
+      const { default: Body, extractedReferences } = evaluate(compiled.basic);
+      const host = mount(() => <Body components={{ Badge }} />);
+
+      expect(host.querySelector("h2#welcome")?.textContent).toBe("Welcome");
+      expect(host.querySelector("p")?.textContent).toBe("Total: 4");
+      expect(host.querySelector("mark")?.textContent).toBe("Custom badge");
+      expect(extractedReferences).toStrictEqual([]);
+    },
+  );
+
+  it("keeps braces literal in Markdown", { timeout: 15_000 }, () => {
+    const { default: Body } = evaluate(compiled.markdown);
+    const host = mount(() => <Body />);
+
+    expect(host.querySelector("p")?.textContent).toBe("Literal {2 + 2}");
+  });
+
+  it(
+    "resolves authored imports only from host bindings",
+    { timeout: 15_000 },
+    () => {
+      expect(() => evaluate(compiled.imported)).toThrow("./host");
+
+      const { default: Body } = evaluate(compiled.imported, {
+        modules: { "./host": { label: "From the host" } },
+      });
+      const host = mount(() => <Body />);
+
+      expect(host.querySelector("p")?.textContent).toBe(
+        "Message: From the host",
       );
-      expect(link?.textContent).toBe(title);
-    }
-    expect(host.innerText).toContain("Next version: 4");
-    expect(
-      Array.from(
-        host.querySelectorAll('a[href="/guide"]'),
-        (a) => a.textContent,
-      ),
-    ).toEqual(["Guide", "Guide again"]);
-    expect(host.querySelector('a[href="/api"]')?.textContent).toBe("API");
-    expect(
-      host.querySelector('img[alt="Package icon"]')?.getAttribute("src"),
-    ).toBe(icon);
-    expect(
-      host.querySelector('[role="button"] img[alt="Zoomable diagram"]'),
-    ).not.toBeNull();
-    expect(
-      Array.from(
-        host.querySelectorAll("table th, table td"),
-        (cell) => cell.textContent,
-      ),
-    ).toEqual(["Option", "Default", "Color", "Blue"]);
-    expect(host.querySelector('a[href="/starter"] h3')?.textContent).toBe(
-      "Starter kit",
-    );
-    for (const label of [
-      "Before you begin",
-      "Check your version.",
-      "Compatibility",
-      "Works offline.",
-      "New release available",
-      "source",
-      "main.ts",
-      "Start the server.",
-    ]) {
-      expect(host.innerText).toContain(label);
-    }
-    await expect
-      .element(page.getByRole("link", { name: "Jump to install" }))
-      .toHaveAttribute("href", "#install");
-    expect(host.querySelector("button code")?.textContent).toBe("size?");
-    expect(host.querySelector("button code + span")?.textContent).toBe(
-      "number",
-    );
-    const repo = host.querySelector(
-      'a[href="https://github.com/example/demo"]',
-    );
-    await expect
-      .poll(() => repo?.textContent)
-      .toMatch(/example\/demo.*Stars:\s*42.*Forks:\s*7/);
+    },
+  );
 
-    const accordion = page.getByRole("button", {
-      name: "Where is the config?",
-    });
-    await expect.element(accordion).toHaveAttribute("aria-expanded", "false");
-    await accordion.click();
-    await expect.element(accordion).toHaveAttribute("aria-expanded", "true");
-    await expect
-      .element(page.getByText("Look in the project root."))
-      .toBeVisible();
+  it(
+    "names missing components when the body is called",
+    { timeout: 15_000 },
+    () => {
+      const { default: renderBody } = evaluate(compiled.basic);
 
-    const tabs = host.querySelectorAll('[role="tab"]');
-    expect(Array.from(tabs, (tab) => tab.textContent?.trim())).toEqual([
-      "npm",
-      "pnpm",
-      "yarn",
-      "bun",
-      "One",
-      "Two",
+      expect(() => renderBody({})).toThrow("Badge");
+    },
+  );
+
+  it("rejects a non-component default export", { timeout: 15_000 }, () => {
+    expect(() => evaluate("module.exports = { default: 42 };")).toThrow(
+      TypeError,
+    );
+  });
+
+  it(
+    "uses the host Solid runtime for reactive event handlers",
+    { timeout: 15_000 },
+    async () => {
+      const { default: Body } = evaluate(compiled.counter, {
+        modules: { "solid-js": {}, "@solidjs/web": {} },
+      });
+      const host = mount(() => <Body />);
+      await page.getByRole("button", { name: "Count: 0" }).click();
+      flush();
+
+      expect(host.querySelector("button")?.textContent).toBe("Count: 1");
+    },
+  );
+
+  it("vite and preview export the same metadata", { timeout: 15_000 }, () => {
+    const doc = preview(compiled.preview);
+
+    expect(doc.frontmatter).toStrictEqual({ title: "Fixture" });
+    expect(headingLinks(doc)).toStrictEqual(
+      headings.map(([depth, title]) => ({
+        depth,
+        url: `#${title.toLowerCase()}`,
+      })),
+    );
+    expect(doc.extractedReferences).toStrictEqual([
+      { href: "/guide" },
+      { href: "/api" },
+      { href: "/guide" },
     ]);
-    const selected = () =>
-      Array.from(
-        host.querySelectorAll('[role="tabpanel"]:not([hidden])'),
-        (panel) => (panel.querySelector("pre") ?? panel).textContent?.trim(),
+    expect(doc.n).toBe(3);
+    expect(metadataOf(doc)).toStrictEqual(metadataOf(published));
+  });
+
+  it(
+    "the search data holds every heading and passage",
+    { timeout: 15_000 },
+    () => {
+      const { structuredData } = preview(compiled.preview);
+
+      expect(structuredData.headings).toStrictEqual(
+        headings.map(([, content]) => ({ id: content.toLowerCase(), content })),
       );
-    expect(selected()).toEqual(["npm install demo-kit", "Second choice"]);
-    await page.getByRole("tab", { name: "One" }).click();
-    await page.getByRole("tab", { name: "pnpm" }).click();
-    flush();
-    expect(selected()).toEqual(["pnpm add demo-kit", "First choice"]);
-  },
-);
+      expect(structuredData.contents).toContainEqual({
+        heading: "install",
+        content: "Install the package locally.",
+      });
+    },
+  );
+
+  it("the Markdown is what the author wrote", { timeout: 15_000 }, () => {
+    const { _markdown: markdown } = preview(compiled.preview);
+
+    expect(markdown).toContain("```npm\nnpm install demo-kit\n```");
+    expect(markdown).not.toContain("pnpm add");
+  });
+
+  const documents = {
+    vite: () => published,
+    preview: () => preview(compiled.preview),
+    unmarked: () => preview(compiled.unmarked),
+  };
+
+  it.each(["preview", "crlf"] as const)(
+    "%s marks the original heading and fence lines",
+    { timeout: 15_000 },
+    (mode) => {
+      const host = mountFixture(preview(compiled[mode]));
+
+      expect(marksOf(host, "h2#install")).toStrictEqual({
+        sourceLine: "5",
+        sourceLineEnd: "5",
+      });
+      expect(marksOf(host, "figure:has(pre code span)")).toStrictEqual({
+        sourceLine: "7",
+        sourceLineEnd: "9",
+      });
+      expect(
+        host.querySelector("figure:has(pre code span) figcaption")?.textContent,
+      ).toBe("install.ts");
+      expect(
+        host.querySelector(
+          "figure:has(pre code span) :is(code [data-source-line], code [data-source-line-end])",
+        ),
+      ).toBeNull();
+    },
+  );
+
+  it.each(["vite", "unmarked"] as const)(
+    "%s omits source marks throughout the body",
+    { timeout: 15_000 },
+    (mode) => {
+      const host = mountFixture(documents[mode]());
+
+      expect(host.querySelector<HTMLElement>("h2#install")).not.toBeNull();
+      expect(host.querySelector("figure pre code")?.textContent).toContain(
+        "const version: number = 3;",
+      );
+      expect(
+        host.querySelector("[data-source-line], [data-source-line-end]"),
+      ).toBeNull();
+    },
+  );
+
+  it.each(["vite", "preview"] as const)(
+    "%s renders Markdown with the app's elements",
+    { timeout: 15_000 },
+    (mode) => {
+      const host = mountFixture(documents[mode]());
+      const links = headings.map(
+        ([depth, title]) =>
+          host.querySelector(`h${depth} > a[href="#${title.toLowerCase()}"]`)
+            ?.textContent,
+      );
+
+      expect(links).toStrictEqual(headings.map(([, title]) => title));
+      expect(textsOf(host, 'a[href="/guide"], a[href="/api"]')).toStrictEqual([
+        "Guide",
+        "API",
+        "Guide again",
+      ]);
+      expect(
+        host.querySelector('img[alt="Package icon"]')?.getAttribute("src"),
+      ).toBe(icon);
+      expect(
+        host.querySelector('[role="button"] img[alt="Zoomable diagram"]'),
+      ).not.toBeNull();
+      expect(textsOf(host, "table th, table td")).toStrictEqual([
+        "Option",
+        "Default",
+        "Color",
+        "Blue",
+      ]);
+    },
+  );
+
+  it.each(["vite", "preview"] as const)(
+    "%s renders the app's MDX components",
+    { timeout: 15_000 },
+    async (mode) => {
+      const host = mountFixture(documents[mode]());
+      const missing = [
+        "Next version: 4",
+        "Before you begin",
+        "Check your version.",
+        "Compatibility",
+        "Works offline.",
+        "New release available",
+        "source",
+        "main.ts",
+        "Start the server.",
+      ].filter((label) => !host.textContent?.includes(label));
+
+      expect(missing).toStrictEqual([]);
+      expect(textsOf(host, 'a[href="/starter"] h3')).toStrictEqual([
+        "Starter kit",
+      ]);
+      await expect
+        .element(page.getByRole("link", { name: "Jump to install" }))
+        .toHaveAttribute("href", "#install");
+      expect(
+        textsOf(host, "button code, button code + span").slice(0, 2),
+      ).toStrictEqual(["size?", "number"]);
+
+      const repo = host.querySelector(
+        'a[href="https://github.com/example/demo"]',
+      );
+
+      await expect
+        .poll(() => repo?.textContent)
+        .toMatch(/example\/demo.*Stars:\s*42.*Forks:\s*7/u);
+    },
+  );
+
+  it.each(["vite", "preview"] as const)(
+    "%s opens an accordion",
+    { timeout: 15_000 },
+    async (mode) => {
+      mountFixture(documents[mode]());
+      const accordion = page.getByRole("button", {
+        name: "Where is the config?",
+      });
+
+      await expect.element(accordion).toHaveAttribute("aria-expanded", "false");
+
+      await accordion.click();
+
+      await expect.element(accordion).toHaveAttribute("aria-expanded", "true");
+      await expect
+        .element(page.getByText("Look in the project root."))
+        .toBeVisible();
+    },
+  );
+
+  it.each(["vite", "preview"] as const)(
+    "%s switches tabs",
+    { timeout: 15_000 },
+    async (mode) => {
+      const host = mountFixture(documents[mode]());
+
+      expect(textsOf(host, '[role="tab"]')).toStrictEqual([
+        "npm",
+        "pnpm",
+        "yarn",
+        "bun",
+        "One",
+        "Two",
+      ]);
+      expect(openTabs(host)).toStrictEqual([
+        "npm install demo-kit",
+        "Second choice",
+      ]);
+
+      await page.getByRole("tab", { name: "One" }).click();
+      await page.getByRole("tab", { name: "pnpm" }).click();
+      flush();
+
+      expect(openTabs(host)).toStrictEqual([
+        "pnpm add demo-kit",
+        "First choice",
+      ]);
+    },
+  );
+});

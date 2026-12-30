@@ -18,7 +18,7 @@ interface CompiledFixtures {
 }
 
 async function compileFixtures(): Promise<CompiledFixtures> {
-  const path = fileURLToPath(new URL("./components.mdx", import.meta.url));
+  const path = fileURLToPath(new URL("components.mdx", import.meta.url));
   const source = await readFile(path, "utf8");
   return {
     basic: await compile("## Welcome\n\nTotal: {2 + 2}\n\n<Badge />"),
@@ -36,7 +36,7 @@ export function Counter() {
 <Counter />`),
     preview: await compile(source, { path }),
     unmarked: await compile(source, { path, sourceLines: false }),
-    crlf: await compile(source.replace(/\r?\n/g, "\r\n"), { path }),
+    crlf: await compile(source.replaceAll(/\r?\n/gu, "\r\n"), { path }),
   };
 }
 
@@ -54,6 +54,7 @@ export default defineConfig(async () => ({
     include: ["@lucide/solid", "fumadocs-ui > class-variance-authority", "cn"],
   },
   test: {
+    setupFiles: ["tests/mdx/vitest.setup.styles.ts"],
     include: [
       "tests/mdx/preview.test.tsx",
       "tests/mdx/carousel.test.tsx",
