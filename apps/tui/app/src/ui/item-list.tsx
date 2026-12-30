@@ -1,13 +1,15 @@
+import type { JSX } from "@opentui/solid";
+
 import { useTheme } from "@ryangreenup/tui-components";
 import { scrollOffset } from "@ryangreenup/tui-example-lib";
 import { createMemo, For, Show } from "solid-js";
 
-// A scrolling list that keeps the cursor row visible.
+/** A scrolling list that keeps the cursor row visible. */
 export function ItemList(props: {
   entries: readonly string[];
   cursor: number;
   height: number;
-}) {
+}): JSX.Element {
   const { theme } = useTheme();
   const offset = createMemo(() =>
     scrollOffset(props.cursor, props.height, props.entries.length),

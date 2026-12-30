@@ -1,9 +1,21 @@
 // Compile the app into a single self-contained executable at dist/rust-example.
 // The Solid plugin is required here: bunfig.toml's preload only applies to
 // `bun run`, not to Bun.build.
-import type { BunPlugin } from "bun";
+import type { BunPlugin, OnResolveArgs, OnResolveResult } from "bun";
 
 import solidPlugin from "@opentui/solid/bun-plugin";
+
+async function externalWhenAbsent(
+  args: OnResolveArgs,
+): Promise<OnResolveResult | undefined> {
+  let installed = true;
+  try {
+    await Bun.resolve(args.path, args.resolveDir);
+  } catch {
+    installed = false;
+  }
+  return installed ? undefined : { path: args.path, external: true };
+}
 
 // @opentui/core dynamically imports a native package for every platform, and
 // Bun resolves all of them while compiling. pnpm installs only the host's
@@ -13,34 +25,14 @@ const nativeVariantsPlugin: BunPlugin = {
   name: "opentui-native-variants",
   setup(build) {
     build.onResolve(
-      { filter: /^@opentui\/core-(?:darwin|linux|win32)-/ },
-      (args) => {
-        try {
-          Bun.resolveSync(args.path, args.resolveDir);
-          return undefined;
-        } catch {
-          return { path: args.path, external: true };
-        }
-      },
+      { filter: /^@opentui\/core-(?:darwin|linux|win32)-/u },
+      externalWhenAbsent,
     );
     // NAPI-RS's generated loader probes other platforms and optional WASI
     // packages. Embed the installed host addon; leave absent probes external.
     build.onResolve(
-      { filter: /^(?:@[^/]+\/tui-example-lib-|\.\/rs-lib\.)/ },
-      (args) => {
-        if (
-          args.path.startsWith("@") &&
-          !args.path.startsWith("@ryangreenup/tui-example-lib-")
-        ) {
-          return undefined;
-        }
-        try {
-          Bun.resolveSync(args.path, args.resolveDir);
-          return undefined;
-        } catch {
-          return { path: args.path, external: true };
-        }
-      },
+      { filter: /^(?:@ryangreenup\/tui-example-lib-|\.\/rs-lib\.)/u },
+      externalWhenAbsent,
     );
   },
 };
@@ -66,10 +58,12 @@ const result = await Bun.build({
 
 // Show warnings and info even on success, not only errors on failure.
 for (const log of result.logs) {
-  if (log.level === "error") console.error(log);
-  else console.warn(log);
+  process.stderr.write(`${Bun.inspect(log)}\n`);
 }
 
-if (!result.success) process.exit(1);
-
-console.log(`Built ${result.outputs.map((o) => o.path).join(", ")}`);
+if (result.success) {
+  const built = result.outputs.map((output) => output.path).join(", ");
+  process.stdout.write(`Built ${built}\n`);
+} else {
+  process.exitCode = 1;
+}
