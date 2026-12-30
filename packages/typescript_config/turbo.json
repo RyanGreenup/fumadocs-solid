@@ -9,7 +9,8 @@
         "$TURBO_EXTENDS$",
         "$TURBO_ROOT$/**/turbo.json",
         "$TURBO_ROOT$/**/package.json",
-        "!$TURBO_ROOT$/**/node_modules/**"
+        "!$TURBO_ROOT$/**/node_modules/**",
+        "!$TURBO_ROOT$/**/.vercel/**"
       ]
     }
   }
