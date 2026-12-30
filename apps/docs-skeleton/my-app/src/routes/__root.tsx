@@ -24,6 +24,7 @@ export const Route = createRootRoute({
   head: () => ({
     meta: [
       {
+        // oxlint-disable-next-line unicorn/text-encoding-identifier-case -- HTML requires the dash
         charSet: "utf-8",
       },
       {
