@@ -1,11 +1,14 @@
 /// <reference lib="dom" />
 
+import type { SpawnSyncReturns } from "node:child_process";
+import type { Page } from "playwright";
+
 import { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { chromium, type Page } from "playwright";
+import { chromium } from "playwright";
 import { describe, expect, it, vi } from "vitest";
 
 vi.setConfig({ testTimeout: 10_000 });
@@ -13,7 +16,7 @@ vi.setConfig({ testTimeout: 10_000 });
 const cli = resolve(import.meta.dirname, "../dist/index.mjs");
 const docs = resolve(import.meta.dirname, "../../my-app/content/docs");
 
-function run(args: string[], cwd?: string) {
+function run(args: string[], cwd?: string): SpawnSyncReturns<string> {
   return spawnSync(process.execPath, [cli, ...args], {
     encoding: "utf8",
     maxBuffer: 32 * 1024 * 1024,
@@ -23,13 +26,18 @@ function run(args: string[], cwd?: string) {
 
 function render(file: string, cwd: string): string {
   const { status, stdout, stderr } = run(["render", file], cwd);
+
   expect(status, stderr).toBe(0);
   expect(stdout.startsWith("<!doctype html>")).toBe(true);
   expect(stdout.endsWith("</html>\n")).toBe(true);
+
   return stdout;
 }
 
-async function offline(html: string, check: (page: Page) => Promise<void>) {
+async function offline(
+  html: string,
+  check: (page: Page) => Promise<void>,
+): Promise<void> {
   const dir = await mkdtemp(join(tmpdir(), "docs viewer "));
   try {
     const path = join(dir, "preview.html");
@@ -47,9 +55,12 @@ async function offline(html: string, check: (page: Page) => Promise<void>) {
         }
       });
       await page.goto(url);
-      expect(errors).toEqual([]);
+
+      expect(errors).toStrictEqual([]);
+
       await check(page);
-      expect(errors).toEqual([]);
+
+      expect(errors).toStrictEqual([]);
     } finally {
       await browser.close();
     }
@@ -110,7 +121,8 @@ describe("cli", () => {
     ["/docs/component-guide/%63ommands", "component-guide/commands.mdx"],
   ])("resolves %s to its absolute source path", (route, file) => {
     const { status, stdout, stderr } = run(["resolve", route]);
-    expect({ status, stderr }).toEqual({ status: 0, stderr: "" });
+
+    expect({ status, stderr }).toStrictEqual({ status: 0, stderr: "" });
     expect(stdout).toBe(`${join(docs, file)}\n`);
   });
 
@@ -119,25 +131,33 @@ describe("cli", () => {
       ["resolve", "/docs/component-guide/commands"],
       tmpdir(),
     );
+
     expect(status, stderr).toBe(0);
+
     await offline(render(stdout.trimEnd(), tmpdir()), async (page) => {
-      expect(await page.title()).toBe("Package commands");
-      expect(await page.locator("h1").innerText()).toBe("Package commands");
-      expect(
-        await page.locator('h2 > a[href="#installation"]').innerText(),
-      ).toBe("Installation");
+      await expect(page.title()).resolves.toBe("Package commands");
+      await expect(page.locator("h1").innerText()).resolves.toBe(
+        "Package commands",
+      );
+      await expect(
+        page.locator('h2 > a[href="#installation"]').innerText(),
+      ).resolves.toBe("Installation");
+
       const command = page.locator('[role="tabpanel"]:visible pre');
-      expect(await command.innerText()).toContain("npm i @mdx-js/mdx");
+
+      await expect(command.innerText()).resolves.toContain("npm i @mdx-js/mdx");
+
       await page.getByRole("tab", { name: "pnpm", exact: true }).click();
+
       await expect
-        .poll(() => command.innerText())
+        .poll(() => command.textContent())
         .toContain("pnpm add @mdx-js/mdx");
     });
   }, 30_000);
 
   it("bundles a movable draft with source marks, media, styles and live TSX", async () => {
     const dir = await mkdtemp(join(tmpdir(), "docs draft "));
-    let html: string;
+    let html = "";
     try {
       await writeFile(
         join(dir, "icon.svg"),
@@ -186,54 +206,75 @@ export function Counter() {
     }
     await offline(html, async (page) => {
       const heading = page.getByRole("heading", { name: "Draft heading" });
-      expect(await heading.getAttribute("data-source-line")).toBe("3");
-      expect(await heading.getAttribute("data-source-line-end")).toBe("3");
-      expect(await page.getByText("local link").getAttribute("href")).toBe(
-        "./next.mdx",
+
+      await expect(heading.getAttribute("data-source-line")).resolves.toBe("3");
+      await expect(heading.getAttribute("data-source-line-end")).resolves.toBe(
+        "3",
       );
+      await expect(
+        page.getByText("local link").getAttribute("href"),
+      ).resolves.toBe("./next.mdx");
+
       const size = await heading.evaluate((el) =>
-        parseFloat(getComputedStyle(el).fontSize),
+        Number(getComputedStyle(el).fontSize.replace("px", "")),
       );
+
       expect(size).toBeGreaterThan(
         await page
           .locator("p")
           .first()
-          .evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+          .evaluate((el) =>
+            Number(getComputedStyle(el).fontSize.replace("px", "")),
+          ),
       );
+
       const code = page.locator("pre code");
-      expect(await code.innerText()).toContain('const closing = "</script>";');
+
+      await expect(code.innerText()).resolves.toContain(
+        'const closing = "</script>";',
+      );
+
       const colors = await code
         .locator("span")
         .evaluateAll((spans) => spans.map((el) => getComputedStyle(el).color));
+
       expect(new Set(colors).size).toBeGreaterThan(1);
-      for (const alt of ["Markdown", "JSX", "Zoom"]) {
-        const image = page.getByAltText(alt, { exact: true });
-        expect(await image.getAttribute("src")).toMatch(
-          /^data:image\/svg\+xml/u,
-        );
-        expect(
-          await image.evaluate(async (img: HTMLImageElement) => {
-            await img.decode();
-            return img.naturalWidth;
-          }),
-        ).toBe(24);
-      }
+
+      await Promise.all(
+        ["Markdown", "JSX", "Zoom"].map(async (alt) => {
+          const image = page.getByAltText(alt, { exact: true });
+
+          await expect(image.getAttribute("src")).resolves.toMatch(
+            /^data:image\/svg\+xml/u,
+          );
+          await expect(
+            image.evaluate(async (img: HTMLImageElement) => {
+              await img.decode();
+              return img.naturalWidth;
+            }),
+          ).resolves.toBe(24);
+        }),
+      );
+
       const button = page.locator("#counter");
-      expect(await button.getAttribute("data-markup")).toBe(
+
+      await expect(button.getAttribute("data-markup")).resolves.toBe(
         "<!-- <ScRiPt> </sCrIpT>",
       );
-      expect(
-        await button.evaluate((el) => getComputedStyle(el, "::after").content),
-      ).toBe('"</StYle>"');
-      expect(await button.evaluate((el) => getComputedStyle(el).color)).toBe(
-        "rgb(21, 43, 65)",
-      );
-      expect(
-        await button.evaluate((el) => getComputedStyle(el).backgroundImage),
-      ).toContain("data:image/svg+xml");
-      expect(await button.innerText()).toBe("Count: 0");
+      await expect(
+        button.evaluate((el) => getComputedStyle(el, "::after").content),
+      ).resolves.toBe('"</StYle>"');
+      await expect(
+        button.evaluate((el) => getComputedStyle(el).color),
+      ).resolves.toBe("rgb(21, 43, 65)");
+      await expect(
+        button.evaluate((el) => getComputedStyle(el).backgroundImage),
+      ).resolves.toContain("data:image/svg+xml");
+      await expect(button.innerText()).resolves.toBe("Count: 0");
+
       await button.click();
-      await expect.poll(() => button.innerText()).toBe("Count: 1");
+
+      await expect.poll(() => button.textContent()).toBe("Count: 1");
     });
   }, 30_000);
 
@@ -242,7 +283,9 @@ export function Counter() {
     try {
       await writeFile(join(dir, "plain.md"), "Literal {2 + 2}");
       await offline(render("plain.md", dir), async (page) => {
-        expect(await page.locator("p").innerText()).toBe("Literal {2 + 2}");
+        await expect(page.locator("p").innerText()).resolves.toBe(
+          "Literal {2 + 2}",
+        );
       });
     } finally {
       await rm(dir, { recursive: true, force: true });
@@ -267,6 +310,7 @@ export function Counter() {
     ["resolve", "ftp://example.org/docs/component-guide"],
   ])("rejects invalid arguments %s %s %s without stdout", (...args) => {
     const { status, stdout, stderr } = run(args);
+
     expect(status).toBe(1);
     expect(stdout).toBe("");
     expect(stderr).toMatch(
@@ -305,6 +349,7 @@ export function Counter() {
         ["module.mdx", /absent\.tsx/u],
       ] as const) {
         const { status, stdout, stderr } = run(["render", file], dir);
+
         expect(status, file).toBe(1);
         expect(stdout).toBe("");
         expect(stderr).toContain(file);
