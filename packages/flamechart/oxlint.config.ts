@@ -3,4 +3,5 @@ import { defineConfig } from "oxlint";
 
 export default defineConfig({
   extends: [solid, vite],
+  settings: solid.settings,
 });

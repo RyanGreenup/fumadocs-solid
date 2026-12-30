@@ -1,3 +1,5 @@
+import recommended from "eslint-plugin-solid/configs/recommended";
+import v2 from "eslint-plugin-solid/configs/v2";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -5,6 +7,7 @@ import {
   electron,
   playwright,
   solid,
+  solidV1,
   tanstackRouter,
   vanillaExtractSolid,
   vite,
@@ -21,6 +24,7 @@ describe("public presets", () => {
       "electron",
       "playwright",
       "solid",
+      "solidV1",
       "tanstackRouter",
       "vanillaExtractSolid",
       "vite",
@@ -33,6 +37,23 @@ describe("public presets", () => {
       name: "solid-js-custom",
       specifier: "@ryangreenup/oxlint-config/plugins/solid-ref-pattern",
     });
+  }, 5000);
+
+  it("targets Solid 2.0 and exposes the settings consumers must repeat", () => {
+    expect(solid.settings).toStrictEqual({ solid: { version: 2 } });
+    expect(vanillaExtractSolid.settings).toStrictEqual(solid.settings);
+  }, 5000);
+
+  it("turns every Solid 2.0-only rule off for Solid 1.x", () => {
+    const v2Only = Object.keys(v2.rules).filter(
+      (rule) => !(rule in recommended.rules),
+    );
+
+    expect(v2Only).toContain("solid/removed-api");
+    expect(solidV1.extends).toContain(solid);
+    expect(solidV1.rules).toMatchObject(
+      Object.fromEntries(v2Only.map((rule) => [rule, "off"])),
+    );
   }, 5000);
 
   it("supports Panda's CommonJS configuration contract", () => {

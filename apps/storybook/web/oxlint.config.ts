@@ -31,6 +31,7 @@ const additionalIgnorePatterns = [
 
 export default defineConfig({
   extends: [solid, vite, tanstackRouter],
+  settings: solid.settings,
   ignorePatterns: ["src/routeTree.gen.ts", ...additionalIgnorePatterns],
   overrides: [
     {

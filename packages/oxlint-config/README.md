@@ -14,11 +14,11 @@ non-actionable noise.
 
 ## Installation
 
-Install the config with Oxlint `^1.87.0`. For type-aware linting, also install
-`oxlint-tsgolint` `>=7.0.2004`.
+Install the config with Oxlint `^1.92.0`. For type-aware linting, also install
+`tsrs` `>=7.1.0`. Oxlint uses it as the type-aware backend when it is installed.
 
 ```sh
-pnpm add -D @ryangreenup/oxlint-config oxlint oxlint-tsgolint
+pnpm add -D @ryangreenup/oxlint-config oxlint tsrs
 ```
 
 The package provides its Solid, SonarJS, and custom JavaScript plugins;
@@ -34,6 +34,7 @@ import { defineConfig } from "oxlint";
 
 export default defineConfig({
   extends: [solid, playwright, tanstackRouter],
+  settings: solid.settings,
   rules: {
     // Consumer overrides are applied after the shared preset.
     "no-console": "warn",
@@ -44,11 +45,25 @@ export default defineConfig({
 Available presets:
 
 - `base` contains the framework-independent TypeScript policy.
-- `solid` contains `base` plus the Solid recommended rules and custom ref rule.
+- `solid` contains `base` plus the Solid 2.0 rules and custom ref rule. Also set
+  `settings: solid.settings` (see below).
+- `solidV1` is `solid` without the rules that only hold for Solid 2.0. Use it
+  for packages still on Solid 1.x.
 - `electron` contains exceptions for Electron main and renderer entry points.
 - `playwright` contains exceptions for Playwright configuration and support
   files.
 - `tanstackRouter` contains exceptions for TanStack Router route modules.
+
+Oxlint does not inherit `settings` through `extends`. A Solid 2.0 package must
+pass them itself, or the version-aware rules (such as `solid/reactivity`) check
+for Solid 1.x behaviour:
+
+```ts
+export default defineConfig({
+  extends: [solid],
+  settings: solid.settings,
+});
+```
 
 Run the workspace-local Oxlint binary:
 
@@ -73,9 +88,9 @@ Install oxfmt alongside the config:
 pnpm add -D oxfmt
 ```
 
-oxfmt has no `extends` key, and it only auto-discovers `.oxfmtrc.json`, so the
-shared file has to be passed explicitly with `-c`. Point the CLI straight at the
-exported file:
+oxfmt has no `extends` key, and it does not discover a config inside
+`node_modules`, so pass the shared file explicitly with `-c`. Point the CLI
+straight at the exported file:
 
 ```sh
 pnpm exec oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --write .
@@ -98,14 +113,16 @@ To add per-project overrides, re-export the shared config from a local
 ```ts
 import shared from "@ryangreenup/oxlint-config/oxfmt.json" with { type: "json" };
 
-export default {
+const config = {
   ...shared,
   ignorePatterns: ["src/routeTree.gen.ts"],
 };
+
+export default config;
 ```
 
-That file still needs `-c` because oxfmt does not discover `oxfmt.config.ts` on
-its own:
+Point the package scripts at that file. The pre-commit hook runs oxfmt without
+`-c`, so it discovers the file on its own:
 
 ```sh
 pnpm exec oxfmt -c oxfmt.config.ts --write .

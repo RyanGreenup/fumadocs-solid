@@ -129,7 +129,7 @@ export const pluginSpecs = [
   },
   {
     name: "solid",
-    specifier: "eslint-plugin-solid/configs/recommended",
+    specifier: "eslint-plugin-solid/configs/v2",
     mode: "jsPlugin",
     jsPluginName: "solid",
     jsPluginSpecifier: "@ryangreenup/oxlint-config/plugins/solid",

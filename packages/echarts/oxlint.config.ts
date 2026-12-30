@@ -3,6 +3,7 @@ import { defineConfig } from "oxlint";
 
 export default defineConfig({
   extends: [solid, vite],
+  settings: solid.settings,
   overrides: [
     {
       // Ported with the flame chart from the package it was written in. Its

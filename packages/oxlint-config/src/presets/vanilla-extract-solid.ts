@@ -1,11 +1,12 @@
-import type { OxlintConfig } from "oxlint";
-
 import { defineConfig as defineOxConfig } from "oxlint";
+
+import type { SolidConfig } from "./solid";
 
 import { solid } from "./solid";
 
-export const vanillaExtractSolid: OxlintConfig = defineOxConfig({
+export const vanillaExtractSolid: SolidConfig = defineOxConfig({
   extends: [solid],
+  settings: solid.settings,
   overrides: [
     {
       files: ["src/**/*.css.ts"],

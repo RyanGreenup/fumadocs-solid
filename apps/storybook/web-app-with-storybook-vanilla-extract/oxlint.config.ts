@@ -1,8 +1,8 @@
-import { vanillaExtractSolid, vite } from "@ryangreenup/oxlint-config";
+import { solidV1, vanillaExtractSolid, vite } from "@ryangreenup/oxlint-config";
 import { defineConfig } from "oxlint";
 
 export default defineConfig({
-  extends: [vanillaExtractSolid, vite],
+  extends: [vanillaExtractSolid, solidV1, vite],
   overrides: [
     {
       // Storybook's CSF format needs a default `meta` export followed by named
