@@ -164,6 +164,7 @@ export function Combobox(props: ComboboxProps) {
           (option) => option.aliases?.join(" ") ?? "",
         ],
         limit: 10,
+        threshold: 0,
         scoreFn: (results) => {
           const displayResult = results[0];
           let score = results.score;

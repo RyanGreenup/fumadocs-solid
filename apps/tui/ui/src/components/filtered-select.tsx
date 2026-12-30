@@ -82,6 +82,9 @@ export function FilteredSelect<T>(props: FilteredSelectProps<T>) {
     return fuzzysort
       .go(needle, options, {
         keys: ["title", "category"],
+        // Show every match; the defaults drop weak ones and stop at 10.
+        limit: 0,
+        threshold: 0,
         scoreFn: (r) => (r[0]?.score ?? 0) * 2 + (r[1]?.score ?? 0),
       })
       .map((result) => result.obj);
