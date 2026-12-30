@@ -7,7 +7,7 @@ import { createEffect, createMemo, createSignal } from "solid-js";
 import { SidebarTreeCursor } from "@/components/sidebar/cursor";
 import { useSearchContext } from "@/contexts/search";
 import { usePathname, useRouter } from "@/framework";
-import { isActive } from "@/utils/urls";
+import { getHash, isActive } from "@/utils/urls";
 import { useFooterItems } from "@/utils/use-footer-items";
 
 import { ShortcutHelp } from "./shortcut-help";
@@ -97,7 +97,7 @@ function focusPage(frames: number): void {
   if (document.activeElement?.closest("#nd-sidebar [role=tree]")) {
     return;
   }
-  const hash = decodeURIComponent(location.hash.slice(1));
+  const hash = getHash();
   const heading = hash
     ? document.querySelector<HTMLElement>(`#${CSS.escape(hash)}`)
     : undefined;
