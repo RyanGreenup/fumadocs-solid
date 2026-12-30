@@ -107,7 +107,7 @@ export function Popover(props: PopoverProps): JSX.Element {
         />
       </PopoverTrigger>
       <PopoverContent
-        aria-label={props.title ? undefined : props.trigger}
+        aria-label={(props.title ?? "") === "" ? props.trigger : undefined}
         class="w-auto max-w-sm p-3 *:first:mt-0 *:last:mb-0"
       >
         <Show when={props.title}>
@@ -151,6 +151,7 @@ export interface MenuItemProps {
   children?: JSX.Element;
 }
 
+/** One entry of a `Menu`: an action, or a link when it has an `href`. */
 export function MenuItem(props: MenuItemProps): JSX.Element {
   return (
     <SdkMenuItem
@@ -160,7 +161,11 @@ export function MenuItem(props: MenuItemProps): JSX.Element {
       render={
         props.href === undefined
           ? undefined
-          : (p) => <a {...p} href={props.href} />
+          : (p) => (
+              <a {...p} href={props.href}>
+                {p.children}
+              </a>
+            )
       }
     >
       {props.children}
@@ -168,6 +173,7 @@ export function MenuItem(props: MenuItemProps): JSX.Element {
   );
 }
 
+/** Menu items under a shared label. */
 export function MenuGroup(props: {
   label: string;
   children?: JSX.Element;
@@ -182,6 +188,7 @@ export function MenuGroup(props: {
   );
 }
 
+/** A line between groups of menu items. */
 export function MenuSeparator(): JSX.Element {
   return <SdkMenuSeparator class="-mx-1 my-1 h-px bg-fd-border" />;
 }

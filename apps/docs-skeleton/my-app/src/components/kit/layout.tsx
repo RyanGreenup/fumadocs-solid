@@ -16,7 +16,7 @@ import {
 import { cn } from "../../lib/cn";
 import { focusRing } from "./styles";
 
-const size = (value: number | string | undefined, fallback: string) =>
+const size = (value: number | string | undefined, fallback: string): string =>
   typeof value === "number" ? `${value}px` : (value ?? fallback);
 
 export interface ScrollAreaProps {
@@ -40,7 +40,7 @@ export function ScrollArea(props: ScrollAreaProps): JSX.Element {
       style={{ "max-height": size(props.height, "16rem") }}
     >
       <ScrollAreaViewport
-        role="region"
+        render={(part) => <section {...part} />}
         aria-label={props.label}
         tabindex={0}
         class={cn("max-h-[inherit] w-full rounded-xl", focusRing)}
@@ -92,6 +92,7 @@ export interface ResizablePanelProps {
   children?: JSX.Element;
 }
 
+/** One panel of a `Resizable`. */
 export function ResizablePanel(props: ResizablePanelProps): JSX.Element {
   return (
     <SdkResizablePanel

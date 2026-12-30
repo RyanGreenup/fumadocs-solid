@@ -1,15 +1,10 @@
 import type { JSX } from "@solidjs/web";
 
-import { Check, ChevronDown, Minus, Plus, X } from "@lucide/solid";
+import { Check, Minus, Plus, X } from "@lucide/solid";
 import {
   Checkbox as SdkCheckbox,
   CheckboxIndicator,
 } from "@ui-sdk/solid/checkbox";
-import {
-  Field as SdkField,
-  FieldDescription,
-  FieldLabel,
-} from "@ui-sdk/solid/field";
 import {
   Input as SdkInput,
   InputClear,
@@ -22,53 +17,13 @@ import {
   NumberInputGroup,
   NumberInputIncrement,
 } from "@ui-sdk/solid/number-input";
-import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "@ui-sdk/solid/segmented-control";
-import {
-  Select as SdkSelect,
-  SelectContent,
-  SelectItem,
-  SelectItemIndicator,
-  SelectTrigger,
-  SelectValue,
-} from "@ui-sdk/solid/select";
-import { createMemo, For, Show } from "solid-js";
+import { Show } from "solid-js";
+
+import type { FieldProps } from "./field";
 
 import { cn } from "../../lib/cn";
-import { controlBox, focusRing, popup, popupItem, textControl } from "./styles";
-
-interface FieldProps {
-  /** The visible label, which also names the control for screen readers. */
-  label: string;
-  /** Help text under the control. */
-  description?: JSX.Element;
-  disabled?: boolean;
-  class?: string;
-}
-
-function Field(props: FieldProps & { children: JSX.Element }): JSX.Element {
-  return (
-    <SdkField
-      disabled={props.disabled}
-      class={cn("not-prose my-4 flex max-w-sm flex-col gap-1.5", props.class)}
-    >
-      <FieldLabel class="text-sm font-medium text-fd-foreground data-disabled:opacity-50">
-        {props.label}
-      </FieldLabel>
-      {props.children}
-      <Show when={props.description}>
-        {(description) => (
-          <FieldDescription class="text-xs text-fd-muted-foreground">
-            {description()}
-          </FieldDescription>
-        )}
-      </Show>
-    </SdkField>
-  );
-}
+import { Field } from "./field";
+import { controlBox, focusRing, textControl } from "./styles";
 
 export interface CheckboxProps {
   label: string;
@@ -77,6 +32,7 @@ export interface CheckboxProps {
   class?: string;
 }
 
+/** A labelled checkbox. */
 export function Checkbox(props: CheckboxProps): JSX.Element {
   return (
     <label
@@ -108,6 +64,7 @@ export interface InputProps extends FieldProps {
   defaultValue?: string;
 }
 
+/** A labelled text input. */
 export function Input(props: InputProps): JSX.Element {
   return (
     <Field {...props}>
@@ -130,6 +87,7 @@ export interface InputGroupProps extends InputProps {
   clearable?: boolean;
 }
 
+/** A labelled text input with text, icons or a clear button beside it. */
 export function InputGroup(props: InputGroupProps): JSX.Element {
   const affix = "shrink-0 text-fd-muted-foreground [&_svg]:size-4";
   return (
@@ -177,6 +135,7 @@ export interface NumberInputProps extends FieldProps {
   format?: Intl.NumberFormatOptions;
 }
 
+/** A labelled number input with buttons that step its value. */
 export function NumberInput(props: NumberInputProps): JSX.Element {
   const step = cn(
     "flex w-9 shrink-0 items-center justify-center text-fd-muted-foreground hover:bg-fd-accent hover:text-fd-accent-foreground data-disabled:opacity-50 data-disabled:hover:bg-transparent",
@@ -210,100 +169,5 @@ export function NumberInput(props: NumberInputProps): JSX.Element {
   );
 }
 
-export type Option =
-  | string
-  | { value: string; label: string; disabled?: boolean };
-
-const toOption = (option: Option) =>
-  typeof option === "string" ? { value: option, label: option } : option;
-
-export interface SelectProps extends FieldProps {
-  /** The choices, as text or as `{ value, label }`. */
-  items: Option[];
-  defaultValue?: string;
-  placeholder?: string;
-}
-
-export function Select(props: SelectProps): JSX.Element {
-  const items = createMemo(() => props.items.map(toOption));
-  return (
-    <Field {...props}>
-      <SdkSelect
-        items={items()}
-        defaultValue={props.defaultValue}
-        placeholder={props.placeholder ?? "Choose..."}
-      >
-        <SelectTrigger
-          class={cn(
-            "flex h-9 w-full items-center justify-between gap-2 px-3 text-start",
-            controlBox,
-            focusRing,
-          )}
-        >
-          <SelectValue class="truncate data-placeholder:text-fd-muted-foreground" />
-          <ChevronDown
-            aria-hidden="true"
-            class="size-4 shrink-0 text-fd-muted-foreground"
-          />
-        </SelectTrigger>
-        <SelectContent class={popup} sideOffset={4}>
-          <For each={items()} keyed={(item) => item.value}>
-            {(item) => (
-              <SelectItem
-                value={item().value}
-                disabled={item().disabled}
-                class={cn(popupItem, "relative pe-8")}
-              >
-                {item().label}
-                <SelectItemIndicator class="absolute end-2 flex">
-                  <Check aria-hidden="true" class="size-4" />
-                </SelectItemIndicator>
-              </SelectItem>
-            )}
-          </For>
-        </SelectContent>
-      </SdkSelect>
-    </Field>
-  );
-}
-
-export interface SegmentGroupProps {
-  /** Names the group for screen readers, like "Package manager". */
-  label: string;
-  items: Option[];
-  defaultValue?: string;
-  disabled?: boolean;
-  class?: string;
-}
-
-/** A row of buttons where one is chosen, with a highlight that slides to it. */
-export function SegmentGroup(props: SegmentGroupProps): JSX.Element {
-  const items = createMemo(() => props.items.map(toOption));
-  return (
-    <SegmentedControl
-      aria-label={props.label}
-      defaultValue={props.defaultValue ?? items()[0]?.value}
-      disabled={props.disabled}
-      class={cn(
-        "not-prose relative my-4 inline-flex rounded-lg border bg-fd-muted p-0.5 text-sm data-disabled:opacity-50",
-        props.class,
-      )}
-    >
-      <SegmentedControlIndicator class="absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-md bg-fd-background shadow-sm transition-all duration-200 not-data-visible:hidden" />
-      <For each={items()} keyed={(item) => item.value}>
-        {(item) => (
-          <SegmentedControlItem
-            value={item().value}
-            disabled={item().disabled}
-            class={cn(
-              "relative z-10 rounded-md px-3 py-1 font-medium text-fd-muted-foreground transition-colors hover:text-fd-foreground data-checked:text-fd-foreground",
-              focusRing,
-            )}
-          >
-            {item().label}
-          </SegmentedControlItem>
-        )}
-      </For>
-    </SegmentedControl>
-  );
-}
+export type { Option, SegmentGroupProps, SelectProps } from "./choices";
+export { SegmentGroup, Select } from "./choices";

@@ -66,7 +66,11 @@ export function Button(props: ButtonProps): JSX.Element {
       render={
         props.href === undefined
           ? undefined
-          : (p) => <a {...p} href={props.href} />
+          : (p) => (
+              <a {...p} href={props.href}>
+                {p.children}
+              </a>
+            )
       }
     >
       {props.children}
