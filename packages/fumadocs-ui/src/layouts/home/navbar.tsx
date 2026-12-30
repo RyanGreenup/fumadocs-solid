@@ -1,4 +1,4 @@
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 
 import {
   NavigationMenuContent,
@@ -8,10 +8,13 @@ import {
 } from "@ui-sdk/solid/navigation-menu";
 import { omit } from "solid-js";
 
+import type { LinkProps } from "@/framework";
+
 import { buttonVariants } from "@/components/ui/button";
-import { Link, type LinkProps } from "@/framework";
+import { Link } from "@/framework";
 import { cn } from "@/utils/cn";
 import { cva } from "@/utils/cva";
+import { definedStyle } from "@/utils/defined-style";
 
 export const navItemVariants = cva("[&_svg]:size-4", {
   variants: {
@@ -24,7 +27,10 @@ export const navItemVariants = cva("[&_svg]:size-4", {
   defaultVariants: { variant: "main" },
 });
 
-export function NavbarMenu(props: ComponentProps<typeof NavigationMenuItem>) {
+/** An item of the navbar. */
+export function NavbarMenu(
+  props: ComponentProps<typeof NavigationMenuItem>,
+): JSX.Element {
   return (
     <NavigationMenuItem
       {...props}
@@ -38,9 +44,10 @@ export function NavbarMenu(props: ComponentProps<typeof NavigationMenuItem>) {
   );
 }
 
+/** The panel that a navbar menu opens. */
 export function NavbarMenuContent(
   props: ComponentProps<typeof NavigationMenuContent>,
-) {
+): JSX.Element {
   return (
     <NavigationMenuContent
       {...props}
@@ -61,9 +68,10 @@ export function NavbarMenuContent(
   );
 }
 
+/** The button that opens a navbar menu. */
 export function NavbarMenuTrigger(
   props: ComponentProps<typeof NavigationMenuTrigger>,
-) {
+): JSX.Element {
   return (
     <NavigationMenuTrigger
       {...props}
@@ -78,11 +86,13 @@ export function NavbarMenuTrigger(
   );
 }
 
-export function NavbarMenuLink(props: LinkProps) {
+/** A card that links to a page, inside a navbar menu. */
+export function NavbarMenuLink(props: LinkProps): JSX.Element {
+  const rest = omit(props, "href", "prefetch", "external", "style");
   return (
     <NavigationMenuLink
-      {...omit(props, "href", "prefetch", "external", "style")}
-      style={props.style || undefined}
+      {...rest}
+      style={definedStyle(props.style)}
       render={(part) => (
         <Link
           {...part}

@@ -1,29 +1,17 @@
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
+import type { Component } from "solid-js";
 
-import {
-  type Component,
-  createContext,
-  dynamicComponent,
-  merge,
-  omit,
-  useContext,
-} from "solid-js";
+import { dynamicComponent, merge, omit } from "solid-js";
 
-import type { BaseLayoutProps, NavOptions } from "@/layouts/shared";
-import type { LinkItemType } from "@/layouts/shared";
+import type { BaseLayoutProps, NavOptions, BaseSlots } from "@/layouts/shared";
 
-import {
-  baseSlots,
-  useLinkItems,
-  type BaseSlots,
-  type BaseSlotsProps,
-} from "@/layouts/shared";
+import { baseSlots, useLinkItems } from "@/layouts/shared";
 
+import { LayoutContext, useHomeLayout } from "./context";
 import { Container } from "./slots/container";
 import { Header } from "./slots/header";
 
-export interface HomeLayoutProps
-  extends BaseLayoutProps, ComponentProps<"main"> {
+interface HomeLayoutProps extends BaseLayoutProps, ComponentProps<"main"> {
   nav?: Nav;
   slots?: Partial<HomeSlots>;
 }
@@ -35,25 +23,9 @@ interface Nav extends NavOptions {
   enableHoverToOpen?: boolean;
 }
 
-export interface HomeSlots extends BaseSlots {
+interface HomeSlots extends BaseSlots {
   header: Component<ComponentProps<"header">>;
   container: Component<ComponentProps<"main">>;
-}
-
-const LayoutContext = createContext<{
-  props: BaseSlotsProps<HomeLayoutProps>;
-  navItems: LinkItemType[];
-  menuItems: LinkItemType[];
-  slots: HomeSlots;
-} | null>(null);
-
-export function useHomeLayout() {
-  const context = useContext(LayoutContext);
-  if (!context)
-    throw new Error(
-      "Please use this component under <HomeLayout /> (`fumadocs-ui/layouts/home`).",
-    );
-  return context;
 }
 
 const { useBaseSlots } = baseSlots({
@@ -62,7 +34,8 @@ const { useBaseSlots } = baseSlots({
   },
 });
 
-export function HomeLayout(props: HomeLayoutProps) {
+/** A layout with a navbar for pages outside the docs. */
+function HomeLayout(props: HomeLayoutProps): JSX.Element {
   const rest = omit(
     props,
     "nav",
@@ -74,8 +47,8 @@ export function HomeLayout(props: HomeLayoutProps) {
     "themeSwitch",
     "searchToggle",
   );
-  const { baseSlots, baseProps } = useBaseSlots(props);
-  const slots: HomeSlots = merge(baseSlots, {
+  const base = useBaseSlots(props);
+  const slots: HomeSlots = merge(base.baseSlots, {
     get header() {
       return props.slots?.header ?? InlineHeader;
     },
@@ -83,7 +56,7 @@ export function HomeLayout(props: HomeLayoutProps) {
       return props.slots?.container ?? Container;
     },
   });
-  const context = merge(useLinkItems(props), { props: baseProps, slots });
+  const context = merge(useLinkItems(props), { props: base.baseProps, slots });
   const Layout = dynamicComponent(() => slots.container);
   const Nav = dynamicComponent(
     () => props.nav?.enabled !== false && slots.header,
@@ -99,7 +72,11 @@ export function HomeLayout(props: HomeLayoutProps) {
   );
 }
 
-function InlineHeader(props: ComponentProps<"header">) {
+function InlineHeader(props: ComponentProps<"header">): JSX.Element {
   const layout = useHomeLayout();
   return <>{layout.props.nav?.component ?? <Header {...props} />}</>;
 }
+
+export type { HomeLayoutProps, HomeSlots };
+export { HomeLayout };
+export { useHomeLayout } from "./context";

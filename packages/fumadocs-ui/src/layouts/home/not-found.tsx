@@ -1,3 +1,5 @@
+import type { JSX } from "@solidjs/web";
+
 import { House } from "@lucide/solid";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -7,7 +9,7 @@ import { t } from "@/utils/t";
 /**
  * the default not found page content, please make your own if you want to customize it.
  */
-export function DefaultNotFound() {
+export function DefaultNotFound(): JSX.Element {
   return (
     <div class="flex flex-col px-8 justify-center flex-1 text-center items-center gap-4">
       <h1 class="text-6xl font-bold text-fd-muted-foreground">404</h1>
