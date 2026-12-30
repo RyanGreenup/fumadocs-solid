@@ -1,11 +1,12 @@
-import {
-  DocsLayout as Layout,
-  type DocsLayoutProps,
-} from "fumadocs-ui/layouts/docs";
+import type { JSX } from "@solidjs/web";
+import type { DocsLayoutProps } from "fumadocs-ui/layouts/docs";
+
+import { DocsLayout as Layout } from "fumadocs-ui/layouts/docs";
 
 import { AIChat, AIChatPanel, AIChatTrigger, useAIChat } from "./search";
 
-export function DocsLayout(props: DocsLayoutProps) {
+/** The docs layout with the assistant beside it. */
+function DocsLayout(props: DocsLayoutProps): JSX.Element {
   return (
     <AIChat>
       <ChatLayout {...props} />
@@ -14,7 +15,7 @@ export function DocsLayout(props: DocsLayoutProps) {
   );
 }
 
-function ChatLayout(props: DocsLayoutProps) {
+function ChatLayout(props: DocsLayoutProps): JSX.Element {
   const chat = useAIChat();
   const aiChat = {
     get open() {
@@ -28,3 +29,5 @@ function ChatLayout(props: DocsLayoutProps) {
 
   return <Layout {...props} aiChat={aiChat} />;
 }
+
+export { DocsLayout };

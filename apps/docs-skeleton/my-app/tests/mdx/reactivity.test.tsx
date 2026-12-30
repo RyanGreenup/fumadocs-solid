@@ -1,21 +1,21 @@
+import type { DiagnosticsArtifact } from "@solidjs/diagnostics";
+import type { JSX } from "@solidjs/web";
 import type { UIMessage } from "ai";
+import type { Mock } from "vitest";
 
 import {
   captureArtifact,
   expectNoDiagnostics,
   expectNoSilentHolds,
-  type DiagnosticsArtifact,
 } from "@solidjs/diagnostics";
-import { type JSX, render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { expect, onTestFinished, test, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 
-import {
-  AIChatMessages,
-  type AIChatOptions,
-  AIChatProvider,
-} from "@/components/ai/chat";
+import type { AIChatOptions } from "@/components/ai/chat";
+
+import { AIChatMessages, AIChatProvider } from "@/components/ai/chat";
+import { SearchChatState } from "@/components/ai/search-state";
 import { Carousel, Slide } from "@/components/carousel";
 import { Badge, Button, Separator } from "@/components/kit/basics";
 import {
@@ -29,30 +29,17 @@ import {
 import { Dialog, Menu, MenuItem, Popover } from "@/components/kit/overlays";
 import { mermaidComponents } from "@/components/mermaid";
 import { Timeline, TimelineStep } from "@/components/timeline";
-import "@/styles/app.css";
+
+import { mount } from "./mount";
 
 /** HOT_SCOPE_TIME measures wall-clock time, so a busy machine alone can trip it. */
-function expectQuiet(artifact: DiagnosticsArtifact) {
+function expectQuiet(artifact: DiagnosticsArtifact): void {
   expectNoDiagnostics(artifact, { allow: ["HOT_SCOPE_TIME"] });
 }
 
-function mount(body: () => JSX.Element) {
-  const host = document.createElement("div");
-  host.style.width = "640px";
-  document.body.append(host);
-  let dispose: VoidFunction | undefined;
-  onTestFinished(() => {
-    dispose?.();
-    host.remove();
-  });
-  dispose = render(body, host);
-  flush();
-  return host;
-}
-
 /** An element that counts how often it is built. */
-function counter() {
-  const built = vi.fn();
+function counter(): { built: Mock<() => void>; Probe: () => JSX.Element } {
+  const built = vi.fn<() => void>();
   function Probe(): JSX.Element {
     built();
     return <b>probe</b>;
@@ -109,129 +96,6 @@ const quiet: [name: string, body: () => JSX.Element][] = [
   ],
 ];
 
-test.each(quiet)("%s mounts without diagnostics", async (name, body) => {
-  const { artifact } = await captureArtifact(() => mount(body), {
-    scenario: `mount ${name}`,
-  });
-  expectQuiet(artifact);
-});
-
-test("a chat part keeps its state when the answer finishes", async () => {
-  const [status, setStatus] =
-    createSignal<AIChatOptions["chat"]["status"]>("streaming");
-  const messages: UIMessage[] = [
-    { id: "q", role: "user", parts: [{ type: "text", text: "Hi" }] },
-    { id: "a", role: "assistant", parts: [{ type: "step-start" }] },
-  ];
-  const chat: AIChatOptions["chat"] = {
-    get status() {
-      return status();
-    },
-    error: undefined,
-    messages,
-    setMessages() {},
-    async sendMessage() {},
-    async regenerate() {},
-    async stop() {},
-  };
-  const { built, Probe } = counter();
-  const host = mount(() => (
-    <AIChatProvider
-      chat={chat}
-      renderPart={(_part, live) => (
-        <>
-          <Probe />
-          <i>{live() ? "live" : "done"}</i>
-        </>
-      )}
-    >
-      <AIChatMessages />
-    </AIChatProvider>
-  ));
-  const before = host.querySelector("b");
-  expect(before).not.toBeNull();
-  expect(host.querySelector("i")?.textContent).toBe("live");
-
-  const { artifact } = await captureArtifact(
-    () => {
-      setStatus("ready");
-    },
-    { scenario: "chat answer finishes" },
-  );
-  expectQuiet(artifact);
-  expectNoSilentHolds(artifact);
-  expect(host.querySelector("i")?.textContent).toBe("done");
-  expect(host.querySelector("b")).toBe(before);
-  expect(built).toHaveBeenCalledTimes(1);
-});
-
-test("a link button follows its href", async () => {
-  const [href, setHref] = createSignal("#one");
-  mount(() => <Button href={href()}>Go</Button>);
-  setHref("#two");
-  flush();
-  await expect
-    .element(page.getByRole("link", { name: "Go" }))
-    .toHaveAttribute("href", "#two");
-});
-
-test("a menu link follows its href", async () => {
-  const [href, setHref] = createSignal("#one");
-  mount(() => (
-    <Menu trigger="Resources">
-      <MenuItem href={href()}>Badge</MenuItem>
-    </Menu>
-  ));
-  await page.getByRole("button", { name: "Resources" }).click();
-  setHref("#two");
-  flush();
-  await expect
-    .element(page.getByRole("menuitem", { name: "Badge" }))
-    .toHaveAttribute("href", "#two");
-});
-
-test("equal choices keep their elements", async () => {
-  const [items, setItems] = createSignal(["npm", "pnpm"]);
-  const host = mount(() => (
-    <>
-      <SegmentGroup label="Tool" items={items()} />
-      <Select label="Framework" items={items()} />
-    </>
-  ));
-  await page.getByRole("combobox", { name: "Framework" }).click();
-  const choices = () => [
-    ...host.querySelectorAll('[role="radio"]'),
-    ...document.querySelectorAll('[role="option"]'),
-  ];
-  const before = choices();
-  expect(before).toHaveLength(4);
-
-  const { artifact } = await captureArtifact(
-    () => {
-      setItems(["npm", "pnpm"]);
-    },
-    { scenario: "replace choices with equal ones" },
-  );
-  expectQuiet(artifact);
-  const after = choices();
-  expect(after.map((element, i) => element === before[i])).toEqual([
-    true,
-    true,
-    true,
-    true,
-  ]);
-});
-
-test("a mermaid diagram follows its chart", async () => {
-  const [chart, setChart] = createSignal("graph LR\n  A[First]");
-  const host = mount(() => <mermaidComponents.Mermaid chart={chart()} />);
-  const drawing = () => host.querySelector("svg")?.textContent;
-  await vi.waitFor(() => expect(drawing()).toContain("First"), 10_000);
-  setChart("graph LR\n  A[Second]");
-  flush();
-  await vi.waitFor(() => expect(drawing()).toContain("Second"), 5_000);
-}, 20_000);
-
 const slots: [name: string, body: (Probe: () => JSX.Element) => JSX.Element][] =
   [
     [
@@ -258,8 +122,169 @@ const slots: [name: string, body: (Probe: () => JSX.Element) => JSX.Element][] =
     ["group end", (Probe) => <InputGroup label="Site" end={<Probe />} />],
   ];
 
-test.each(slots)("%s is built once", (_name, body) => {
-  const { built, Probe } = counter();
-  mount(() => body(Probe));
-  expect(built).toHaveBeenCalledTimes(1);
+describe("reactivity", () => {
+  it.each(quiet)(
+    "%s mounts without diagnostics",
+    { timeout: 15_000 },
+    async (name, body) => {
+      const { artifact } = await captureArtifact(() => mount(body), {
+        scenario: `mount ${name}`,
+      });
+
+      expect(() => {
+        expectQuiet(artifact);
+      }).not.toThrow();
+    },
+  );
+
+  it(
+    "a chat part keeps its state when the answer finishes",
+    { timeout: 15_000 },
+    async () => {
+      const [status, setStatus] =
+        createSignal<AIChatOptions["chat"]["status"]>("streaming");
+      const messages: UIMessage[] = [
+        { id: "q", role: "user", parts: [{ type: "text", text: "Hi" }] },
+        { id: "a", role: "assistant", parts: [{ type: "step-start" }] },
+      ];
+      const chat: AIChatOptions["chat"] = {
+        get status() {
+          return status();
+        },
+        error: undefined,
+        messages,
+        setMessages: vi.fn<AIChatOptions["chat"]["setMessages"]>(),
+        sendMessage: vi.fn<AIChatOptions["chat"]["sendMessage"]>(),
+        regenerate: vi.fn<AIChatOptions["chat"]["regenerate"]>(),
+        stop: vi.fn<AIChatOptions["chat"]["stop"]>(),
+      };
+      const { built, Probe } = counter();
+      const host = mount(() => (
+        <AIChatProvider
+          chat={chat}
+          toMessage={(text) => ({ text })}
+          renderPart={(_part, live) => (
+            <>
+              <Probe />
+              <i>{`live: ${live()}`}</i>
+            </>
+          )}
+        >
+          <AIChatMessages />
+        </AIChatProvider>
+      ));
+      const before = host.querySelector("b");
+
+      expect(before).not.toBeNull();
+      expect(host.querySelector("i")?.textContent).toBe("live: true");
+
+      const { artifact } = await captureArtifact(
+        () => {
+          setStatus("ready");
+        },
+        { scenario: "chat answer finishes" },
+      );
+      expectQuiet(artifact);
+      expectNoSilentHolds(artifact);
+
+      expect(host.querySelector("i")?.textContent).toBe("live: false");
+      expect(host.querySelector("b")).toBe(before);
+      expect(built).toHaveBeenCalledOnce();
+    },
+  );
+
+  it(
+    "the chat state copies a message that the SDK asks it to",
+    { timeout: 15_000 },
+    () => {
+      const state = new SearchChatState();
+      const message = { id: "q", parts: [] };
+
+      expect(state.snapshot(message)).toStrictEqual(message);
+      expect(state.snapshot(message)).not.toBe(message);
+    },
+  );
+
+  it("a link button follows its href", { timeout: 15_000 }, async () => {
+    const [href, setHref] = createSignal("#one");
+    mount(() => <Button href={href()}>Go</Button>);
+    setHref("#two");
+    flush();
+
+    await expect
+      .element(page.getByRole("link", { name: "Go" }))
+      .toHaveAttribute("href", "#two");
+  });
+
+  it("a menu link follows its href", { timeout: 15_000 }, async () => {
+    const [href, setHref] = createSignal("#one");
+    mount(() => (
+      <Menu trigger="Resources">
+        <MenuItem href={href()}>Badge</MenuItem>
+      </Menu>
+    ));
+    await page.getByRole("button", { name: "Resources" }).click();
+    setHref("#two");
+    flush();
+
+    await expect
+      .element(page.getByRole("menuitem", { name: "Badge" }))
+      .toHaveAttribute("href", "#two");
+  });
+
+  it("equal choices keep their elements", { timeout: 15_000 }, async () => {
+    const [items, setItems] = createSignal(["npm", "pnpm"]);
+    const host = mount(() => (
+      <>
+        <SegmentGroup label="Tool" items={items()} />
+        <Select label="Framework" items={items()} />
+      </>
+    ));
+    await page.getByRole("combobox", { name: "Framework" }).click();
+    const choices = (): Element[] => [
+      ...host.querySelectorAll('[role="radio"]'),
+      ...document.querySelectorAll('[role="option"]'),
+    ];
+    const before = choices();
+
+    expect(before).toHaveLength(4);
+
+    const { artifact } = await captureArtifact(
+      () => {
+        setItems(["npm", "pnpm"]);
+      },
+      { scenario: "replace choices with equal ones" },
+    );
+    expectQuiet(artifact);
+    const after = choices();
+
+    expect(after.map((element, i) => element === before[i])).toStrictEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it("a mermaid diagram follows its chart", { timeout: 20_000 }, async () => {
+    const [chart, setChart] = createSignal("graph LR\n  A[First]");
+    const host = mount(() => <mermaidComponents.Mermaid chart={chart()} />);
+    const drawing = (): string | null | undefined =>
+      host.querySelector("svg")?.textContent;
+    await vi.waitFor(() => {
+      expect(drawing()).toContain("First");
+    }, 10_000);
+    setChart("graph LR\n  A[Second]");
+    flush();
+    await vi.waitFor(() => {
+      expect(drawing()).toContain("Second");
+    }, 5000);
+  });
+
+  it.each(slots)("%s is built once", { timeout: 15_000 }, (_name, body) => {
+    const { built, Probe } = counter();
+    mount(() => body(Probe));
+
+    expect(built).toHaveBeenCalledOnce();
+  });
 });

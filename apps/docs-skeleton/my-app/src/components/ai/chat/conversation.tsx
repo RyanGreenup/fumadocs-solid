@@ -19,19 +19,49 @@ interface Scroll {
 
 const ConversationContext = createContext<{ pin: () => void }>();
 
+/** Stops following when the reader scrolls up, and resumes at the end. */
+function trackReader(
+  scroller: HTMLElement,
+  state: Scroll,
+  onScrolled: () => void,
+): () => void {
+  const onScroll = (): void => {
+    const top = scroller.scrollTop;
+    if (state.set === undefined || Math.abs(top - state.set) > 1) {
+      stop(state);
+      if (top < state.lastTop - 1) {
+        state.follow = false;
+      } else if (isAtEnd(scroller, state)) {
+        state.follow = true;
+      }
+    }
+    state.lastTop = top;
+    onScrolled();
+  };
+  scroller.addEventListener("scroll", onScroll, { passive: true });
+  return () => {
+    scroller.removeEventListener("scroll", onScroll);
+  };
+}
+
 /**
  * Follow the answer until the reader scrolls up.
  *
  * A new turn resumes following.
  */
-export function Conversation(props: { class?: string; children: JSX.Element }) {
+function Conversation(props: {
+  class?: string;
+  children: JSX.Element;
+}): JSX.Element {
   let scroller!: HTMLDivElement;
   let list!: HTMLDivElement;
   const state: Scroll = { follow: true, ready: false, lastTop: 0 };
   const [atEnd, setAtEnd] = createSignal(true);
   const context = {
-    pin() {
-      if (!state.ready) return;
+    pin: (): void => {
+      if (!state.ready) {
+        return;
+      }
       state.follow = true;
       glide(scroller, state);
     },
@@ -42,29 +72,23 @@ export function Conversation(props: { class?: string; children: JSX.Element }) {
     jump(scroller, state, endOf(scroller));
 
     const observer = new ResizeObserver(() => {
-      if (state.follow) glide(scroller, state);
+      if (state.follow) {
+        glide(scroller, state);
+      }
       setAtEnd(isAtEnd(scroller, state));
     });
     observer.observe(list);
     observer.observe(scroller);
 
-    const onScroll = () => {
-      const top = scroller.scrollTop;
-      if (state.set === undefined || Math.abs(top - state.set) > 1) {
-        stop(state);
-        if (top < state.lastTop - 1) state.follow = false;
-        else if (isAtEnd(scroller, state)) state.follow = true;
-      }
-      state.lastTop = top;
+    const unfollow = trackReader(scroller, state, () => {
       setAtEnd(isAtEnd(scroller, state));
-    };
-    scroller.addEventListener("scroll", onScroll, { passive: true });
+    });
 
     return () => {
       state.ready = false;
       observer.disconnect();
       stop(state);
-      scroller.removeEventListener("scroll", onScroll);
+      unfollow();
     };
   });
 
@@ -103,36 +127,39 @@ export function Conversation(props: { class?: string; children: JSX.Element }) {
   );
 }
 
-export function Turn(props: { children: JSX.Element }) {
+/** A question and its answer. A new one scrolls into view. */
+function Turn(props: { children: JSX.Element }): JSX.Element {
   const { pin } = useContext(ConversationContext);
   onSettled(pin);
 
   return <div class="flex flex-col gap-4">{props.children}</div>;
 }
 
-function endOf(scroller: HTMLElement) {
+function endOf(scroller: HTMLElement): number {
   return scroller.scrollHeight - scroller.clientHeight;
 }
 
 /** Treat a glide as being at the end. */
-function isAtEnd(scroller: HTMLElement, state: Scroll) {
+function isAtEnd(scroller: HTMLElement, state: Scroll): boolean {
   return state.frame !== undefined || endOf(scroller) - scroller.scrollTop < 8;
 }
 
-function jump(scroller: HTMLElement, state: Scroll, top: number) {
+function jump(scroller: HTMLElement, state: Scroll, top: number): void {
   scroller.scrollTop = top;
   state.set = scroller.scrollTop;
 }
 
-function stop(state: Scroll) {
-  if (state.frame !== undefined) cancelAnimationFrame(state.frame);
+function stop(state: Scroll): void {
+  if (state.frame !== undefined) {
+    cancelAnimationFrame(state.frame);
+  }
   state.frame = undefined;
 }
 
-let reducedMotion: MediaQueryList | undefined;
+let reducedMotion!: MediaQueryList | undefined;
 
 /** Ease to the end, even if it moves during the glide. */
-function glide(scroller: HTMLElement, state: Scroll) {
+function glide(scroller: HTMLElement, state: Scroll): void {
   stop(state);
   const from = scroller.scrollTop;
   const distance = Math.abs(endOf(scroller) - from);
@@ -144,8 +171,8 @@ function glide(scroller: HTMLElement, state: Scroll) {
 
   const duration = Math.min(640, Math.max(320, distance / 2));
   // A frame timestamp can predate this call, so start the clock on the first frame.
-  let start: number | undefined;
-  const step = (now: number) => {
+  let start!: number | undefined;
+  const step = (now: number): void => {
     start ??= now;
     const progress = Math.min(1, (now - start) / duration);
     jump(
@@ -157,3 +184,5 @@ function glide(scroller: HTMLElement, state: Scroll) {
   };
   state.frame = requestAnimationFrame(step);
 }
+
+export { Conversation, Turn };
