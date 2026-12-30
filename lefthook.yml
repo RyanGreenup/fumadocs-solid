@@ -7,21 +7,18 @@ pre-commit:
   exclude: ["**/.codemap/**"]
   jobs:
     - name: whitespace
-      run: git diff --cached --check -- ':(exclude,glob)**/.codemap/**'
+      run: cargo xtask check-whitespace
     - name: formatting
       glob: "**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,yml,yaml,md,mdx,css,scss,html}"
-      run:
-        pnpm exec oxfmt -c packages/oxlint-config/oxfmt.json --write
-        --no-error-on-unmatched-pattern {staged_files}
+      run: cargo xtask format-staged -- {staged_files}
       stage_fixed: true
     - name: rustfmt
-      root: apps/docs-skeleton-rs/
-      glob: "**/*.rs"
-      run: cargo fmt --all
+      glob: ["apps/docs-skeleton-rs/**/*.rs", "crates/xtask/**/*.rs"]
+      run: cargo xtask format-staged -- {staged_files}
       stage_fixed: true
 
 pre-push:
   exclude: ["**/.codemap/**"]
   jobs:
     - name: workspace-checks
-      run: pnpm run check
+      run: cargo xtask check
