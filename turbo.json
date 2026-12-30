@@ -7,12 +7,12 @@
     },
     "build": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "$TURBO_ROOT$/.gitignore"],
       "outputs": ["dist/**"]
     },
     "electron:dist": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "$TURBO_ROOT$/.gitignore"],
       "outputs": ["out/**", "release/**"]
     },
     "dev": {
@@ -36,6 +36,7 @@
     },
     "test": {
       "dependsOn": ["^transit", "^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.gitignore"],
       "outputs": []
     },
     "test:coverage": {
