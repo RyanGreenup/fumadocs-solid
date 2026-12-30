@@ -1,0 +1,116 @@
+---
+title: Code viewer
+description:
+  Show readers several files at once, as a tree they can browse, with notes on
+  the file they are reading.
+---
+
+import asciinemaSource from "../../../src/components/asciinema.tsx?raw";
+import mdxSource from "../../../src/components/mdx.tsx?raw";
+import cnSource from "../../../src/lib/cn.ts?raw";
+import drawLoadedSource from "../../../src/lib/draw-loaded.ts?raw";
+
+One code block shows one file. When a change touches four, readers scroll back
+and forth to work out how the files fit together. `CodeViewer` puts the files in
+a tree beside the source, so readers move between them as they would in an
+editor.
+
+## Browse a real change
+
+These are the files that add the terminal player to this site. Choose a file in
+the tree, or press **Follow** and move with the arrow keys.
+
+<CodeViewer
+  label="my-app"
+  followToggle
+  initialPath="src/components/asciinema.tsx"
+  guide={() => <p>Choose a file to read the note that goes with it.</p>}
+  files={[
+    {
+      path: "src/components/asciinema.tsx",
+      language: "tsx",
+      content: asciinemaSource,
+      guide: () => (
+        <p>
+          The wrapper MDX calls. The server renders an empty box, and{" "}
+          <code>drawLoaded</code> fills it in the browser.
+        </p>
+      ),
+    },
+    {
+      path: "src/components/mdx.tsx",
+      language: "tsx",
+      content: mdxSource,
+      guide: () => <p>Every component MDX can use is registered here.</p>,
+    },
+    { path: "src/lib/cn.ts", language: "ts", content: cnSource },
+    {
+      path: "src/lib/draw-loaded.ts",
+      language: "ts",
+      content: drawLoadedSource,
+      guide: () => (
+        <p>Loads a browser-only module after hydration, then draws with it.</p>
+      ),
+    },
+  ]}
+/>
+
+Drag the divider beside the tree to widen it. Drag the divider above the note to
+resize it, or press **Guide** to close it. **Expand** fills the window; press
+
+<kbd>Esc</kbd> to return.
+
+## Write one
+
+Import each file with `?raw`, so the page always shows the file as it is now:
+
+```mdx
+import cnSource from "../../../src/lib/cn.ts?raw";
+
+<CodeViewer
+  label="my-app"
+  files={[
+    {
+      path: "src/lib/cn.ts",
+      language: "ts",
+      content: cnSource,
+      guide: () => <p>Joins class names.</p>,
+    },
+  ]}
+/>
+```
+
+Each file needs a `path` and its `content`. The paths make the tree: directories
+come first, and all start open. `language` chooses the highlighting and is shown
+beside the path. `guide` is the note below the source, written as a function so
+only the file on show draws its note. A file without one shows the viewer's own
+`guide`, and with no guide anywhere the note pane is left out.
+
+| Prop               | Default     | What it does                                  |
+| ------------------ | ----------- | --------------------------------------------- |
+| `files`            |             | The files to show.                            |
+| `label`            | `"Project"` | Heading above the tree.                       |
+| `height`           | `460`       | Height in CSS pixels.                         |
+| `initialPath`      | first file  | The file shown first.                         |
+| `treeWidth`        | `30`        | Width of the tree pane, in percent.           |
+| `followToggle`     | `false`     | Show the **Follow** button.                   |
+| `defaultFollow`    | `false`     | Start in follow mode.                         |
+| `guide`            |             | The note for files without their own.         |
+| `guideHeight`      | `35`        | Height of the note pane, in percent.          |
+| `defaultGuideOpen` | `true`      | Start with the note pane open.                |
+| `focusHotkey`      | `true`      | Let the page-wide shortcut focus this viewer. |
+
+## Keyboard shortcuts
+
+`Mod` is Command on a Mac and Control elsewhere. The first three work while
+focus is inside the viewer.
+
+| Keys          | Action                                                  |
+| ------------- | ------------------------------------------------------- |
+| `Mod+Shift+F` | Turn follow mode on or off.                             |
+| `Mod+Shift+G` | Open or close the note.                                 |
+| `Mod+Shift+M` | Enter or leave fullscreen.                              |
+| `Mod+Shift+.` | From anywhere, focus the next viewer that is on screen. |
+
+In the tree, the arrow keys move between rows, <kbd>Enter</kbd> shows a file,
+and typing jumps to the next row that starts with those letters.

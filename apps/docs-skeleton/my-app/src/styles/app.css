@@ -8,7 +8,8 @@
 @import "./theme.css";
 @import "./docs.css";
 
-/* The datatable and the flame graph are styled with Tailwind classes, so their sources are scanned too. */
+/* The datatable, the flame graph and the code viewer are styled with Tailwind classes, so their sources are scanned too. */
+@source "../../../../../packages/code-viewer/src";
 @source "../../../../../packages/datatable/src";
 @source "../../../../../packages/flamechart/src";
 

@@ -23,6 +23,7 @@
     "@openrouter/ai-sdk-provider": "catalog:",
     "@pierre/highlights": "catalog:",
     "@ryangreenup/asciinema": "workspace:*",
+    "@ryangreenup/code-viewer": "workspace:*",
     "@ryangreenup/datatable": "workspace:*",
     "@ryangreenup/diagram": "workspace:*",
     "@ryangreenup/echarts": "workspace:*",

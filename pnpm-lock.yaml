@@ -778,6 +778,9 @@ importers:
       '@ryangreenup/asciinema':
         specifier: workspace:*
         version: link:../../../packages/asciinema
+      '@ryangreenup/code-viewer':
+        specifier: workspace:*
+        version: link:../../../packages/code-viewer
       '@ryangreenup/datatable':
         specifier: workspace:*
         version: link:../../../packages/datatable
@@ -1464,6 +1467,73 @@ importers:
       asciinema-player:
         specifier: 'catalog:'
         version: 3.19.0
+    devDependencies:
+      '@ryangreenup/oxlint-config':
+        specifier: workspace:*
+        version: link:../oxlint-config
+      '@ryangreenup/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript_config
+      '@solidjs/compiler':
+        specifier: catalog:solid2
+        version: 2.0.4
+      '@solidjs/testing-library':
+        specifier: catalog:solid2
+        version: 1.0.0-rc.2(@solidjs/web@2.0.6(solid-js@2.0.6))(solid-js@2.0.6)
+      '@solidjs/vite-plugin':
+        specifier: catalog:solid2
+        version: 3.0.1(@babel/core@7.29.19(supports-color@7.2.0))(@solidjs/start-devtools@1.0.1(@solidjs/web@2.0.6(solid-js@2.0.6))(solid-js@2.0.6))(@solidjs/web@2.0.6(solid-js@2.0.6))(@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.2)(vitest@5.1.2))(solid-js@2.0.6)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@solidjs/web':
+        specifier: catalog:solid2
+        version: 2.0.6(solid-js@2.0.6)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      '@vitest/browser-playwright':
+        specifier: 'catalog:'
+        version: 5.1.2(playwright@1.66.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.2)
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.84.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.99.0
+      playwright:
+        specifier: 'catalog:'
+        version: 1.66.1
+      solid-js:
+        specifier: catalog:solid2
+        version: 2.0.6
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.13(tsrs@7.1.0)(typescript@7.1.2)
+      tsrs:
+        specifier: 'catalog:'
+        version: 7.1.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/code-viewer:
+    dependencies:
+      '@lucide/solid':
+        specifier: 'catalog:'
+        version: 1.91.0(solid-js@2.0.6)
+      '@ui-sdk/core':
+        specifier: 'catalog:'
+        version: 0.1.0-beta.26
+      '@ui-sdk/solid':
+        specifier: 'catalog:'
+        version: 0.1.0-beta.26(@solidjs/web@2.0.6(solid-js@2.0.6))(@ui-sdk/core@0.1.0-beta.26)(solid-js@2.0.6)
+      cn:
+        specifier: 'catalog:'
+        version: 0.5.2
     devDependencies:
       '@ryangreenup/oxlint-config':
         specifier: workspace:*
