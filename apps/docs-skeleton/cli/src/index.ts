@@ -7,27 +7,33 @@ import { defineCommand, runCommand, runMain } from "citty";
 
 const ARG_START_INDEX = 2;
 
-type AppHelper = { default: (input: string) => Promise<string> };
+interface AppHelper {
+  run: (input: string) => Promise<string>;
+}
 
 function documentCommand(
   name: "render" | "resolve",
   operand: "file" | "route",
   description: string,
-) {
+): CommandDef<Record<string, { type: "positional"; required: true }>> {
   return defineCommand({
     meta: { name, description },
     args: { [operand]: { type: "positional", required: true } },
     async run({ args, rawArgs }) {
-      const [input] = args._;
-      if (!input?.trim() || rawArgs.length !== (rawArgs[0] === "--" ? 2 : 1)) {
+      const input = args._[0] ?? "";
+      if (
+        input.trim() === "" ||
+        rawArgs.length !== (rawArgs[0] === "--" ? 2 : 1)
+      ) {
         throw new Error(`Usage: docs-skeleton-cli ${name} <${operand}>`);
       }
       try {
         // Select at runtime so tsdown leaves the app and its Vite plugins out of the CLI.
         const url = new URL(`../../my-app/cli/${name}.mjs`, import.meta.url);
+        // oxlint-disable-next-line typescript/no-unsafe-assignment -- a runtime import is untyped; my-app/cli owns this shape
         const helper: AppHelper = await import(url.href);
-        const result = await helper.default(input);
-        process.stdout.write(result + "\n");
+        const result = await helper.run(input);
+        process.stdout.write(`${result}\n`);
       } catch (error) {
         throw new Error(`${name} ${input}: ${String(error)}`, { cause: error });
       }
@@ -83,18 +89,14 @@ const main = async (
   args: string[] = process.argv.slice(ARG_START_INDEX),
 ): Promise<void> => {
   const command = createCliCommand();
-  // Registers the `complete <shell>` subcommand used by the mise enter hooks.
+  // Registers the `complete <shell>` subcommand that prints shell completions.
   await tab(command);
-  // runMain prints usage to stdout on argument errors. Reserve it for built-ins.
-  if (
+  const isBuiltIn =
     args.includes("--help") ||
     args.includes("-h") ||
-    (args.length === 1 && (args[0] === "--version" || args[0] === "-v"))
-  ) {
-    await runMain(command, { rawArgs: args });
-  } else {
-    await runCommand(command, { rawArgs: args });
-  }
+    (args.length === 1 && (args[0] === "--version" || args[0] === "-v"));
+  // runMain prints usage to stdout on argument errors. Reserve it for built-ins.
+  await (isBuiltIn ? runMain : runCommand)(command, { rawArgs: args });
 };
 
 if (import.meta.main) {

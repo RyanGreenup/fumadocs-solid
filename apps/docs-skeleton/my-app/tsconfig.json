@@ -1,5 +1,5 @@
 {
-  "include": ["**/*.ts", "**/*.tsx", "cli/render.mjs"],
+  "include": ["**/*.ts", "**/*.tsx", "cli/*.mjs"],
   "compilerOptions": {
     "strict": true,
     "esModuleInterop": true,
@@ -7,7 +7,7 @@
     "jsxImportSource": "@solidjs/web",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "lib": ["DOM", "DOM.Iterable", "ES2023"],
     "types": ["vite/client"],
     "isolatedModules": true,
     "resolveJsonModule": true,
