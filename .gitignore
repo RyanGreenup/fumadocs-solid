@@ -1,10 +1,14 @@
 turbo.flock.lock
-.agents
+**/.agents/*
+!/.agents/skills
+# Installed from skills-lock.json
+/.agents/skills/ui-sdk
 agents.md
 AGENTS.md
 !/AGENTS.md
 .claude
 CLAUDE.md
+!/CLAUDE.md
 .codegraph
 .codemap
 .codex
@@ -27,3 +31,4 @@ __pycache__
 .playwright-mcp
 .worktools
 .worktools/worktrees.json
+apps/tui/.lib.napi-stage*
