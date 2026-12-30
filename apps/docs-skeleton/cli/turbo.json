@@ -1,0 +1,13 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // The e2e tests resolve pages in my-app's docs, outside this package.
+    "test:e2e": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/docs-skeleton/my-app/content/docs/**"
+      ]
+    }
+  }
+}
