@@ -1,8 +1,13 @@
+import type { JSX } from "@solidjs/web";
+
 import { render } from "@solidjs/web";
 import { settle } from "@ui-sdk/core/testing";
 import { createDialogController } from "@ui-sdk/solid/dialog";
+import { setTimeout } from "node:timers/promises";
 import { createSignal, flush } from "solid-js";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { present } from "@/utils/present";
 
 import {
   SearchDialog,
@@ -11,24 +16,30 @@ import {
   SearchDialogOverlay,
 } from "./search";
 
-let host: HTMLDivElement;
-let dispose: () => void;
-let setOpen: (open: boolean) => void;
+let host!: HTMLDivElement;
+let dispose!: () => void;
+let setOpen!: (open: boolean) => void;
 const dialogController = createDialogController();
 
-function Fixture() {
+function Fixture(): JSX.Element {
   const [open, set] = createSignal(false);
   const [search, setSearch] = createSignal("");
-  setOpen = set;
+  setOpen = (value): void => {
+    set(value);
+  };
   return (
     <>
       <a href="#first">First link</a>
       <SearchDialog
         dialogController={dialogController}
         open={open()}
-        onOpenChange={set}
+        onOpenChange={(value) => {
+          set(value);
+        }}
         search={search()}
-        onSearchChange={setSearch}
+        onSearchChange={(value) => {
+          setSearch(value);
+        }}
       >
         <SearchDialogOverlay />
         <SearchDialogContent>
@@ -39,60 +50,87 @@ function Fixture() {
   );
 }
 
-async function update(fn?: () => void) {
+async function update(fn?: () => void): Promise<void> {
   fn?.();
   flush();
   await settle();
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await setTimeout(50);
   flush();
   await settle();
 }
 
-function dialog() {
+function dialog(): HTMLElement | null {
   return document.querySelector<HTMLElement>('[role="dialog"]');
 }
 
-function press(key: string) {
+function isOpen(): boolean {
+  return dialog()?.hidden === false;
+}
+
+function press(key: string): void {
   const target = document.activeElement ?? document.body;
   target.dispatchEvent(
     new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
   );
 }
 
-beforeEach(() => {
-  host = document.createElement("div");
-  document.body.append(host);
-  dispose = render(() => <Fixture />, host);
-});
-
-afterEach(() => {
-  dispose();
-  host.remove();
-});
-
-test("the first Escape closes search, even with a query typed", async () => {
-  await update(() => setOpen(true));
-  expect(dialog()?.hidden).toBe(false);
-  const input = dialog()?.querySelector("input");
-  expect(input).toBeTruthy();
-  input!.focus();
-  await update(() => {
-    input!.value = "hello";
-    input!.dispatchEvent(new Event("input", { bubbles: true }));
+describe("search dialog", () => {
+  beforeEach(() => {
+    host = document.createElement("div");
+    document.body.append(host);
+    dispose = render(() => <Fixture />, host);
   });
 
-  await update(() => press("Escape"));
+  afterEach(() => {
+    dispose();
+    host.remove();
+  });
 
-  expect(dialog()?.hidden ?? true).toBe(true);
-});
+  it(
+    "the first Escape closes search, even with a query typed",
+    { timeout: 5000 },
+    async () => {
+      await update(() => {
+        setOpen(true);
+      });
 
-test("opened from a link, closing returns focus to it", async () => {
-  const link = document.querySelector<HTMLAnchorElement>('a[href="#first"]')!;
-  link.focus();
-  await update(() => setOpen(true));
-  expect(dialog()?.contains(document.activeElement)).toBe(true);
+      expect(isOpen()).toBe(true);
 
-  await update(() => press("Escape"));
+      const input = present(dialog()?.querySelector("input"), "search input");
+      input.focus();
+      await update(() => {
+        input.value = "hello";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
 
-  expect(document.activeElement).toBe(link);
+      await update(() => {
+        press("Escape");
+      });
+
+      expect(isOpen()).toBe(false);
+    },
+  );
+
+  it(
+    "opened from a link, closing returns focus to it",
+    { timeout: 5000 },
+    async () => {
+      const link = present(
+        document.querySelector<HTMLAnchorElement>('a[href="#first"]'),
+        "link",
+      );
+      link.focus();
+      await update(() => {
+        setOpen(true);
+      });
+
+      expect(dialog()?.contains(document.activeElement)).toBe(true);
+
+      await update(() => {
+        press("Escape");
+      });
+
+      expect(document.activeElement).toBe(link);
+    },
+  );
 });

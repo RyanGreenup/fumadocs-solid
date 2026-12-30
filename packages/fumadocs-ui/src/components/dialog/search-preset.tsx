@@ -21,7 +21,7 @@ import {
 } from "./search";
 import { parseResults } from "./search-results";
 
-export interface PresetOptions extends SharedProps {
+interface PresetOptions extends SharedProps {
   links?: SearchLink[];
   footer?: JSX.Element;
   defaultTag?: string;
@@ -37,66 +37,114 @@ interface SearchRequest {
   delay: number;
 }
 
-export function SearchPreset(props: {
+interface SearchOutcome {
+  request: SearchRequest;
+  data?: SearchResult;
+  error?: Error;
+}
+
+/** Runs a request after its delay. The returned function cancels it. */
+function runRequest(
+  request: SearchRequest,
+  onSettle: (outcome: SearchOutcome) => void,
+): () => void {
+  const controller = new AbortController();
+  const { signal } = controller;
+  const settle = (outcome: Omit<SearchOutcome, "request">): void => {
+    if (!signal.aborted) {
+      onSettle({ request, ...outcome });
+    }
+  };
+  const run = async (): Promise<void> => {
+    try {
+      const records = await request.run(request.query, signal);
+      const data = signal.aborted
+        ? undefined
+        : { query: request.query, items: parseResults(records) };
+      settle({ data });
+    } catch (error) {
+      settle({
+        error: error instanceof Error ? error : new Error(String(error)),
+      });
+    }
+  };
+  const timer = setTimeout(() => {
+    run().catch(reportError);
+  }, request.delay);
+  return () => {
+    clearTimeout(timer);
+    controller.abort();
+  };
+}
+
+interface SearchPresetProps {
   options: PresetOptions;
   client: (tag?: string) => Search;
   delayMs?: number;
   label?: JSX.Element;
-}) {
+}
+
+function TagFilter(
+  props: SearchPresetProps & {
+    tag: string | undefined;
+    onTagChange: (tag: string | undefined) => unknown;
+  },
+): JSX.Element {
+  return (
+    <Show when={props.options.tags?.length} fallback={props.label}>
+      <TagsList
+        tag={props.tag}
+        onTagChange={(value) => {
+          props.onTagChange(value);
+        }}
+        allowClear={props.options.allowClear}
+      >
+        <For each={props.options.tags}>
+          {(item) => (
+            <TagsListItem value={item.value}>{item.name}</TagsListItem>
+          )}
+        </For>
+        {props.label}
+      </TagsList>
+    </Show>
+  );
+}
+
+/** The complete search dialog, for a client that searches with an optional tag. */
+function SearchPreset(props: SearchPresetProps): JSX.Element {
   const [tag, setTag] = createSignal(() => props.options.defaultTag);
   const [query, setQuery] = createSignal("");
   const request = createMemo<SearchRequest | undefined>(() => {
     const value = query();
-    if (!value) return;
-    return {
-      query: value,
-      run: props.client(tag()),
-      delay: props.delayMs ?? 100,
-    };
+    return value
+      ? {
+          query: value,
+          run: props.client(tag()),
+          delay: props.delayMs ?? 100,
+        }
+      : undefined;
   });
-  const [result, setResult] = createSignal<{
-    request: SearchRequest;
-    data?: SearchResult;
-    error?: Error;
-  }>();
+  const [result, setResult] = createSignal<SearchOutcome>();
 
-  createEffect(request, (current) => {
-    if (!current) return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    const timer = setTimeout(async () => {
-      try {
-        const records = await current.run(current.query, signal);
-        if (signal.aborted) return;
-        setResult({
-          request: current,
-          data: { query: current.query, items: parseResults(records) },
-        });
-      } catch (error) {
-        if (signal.aborted) return;
-        setResult((last) => ({
-          request: current,
-          data: last?.data,
-          error: error instanceof Error ? error : new Error(String(error)),
-        }));
-      }
-    }, current.delay);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  });
+  createEffect(request, (current) =>
+    current
+      ? runRequest(current, (outcome) => {
+          // A failed search keeps showing the last results.
+          setResult((last) => ({ data: last?.data, ...outcome }));
+        })
+      : undefined,
+  );
 
-  const defaultItems = createMemo<SortedResult[] | null>(() => {
-    const links = props.options.links;
-    return links?.length
+  const defaultItems = createMemo<SortedResult[] | undefined>(() => {
+    const { links } = props.options;
+    return links && links.length > 0
       ? links.map(([name, url]) => ({
           type: "page",
           id: name,
           content: name,
           url,
         }))
-      : null;
+      : undefined;
   });
 
   return (
@@ -107,7 +155,9 @@ export function SearchPreset(props: {
       search={query()}
       onSearchChange={(value) => {
         setQuery(value);
-        if (!value) setResult(undefined);
+        if (!value) {
+          setResult(undefined);
+        }
       }}
       isLoading={request() !== result()?.request}
       data={result()?.data}
@@ -122,23 +172,13 @@ export function SearchPreset(props: {
         </SearchDialogHeader>
         <SearchDialogList defaultItems={defaultItems()} />
         <SearchDialogFooter>
-          <Show when={props.options.tags?.length} fallback={props.label}>
-            <TagsList
-              tag={tag()}
-              onTagChange={setTag}
-              allowClear={props.options.allowClear}
-            >
-              <For each={props.options.tags}>
-                {(item) => (
-                  <TagsListItem value={item.value}>{item.name}</TagsListItem>
-                )}
-              </For>
-              {props.label}
-            </TagsList>
-          </Show>
+          <TagFilter {...props} tag={tag()} onTagChange={setTag} />
           {props.options.footer}
         </SearchDialogFooter>
       </SearchDialogContent>
     </SearchDialog>
   );
 }
+
+export type { PresetOptions };
+export { SearchPreset };

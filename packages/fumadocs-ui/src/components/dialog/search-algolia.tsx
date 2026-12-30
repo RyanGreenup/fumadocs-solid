@@ -1,24 +1,76 @@
+import type { JSX } from "@solidjs/web";
 import type { SortedResult } from "fumadocs-core/search";
 import type { BaseIndex } from "fumadocs-core/search/algolia";
 import type { AlgoliaOptions } from "fumadocs-core/search/client";
 
 import { useI18n } from "@/contexts/i18n";
 
-import { type PresetOptions, SearchPreset } from "./search-preset";
+import type { PresetOptions } from "./search-preset";
 
-export interface AlgoliaSearchDialogProps extends PresetOptions {
+import { SearchPreset } from "./search-preset";
+import { sectionUrl } from "./section-url";
+
+interface AlgoliaSearchDialogProps extends PresetOptions {
   searchOptions: AlgoliaOptions;
   showAlgolia?: boolean;
 }
 
+/** The part of Algolia's search response that results are read from. */
+interface HitsResponse {
+  results: { hits: BaseIndex[] }[];
+}
+
+interface AlgoliaRequest {
+  client: { searchForHits: (request: object) => Promise<HitsResponse> };
+  indexName: string;
+  tag?: string;
+  locale?: string;
+  onSearch?: (
+    query: string,
+    tag?: string,
+    locale?: string,
+  ) => Promise<HitsResponse>;
+}
+
+function filtersOf({ tag, locale }: AlgoliaRequest): string | undefined {
+  const filters = Object.entries({ tag, locale })
+    .filter(([, value]) => value !== undefined && value !== "")
+    .map(([name, value]) => `${name}:${JSON.stringify(value)}`);
+  return filters.length > 0 ? filters.join(" AND ") : undefined;
+}
+
+/** Lists each page once, before the first of its hits. */
+function toResults(hits: BaseIndex[]): SortedResult[] {
+  const pages = new Set<string>();
+  return hits.flatMap((hit) => {
+    const isNewPage = !pages.has(hit.url);
+    pages.add(hit.url);
+    const page: SortedResult = {
+      id: hit.url,
+      type: "page",
+      breadcrumbs: hit.breadcrumbs,
+      url: hit.url,
+      content: hit.title,
+    };
+    const result: SortedResult = {
+      id: hit.objectID,
+      type: hit.content === hit.section ? "heading" : "text",
+      url: sectionUrl(hit),
+      content: hit.content,
+      table: hit.table,
+    };
+    return isNewPage ? [page, result] : [result];
+  });
+}
+
 async function searchAlgolia(
-  { client, indexName, tag, locale, onSearch }: AlgoliaOptions,
+  request: AlgoliaRequest,
   query: string,
 ): Promise<SortedResult[]> {
-  if (!query.trim()) return [];
-  const filters = [];
-  if (tag) filters.push(`tag:${JSON.stringify(tag)}`);
-  if (locale) filters.push(`locale:${JSON.stringify(locale)}`);
+  if (!query.trim()) {
+    return [];
+  }
+  const { client, indexName, tag, locale, onSearch } = request;
   const response = onSearch
     ? await onSearch(query, tag, locale)
     : await client.searchForHits({
@@ -29,36 +81,15 @@ async function searchAlgolia(
             query,
             distinct: 5,
             hitsPerPage: 10,
-            filters: filters.length ? filters.join(" AND ") : undefined,
+            filters: filtersOf(request),
           },
         ],
       });
-  const hits: BaseIndex[] = response.results[0].hits;
-  const pages = new Set<string>();
-  const items: SortedResult[] = [];
-  for (const hit of hits) {
-    if (!pages.has(hit.url)) {
-      pages.add(hit.url);
-      items.push({
-        id: hit.url,
-        type: "page",
-        breadcrumbs: hit.breadcrumbs,
-        url: hit.url,
-        content: hit.title,
-      });
-    }
-    items.push({
-      id: hit.objectID,
-      type: hit.content === hit.section ? "heading" : "text",
-      url: hit.section_id ? `${hit.url}#${hit.section_id}` : hit.url,
-      content: hit.content,
-      table: hit.table,
-    });
-  }
-  return items;
+  return toResults(response.results[0].hits);
 }
 
-export default function AlgoliaSearchDialog(props: AlgoliaSearchDialogProps) {
+/** A search dialog that queries an Algolia index. */
+function AlgoliaSearchDialog(props: AlgoliaSearchDialogProps): JSX.Element {
   const i18n = useI18n();
   return (
     <SearchPreset
@@ -68,7 +99,7 @@ export default function AlgoliaSearchDialog(props: AlgoliaSearchDialogProps) {
         return (query) => searchAlgolia(options, query);
       }}
       label={
-        props.showAlgolia && (
+        props.showAlgolia === true && (
           <a
             href="https://algolia.com"
             rel="noreferrer noopener"
@@ -81,3 +112,6 @@ export default function AlgoliaSearchDialog(props: AlgoliaSearchDialogProps) {
     />
   );
 }
+
+export type { AlgoliaSearchDialogProps };
+export default AlgoliaSearchDialog;

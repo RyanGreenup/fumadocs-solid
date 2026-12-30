@@ -53,49 +53,79 @@ const tags: Record<string, true> = {
 };
 
 function toHast(fragment: DocumentFragment): Root {
-  return fromDom(fragment, {
+  const root = fromDom(fragment, {
     afterTransform(_, node) {
-      if (node.type !== "element") return;
-      if (!Object.hasOwn(tags, node.tagName)) {
-        node.properties.tagName = node.tagName;
-        node.tagName = "custom";
-      } else {
+      if (node.type !== "element") {
+        return;
+      }
+      if (Object.hasOwn(tags, node.tagName)) {
         const { className, start, align } = node.properties;
         node.properties = { className, start, align };
+      } else {
+        node.properties.tagName = node.tagName;
+        node.tagName = "custom";
       }
     },
-  }) as Root;
+  });
+  if (root.type !== "root") {
+    throw new TypeError(`Expected a hast root, received ${root.type}`);
+  }
+  return root;
 }
 
+/** Describes the table in the template, taking its body rows out of the header. */
+function createTable(
+  id: string,
+  template: HTMLTemplateElement,
+  table: HTMLTableElement,
+): SearchResultTable {
+  const columns = table.rows[0].cells.length;
+  const body = table.tHead && table.tBodies.item(0);
+  body?.remove();
+  return {
+    type: "table",
+    id,
+    columns,
+    header: body ? toHast(template.content) : undefined,
+    rows: [],
+  };
+}
+
+/** Renders the Markdown of each result, and groups the rows of the same table. */
 export function parseResults(results: SortedResult[]): SearchResultItem[] {
   const items: SearchResultItem[] = [];
   const tables = new Map<string, SearchResultTable>();
   const template = document.createElement("template");
+
+  function groupOf(
+    result: SortedResult,
+    table: HTMLTableElement,
+  ): SearchResultTable {
+    const name = result.table ?? "";
+    const known = tables.get(name);
+    if (known) {
+      return known;
+    }
+    const group = createTable(result.id, template, table);
+    items.push(group);
+    if (name !== "") {
+      tables.set(name, group);
+    }
+    return group;
+  }
+
   for (const result of results) {
-    if (result.type === "page") tables.clear();
+    if (result.type === "page") {
+      tables.clear();
+    }
     template.innerHTML = micromark(result.content, markdown);
     const record = { ...result, hastContent: toHast(template.content) };
     const table = template.content.firstElementChild;
-    if (!(table instanceof HTMLTableElement) || !table.rows.length) {
+    if (table instanceof HTMLTableElement && table.rows.length > 0) {
+      groupOf(result, table).rows.push(record);
+    } else {
       items.push(record);
-      continue;
     }
-    let group = result.table ? tables.get(result.table) : undefined;
-    if (!group) {
-      const columns = table.rows[0].cells.length;
-      const body = table.tHead && table.tBodies.item(0);
-      body?.remove();
-      group = {
-        type: "table",
-        id: result.id,
-        columns,
-        header: body ? toHast(template.content) : undefined,
-        rows: [],
-      };
-      items.push(group);
-      if (result.table) tables.set(result.table, group);
-    }
-    group.rows.push(record);
   }
   return items;
 }
