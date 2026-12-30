@@ -1,6 +1,7 @@
 import type { Component } from "solid-js";
 
 import { ssr } from "@solidjs/web";
+import { untrack } from "solid-js";
 
 import type { Body, Descriptor, DescriptorType, DiagramItem } from "./model";
 
@@ -97,10 +98,12 @@ function bodyOf(children: unknown): Body | undefined {
 
 /** The attributes of an element: its props without the children. */
 function attributesOf(props: Props): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.keys(props)
-      .filter((name) => name !== "children")
-      .map((name) => [name, props[name]]),
+  return untrack(() =>
+    Object.fromEntries(
+      Object.keys(props)
+        .filter((name) => name !== "children")
+        .map((name) => [name, props[name]]),
+    ),
   );
 }
 
